@@ -8,9 +8,17 @@
 
 # VCS for digital MRV
 
-**A casual-weekend open-source Python reference pipeline and interactive Quarto technical playbook for Verra Verified Carbon Standard (VCS) Version 5 digital Monitoring, Reporting, and Verification (dMRV).**
+A casual-weekend open-source Python reference pipeline and interactive Quarto technical playbook for [**Verra**](https://verra.org/) Verified Carbon Standard (VCS) Version 5 digital Monitoring, Reporting, and Verification (dMRV).
 
-- **Standards Covered (Modules 01–08):** Verra **VCS Version 5**, **VM0047 (Area-based ARR)**, **VMD0054 (Leakage)**, **AFOLU NPRT (v4.2 / v5.0)**, **VM0007 (WRC Peatland Rewetting)**, **JNR v4.1 + VM0048 / VMD0055 / VT0007 (Nested REDD+)**, **VM0033 v2.1 (Coastal Blue Carbon)**, **CCB Standards v3.1**, and **SD VISta v1.0**
+- **Standards Covered (Modules 01–08):** 
+  - Verra VCS Version 5
+  - VM0047 (Area-based ARR)
+  - VMD0054 (Leakage)
+  - AFOLU NPRT (v4.2 / v5.0)
+  - VM0007 (WRC Peatland Rewetting)
+  - JNR v4.1 + VM0048 / VMD0055 / VT0007 (Nested REDD+)
+  - VM0033 v2.1 (Coastal Blue Carbon)
+  - CCB Standards v3.1, and SD VISta v1.0
 - **Four Pilot Landscapes (100% Offline Bundles):**
   1. **Jambi, Sumatra (`EPSG:32748`, Flagship Full Package Ch 01–08):** Muaro Jambi / Batanghari upland-to-peat corridor (`54,143 ha`, `24.99 MB`, `17` layers)
   2. **Central Kalimantan (`EPSG:32750`, Extension A):** Pulang Pisau Ex-Mega Rice Project Block C peat dome (`54,109 ha`, `22.46 MB`)
@@ -23,7 +31,7 @@
 
 ### Not an official Verra product
 
-`vcsfordmrv-playbook` is an independent, casual-weekend open-source project. It is **not** developed, endorsed, verified, or supported by Verra, any Validation and Verification Body (VVB), or any government agency. Verra program and methodology names (`VCS v5`, `VM0047`, `VMD0054`, `VM0007`, `JNR`, `VM0048`, `VMD0055`, `VT0007`, `VM0033`, `CCB`, `SD VISta`, `NPRT`) appear in this repository solely to document which published standards the reference workflows follow. Please direct all questions, bug reports, and pull requests to this repository's [issue tracker](https://github.com/bennyistanto/vcsfordmrv-playbook/issues), not to Verra.
+`vcsfordmrv-playbook` is an independent, casual-weekend open-source project. It is **not** developed, endorsed, verified, or supported by [Verra](https://verra.org/), any Validation and Verification Body (VVB), or any government agency. Verra program and methodology names (`VCS v5`, `VM0047`, `VMD0054`, `VM0007`, `JNR`, `VM0048`, `VMD0055`, `VT0007`, `VM0033`, `CCB`, `SD VISta`, `NPRT`) appear in this repository solely to document which published standards the reference workflows follow. Please direct all questions, bug reports, and pull requests to this repository's [issue tracker](https://github.com/bennyistanto/vcsfordmrv-playbook/issues), not to Verra.
 
 ### Experimental
 
@@ -123,7 +131,7 @@ Original Python code, configs, schemas, and Quarto documentation in this reposit
 
 ## Author & Contact
 
-- **Author:** Benny Istanto - <https://bigc.science>
+- **Author:** Benny Istanto <https://bigc.science>
 - **GitHub:** [@bennyistanto](https://github.com/bennyistanto)
 - **Live Playbook:** [https://bennyistanto.github.io/vcsfordmrv-playbook/](https://bennyistanto.github.io/vcsfordmrv-playbook/)
 - **Questions, Feedback & Bug Reports:** [GitHub Issues](https://github.com/bennyistanto/vcsfordmrv-playbook/issues)
