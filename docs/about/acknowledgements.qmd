@@ -1,0 +1,58 @@
+---
+title: "Acknowledgements, Data & Citation"
+subtitle: "Independent weekend-project disclaimer, standards referenced, open data sources, software stack, and how to cite"
+sidebar: false
+---
+
+::: {.callout-important appearance="simple"}
+**VCS for dMRV is not part of Verra.** It is an independent, open-source casual-weekend project by Benny Istanto. It is not developed, endorsed, verified, or supported by Verra, any Validation and Verification Body (VVB), or any government agency. Verra program and methodology names appear on this site solely to document which published standards the reference code follows. Questions or bug reports belong in [this repository's issue tracker](https://github.com/bennyistanto/vcsfordmrv-playbook/issues), not with Verra.
+
+**It is also experimental.** All satellite proxies, IPCC Tier-1 factors, and national screening layers are tagged explicitly as `screening_proxy` or `forensic_signal` and cannot replace calibrated field plots, dipwells, 1 m soil cores, FPIC documentation, or accredited third-party audits. Use the code at your own risk and validate every assumption against local field data.
+:::
+
+## Standards and regulatory frameworks referenced
+
+This playbook translates published rules and peer-reviewed accounting methods into open Python workflows:
+
+| Standard / Framework | Role in this playbook | Reference |
+| :--- | :--- | :--- |
+| **Verra VCS Program Standard v5.0 & AFOLU NPRT** | Geolocation validation (`EPSG:4326` export, `EPSG:6933` area math), 40-year climate longevity, and evidence lineage | [@verra_vcs_v5; @verra_nprt] |
+| **VM0047 & VMD0054 (Area-based ARR & Leakage)** | Flagship Jambi Chapters 01 to 05: 10-year eligibility, matched controls, Stocking Index, Olofsson estimators, and leakage screening | [@verra_vm0047; @verra_vmd0054; @olofsson2014] |
+| **VM0007 WRC-RWE (`BL-PEAT`, `M-PEAT`) & GoI PP 57/2016** | Jambi Ch 06 & Central Kalimantan Extension A: tropical peatland canal-block screening, WTD additionality, and IPCC Wetlands fluxes | [@verra_vm0007_wrc; @ipcc2014_wetlands; @goi_pp57_2016] |
+| **JNR v4.1, VM0048, VMD0055, VT0007 & Perpres No. 110/2025** | Jambi Ch 07 & East Kalimantan Extension B: out-of-sample risk allocation, baseline-inflation diagnostics, and national SRN PPI nesting | [@verra_jnr; @verra_vm0048; @fcpf_kaltim; @goi_perpres110_2025] |
+| **VM0033 v2.1, CCB v3.1, SD VISta & Kenya 2024 Regulations** | Jambi Ch 08 & Kenya Extension C: tidal restoration scope, allochthonous deduction, salinity CH4 sensitivity, coastal squeeze, and benefit-sharing | [@verra_vm0033; @verra_ccb; @verra_sdvista; @kenya_cmr_2024; @kairo2018_mikoko] |
+
+## Datasets and providers
+
+Every bundled AOI archive stays under `35 MB` and is verified via SHA-256 checksums (`data/manifest.json` and `data/aois/*/manifest.json`). Each dataset retains its original provider license:
+
+| Domain | Dataset | Provider & License / Attribution |
+| :--- | :--- | :--- |
+| **Optical & Radar EO** | Harmonized Landsat Sentinel (`HLSL30 + HLSS30`) & Sentinel-1 GRD/RTC | NASA / USGS (Public Domain) & Copernicus (Open Access) [@claverie2018_hls] |
+| **Topography** | Google GEM-15 v1.1 + Copernicus DEM GLO-30 (`EGM2008` harmonized) | Google Research (`CC BY 4.0`) & Copernicus (Open Access) [@gem15] |
+| **Forest & Mangroves** | JRC Tropical Moist Forests (`2014-2023`), Hansen GFC, Meta Canopy Height, ESA WorldCover v200, USGS Global Mangrove 2000 | European Commission JRC, UMD/GLAD, Meta/WRI, ESA, USGS (`CC BY 4.0` / Public Domain) [@vancutsem2021_tmf; @hansen2013; @bunting2022_gmw] |
+| **Climate & Fire** | ERA5-Land, CHIRPS, MODIS `MCD64A1`, and World Bank CCKP CMIP6 (`0.25°`) | Copernicus C3S, UCSB CHC, NASA, World Bank Group (`CC BY 4.0`) [@cckp_cmip6] |
+| **Demographics & Infrastructure** | WorldPop 2024 (`100 m` settlement-constrained) & OpenStreetMap roads/waterways | WorldPop (`CC BY 4.0`) & OpenStreetMap contributors (`ODbL 1.0`) [@worldpop] |
+| **Indonesian National Context** | BIG administrative boundaries, KLHK *Kawasan Hutan 2025* & Land Cover 2024, PRIMS BRGM peatland/canals/3R infrastructure, BPS PODES 2024 village aggregates | BIG, KLH / Kemenhut, BRGM, and BPS-Statistics Indonesia (verify official redistribution terms before commercial re-use) [@klhk_kh2025; @brgm_prims; @bps_podes2024] |
+| **Kenya National Extent** | FAO GAUL simplified sub-national boundaries (locator map only) | FAO / Google Earth Engine |
+
+## Software stack
+
+The site is built with [Quarto](https://quarto.org). Interactive charts and zoomable `250 m` maps run client-side in [Observable Plot](https://observablehq.com/plot/) and [D3](https://d3js.org), with equations rendered by [MathJax](https://www.mathjax.org). The Python pipeline uses NumPy, pandas, GeoPandas, Shapely, Rasterio, SciPy, Matplotlib, jsonschema, and pytest.
+
+## How to cite
+
+If you reference the code, stress-test framework, or interactive figures from this repository, please cite the underlying Verra standards, IPCC guidelines, and data providers first, followed by the repository itself:
+
+```text
+Istanto, B. (2026). VCS for dMRV Playbook: An Interactive Adversarial Twin-Track dMRV Reference Playbook for Verra VCS Version 5. https://github.com/bennyistanto/vcsfordmrv-playbook
+```
+
+## License
+
+The original Python code and Quarto documentation in this repository are released under the open-source license stated in the repository root (`LICENSE`). Underlying standards, government layers, and Earth Observation datasets keep their respective provider licenses and attribution requirements.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

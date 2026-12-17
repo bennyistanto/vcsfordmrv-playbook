@@ -1,0 +1,206 @@
+---
+title: "Engine Architecture, Multi-AOI Profiles & Review Gates"
+subtitle: "How one country-agnostic Verra core executes Modules 01 through 08 across four AOIs (Indonesia and Kenya), enforces JSON Twin-Track schemas, and publishes with zero cloud compute"
+sidebar: guide
+---
+
+```{ojs}
+import {withDownload} from "../assets/js/dl.js"
+summary = FileAttachment("../data/summary.json").json()
+ktWrc = FileAttachment("../data/kalteng_wrc_ccb/wrc_summary.json").json()
+ktJnr = FileAttachment("../data/kaltim_jnr_vm0048/jnr_summary.json").json()
+kenBc = FileAttachment("../data/kenya_vm0033_ccb/bc_summary.json").json()
+```
+
+::: {.story-hook}
+**Good dMRV software should never be glued to one country or one methodology.**  
+We designed `vcsfordmrv-playbook` like a modular flight recorder: a **country-agnostic Verra VCS v5 Core Engine** (`Modules 01–08`) driven by declarative **Multi-AOI YAML profiles**, paired with **pluggable country adapters** (`adapters/indonesia/` vs. `GlobalFallback`), strict **JSON output schemas**, **`50` automated `pytest` tests**, and **five structured review checklists** that catch math bugs and overclaims before any chapter ships.
+:::
+
+---
+
+## 1. Country-Agnostic Core vs. Pluggable Country Adapters
+
+```{mermaid}
+%%| fig-width: 6
+flowchart TD
+  IDN["<b>Indonesia Adapter</b><br/>KLHK • PRIMS • PODES"]
+  GLB["<b>Global Fallback</b><br/>OSM + WorldPop (Kenya)"]
+  NEW["<b>Custom Country</b><br/>adapters/&lt;iso3&gt;/"]
+
+  subgraph Core["Verra VCS v5 Core Engine (Zero Hardcoded AOIs)"]
+    direction TB
+    CFG["<b>1. Multi-AOI Config</b> (project_template + projects/*.yaml)"]
+    MOD["<b>2. Core Modules 01 to 08</b> (GeoPandas • Rasterio • SciPy)"]
+    SCH["<b>3. Strict JSON Schemas</b> (boundary • socio • stress_test)"]
+    CFG --> MOD --> SCH
+  end
+
+  IDN --> CFG
+  GLB --> CFG
+  NEW -.-> CFG
+
+  style Core fill:#f0fdf4,stroke:#15803d,color:#14532d,stroke-width:2px
+  classDef adap fill:#fffbeb,stroke:#d97706,color:#78350f,stroke-width:1.6px;
+  classDef box fill:#ffffff,stroke:#334155,color:#0f172a,stroke-width:1.2px;
+  class IDN,GLB,NEW adap;
+  class CFG,MOD,SCH box;
+```
+
+Why does the engine run **both** the national adapter AND the global fallback side by side in Module 04 (and run Module 08 cleanly in Kenya under `GlobalFallback`)? Because comparing them measures **exactly how many legal, concession, and tenure conflicts disappear when national archives are absent** (`3 of 4` parcels in Jambi, plus unverified `KFS CFA` and Kenya Carbon Markets Regulations 2024 Reg. 29 in Kwale).
+
+---
+
+## 2. Declarative Multi-AOI Configuration (`config/projects/*.yaml`)
+
+Moving the entire pipeline from **Jambi** to **Central Kalimantan**, **East Kalimantan**, or **Kenya** requires **zero Python edits**. Each AOI is self-contained with its own project YAML, data catalog, UTM zone, and isolated `manifest.json` SHA-256 fingerprint:
+
+| Project Profile YAML | AOI & UTM Zone | Modules Executed | Governance Adapter Mode | Offline Bundle |
+| :--- | :--- | :--- | :--- | :---: |
+| `config/project_template.yaml` | **Jambi Flagship** (`EPSG:32748`) | `01`–`05` (`VM0047` ARR, `VMD0054`, `NPRT`, `VVB`) | Indonesia National + Global Duel | `24.99 MB` (`17` layers) |
+| `config/projects/jambi_wrc_ccb.yaml` | **Jambi Londerang** (`EPSG:32748`) | `06` (`VM0007` WRC greenfield + `CCB`) | Reuses Jambi `data/` (`0` extra MB) | Shared (`0 MB` added) |
+| `config/projects/jambi_jnr_vm0048.yaml` | **Jambi BioCF-ISFL** (`EPSG:32748`) | `07` (`JNR + VM0048 / VT0007`, nested `PBPH`) | Reuses Jambi `data/` (`0` extra MB) | Shared (`0 MB` added) |
+| `config/projects/kalteng_wrc_ccb.yaml` | **Pulang Pisau Block C** (`EPSG:32750`) | `06` (`VM0007` WRC, `128 KSE` vs `1,025 SBO`) | Indonesia National (`PRIMS` + `KLHK` + `PODES`) | `22.97 MB` (`15` layers) |
+| `config/projects/kaltim_jnr_vm0048.yaml` | **Berau FCPF Corridor** (`EPSG:32650` N) | `07` (`JNR + VM0048 / VT0007`, nested `PBPH`) | Indonesia National (`PBPH` + `KLHK` + `PODES`) | `23.09 MB` (`12` layers) |
+| `config/projects/kenya_vm0033_ccb.yaml` | **Kwale / Gazi Bay** (`EPSG:32737` Africa) | `08` (`VM0033 v2.1` Blue Carbon + `CCB` + `SD VISta`) | `GlobalFallback` (`100%` open global data) | `17.30 MB` (`7` layers) |
+
+### Running Any Module From the Command Line
+
+```bash
+# Core Jambi Flagship (Modules 01 through 05)
+python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml
+python -m modules.02_eo_biophysical.run --config config/project_template.yaml
+python -m modules.03_climate_risk.run --config config/project_template.yaml
+python -m modules.04_socioeconomic_safeguards.run --config config/project_template.yaml
+python -m modules.05_triangulation_audit.run --config config/project_template.yaml
+
+# Same-AOI Transferability & Cross-AOI Extensions (Modules 06 through 08)
+python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml
+python -m modules.06_peatland_wrc_ccb.run --config config/projects/kalteng_wrc_ccb.yaml
+python -m modules.07_redd_jnr_vm0048.run --config config/projects/jambi_jnr_vm0048.yaml
+python -m modules.07_redd_jnr_vm0048.run --config config/projects/kaltim_jnr_vm0048.yaml
+python -m modules.08_blue_carbon_vm0033.run --config config/projects/kenya_vm0033_ccb.yaml
+
+# Automated Verification Suite (50 unit, schema, manifest, and transferability tests)
+pytest -v
+```
+
+---
+
+## 3. The Mandatory Twin-Track Output Contract (`stress_test_schema.json`)
+
+Every module (`01` through `08`) validates its JSON report against `config/schemas/stress_test_schema.json` before writing `twin_track_report.json`. A module **cannot** publish a Claim without publishing its paired Red-Team Stress-Test and explicit `compliance_level` (`audit_ready`, `screening_proxy`, or `forensic_signal`):
+
+```json
+{
+  "module_id": "07_redd_jnr_vm0048",
+  "project_id": "IDN-KALTIM-REDD-PILOT-03",
+  "claim": {
+    "compliance_level": "screening_proxy",
+    "verra_clauses": ["VCS-v5-VM0048-v1.0", "VMD0055-Nested-Allocation", "VT0007-Risk-Map", "JNR-v4.1-Scenario-2"],
+    "summary": "...",
+    "metrics": { "...": "..." },
+    "assumptions": ["NOTE (screening_proxy): ..."]
+  },
+  "stress_test": {
+    "overall_status": "FAIL_NEEDS_MITIGATION",
+    "checks": [
+      {
+        "check_id": "ST-07-SRN-PPI-AND-GOVERNANCE-AUTH",
+        "attack_vector": "...",
+        "status": "FAIL",
+        "observed_value": {},
+        "threshold": {},
+        "interpretation": "..."
+      }
+    ],
+    "vvb_priority_flags": ["[ST-07-...] ..."]
+  }
+}
+```
+
+### Adding a New Country Adapter (`adapters/<iso3>/`)
+To adapt this repository to Brazil, Colombia, Vietnam, or Kenya with national cadastral layers:
+1. Create `config/projects/<country>_<std>.yaml` specifying `bbox_wgs84`, local `utm_crs`, and `catalog_path`.
+2. Implement a thin subclass of `SocioAdapterBase` returning records validated against `config/schemas/socio_adapter_schema.json` (never mapping personal names to `unit_id`, and emitting `null` instead of false `0.0` when a legal layer is absent).
+3. Stage clipped open layers into `data/aois/<aoi_id>/` with a SHA-256 `manifest.json` and add a `pytest` manifest verification case in `tests/`.
+
+---
+
+## 4. Five Structured Technical Review Lenses
+
+Before any module (`01` to `08`) or playbook chapter is finalized, every calculation, data manifest, and Verra statement is checked against five independent technical review checklists:
+
+| Review Lens | Mandate & Audit Focus | Real Bugs Caught During This Build |
+| :--- | :--- | :--- |
+| **Geospatial & Math Review** | Lead VVB technical lens checking CRS projections, datum offsets, linear-power SAR math, covariate matching, Olofsson estimators, and unit test coverage. | Caught `db100` (`0.01 dB`) SAR scaling & `0.1 m` GEM-15 decimeter scaling in Module 05; enforced linear-power SAR reprojection and Kish ESS reuse-adjusted SE in Module 02. |
+| **Verra Clause & Proxy Audit** | Checks Verra VCS v5, VM0047, VM0007, VM0048, VM0033, and NPRT clauses to catch silent proxy-as-compliance overclaiming and numerical drift across docs and JSON. | Enforced `VM0033 v2.1` restoration-only scope, separated clear-cut vs. degradation EFs in Berau, updated Indonesia law to Perpres No. 110/2025, modeled nested `PBPH` companies under provincial ER-Ps, and enforced three-ledger separation. |
+| **Adversarial Red-Team Stress-Test** | Carbon-ratings skeptic lens designing counterfactual attacks to break baselines, fire attribution, leakage assumptions, and triangulation weights. | Pushed MECE 4-way fire conservation, pairwise extreme weight Jaccard stability, non-compensatory red-line gating (`0` leaks to `P3`), and recalibration from `0.89×` to `1.92×` P1 capture efficiency. |
+| **Data Provenance & Licensing** | Guards `catalog.yaml`, `.env` hygiene, SHA-256 manifests, vertical datums, and open-license boundaries across all 4 AOIs. | Caught settlement-constrained WorldPop unmasking inflation (`5×` to `69×`), anonymized `PBPH` concession company names, and verified zero hardcoded path leaks across all 4 manifests. |
+| **Safeguards & Triangulation** | Audits Indonesian forest law (`HP`/`HPT`/`HPK`/`HL`/`TAHURA`/`APL`), Kenya 2024 Reg. 29 benefit-sharing rules, MAUP bias, FPIC ethics, and VVB conflict sampling. | Caught `r1403b` (*Tanah Kas Desa* vs. *ulayat*) conflation, boundary-sliver SKTM/BLT inflation on `JAMBI-ARR-04`, and upgraded the `250 m` PODES join to `50 m` sub-grid area-majority mode. |
+
+---
+
+## 5. Full 8-Module Automated Stress-Test Coverage (`53` Live Checks)
+
+Every module across all four AOIs emits schema-validated `PASS`, `WARN`, and `FAIL` checks. Below is the live rollup across **all 8 modules (`01` through `08`)** directly from the site's JSON artifacts [@verra_vcs_v5]:
+
+```{ojs}
+allChecks = [
+  ...Object.entries(summary.modules).flatMap(([mid, m]) =>
+    m.stress_test.checks.map(c => ({
+      module: ({
+        "01_boundaries_eligibility": "01 Boundaries & Peat Gate",
+        "02_eo_biophysical": "02 EO, SAR & Olofsson",
+        "03_climate_risk": "03 Climate & Fire Forensics",
+        "04_socioeconomic_safeguards": "04 Socio, MAUP & PODES",
+        "05_triangulation_audit": "05 Triangulation & VVB Plan"
+      })[mid] || mid,
+      status: c.status
+    }))
+  ),
+  ...ktWrc.twin_track.stress_test.checks.map(c => ({module: "06 Peatland WRC & CCB", status: c.status})),
+  ...ktJnr.twin_track.stress_test.checks.map(c => ({module: "07 JNR & VM0048 REDD+", status: c.status})),
+  ...kenBc.twin_track.stress_test.checks.map(c => ({module: "08 Blue Carbon VM0033", status: c.status}))
+]
+
+modOrder = [
+  "01 Boundaries & Peat Gate",
+  "02 EO, SAR & Olofsson",
+  "03 Climate & Fire Forensics",
+  "04 Socio, MAUP & PODES",
+  "05 Triangulation & VVB Plan",
+  "06 Peatland WRC & CCB",
+  "07 JNR & VM0048 REDD+",
+  "08 Blue Carbon VM0033"
+]
+
+groupedChecks = Array.from(
+  d3.rollup(allChecks, v => v.length, d => d.module, d => d.status),
+  ([module, map]) => Array.from(map, ([status, count]) => ({module, status, count}))
+).flat()
+
+withDownload(Plot.plot({
+  width: Math.min(width, 780), height: 300, marginLeft: 185, marginRight: 25,
+  x: {label: "Automated Red-Team Checks Executed", grid: true, tickFormat: "d"},
+  y: {label: null, domain: modOrder},
+  color: {legend: true, domain: ["PASS", "WARN", "FAIL"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
+  marks: [
+    Plot.barX(groupedChecks, {x: "count", y: "module", fill: "status", rx: 3, tip: true})
+  ]
+}), "guide-implementation-checks", `All ${allChecks.length} automated Twin-Track checks enforced across Modules 01 through 08 (Jambi, Kalimantan, and Kenya).`)
+```
+
+---
+
+## 6. Zero-Compute Static Publishing Architecture
+
+Why does this interactive playbook load instantly on GitHub Pages with **zero cloud hosting bills**?
+
+1. **Heavy geospatial Python runs offline** against the four SHA-256-verified bundles (`88.35 MB` total) and passes **`50` `pytest` unit, schema, manifest, and cross-AOI transferability tests**.
+2. **Compact web-export distillation (`docs/scripts/export_site_data.py` + per-module exporters)** writes lightweight JSON, CSV, and simplified GeoJSON bundles under `docs/data/`.
+3. **Quarto + Observable JS + Observable Plot + D3** execute every interactive threshold slider, zoomable `250 m` map, and audit table client-side in the reader's browser, while `Notebooks 00–08` preserve full reproducible Python execution logs.
+
+## References
+::: {#refs}
+:::

@@ -1,0 +1,185 @@
+# Declarative Dataset Catalog — Case Study 3: East Kalimantan Jurisdictional & Nested REDD+
+# AOI: Berau (Lesan / Talisayan Lowland Dipterocarp Frontier, East Kalimantan FCPF ER-P)
+# All relative `bundled_path` entries resolve from the repository root (`data/aois/kaltim_jnr_vm0048/`).
+
+catalog_version: "1.2.0"
+aoi_id: "berau_lesan_talisayan_redd_frontier"
+
+datasets:
+  admin_boundaries:
+    domain: "boundaries"
+    description: "Clipped Indonesian administrative boundaries (BIG standardized kecamatan) for Berau, East Kalimantan"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/boundaries/admin_boundaries.parquet"
+    local_env_var: "VCS_LOCAL_IDN_BND_DIR"
+    cloud_fallback: "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2023-2026"
+    license: "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)"
+    compliance_level: "audit_ready"
+    note: "Jurisdictional context only; VCS v5 submission requires parcel-level legal boundaries."
+    modules: ["07_redd_jnr_vm0048"]
+
+  klhk_landcover_2024:
+    domain: "eo"
+    description: "Official KLHK/Kemhut 2024 national land-cover polygons clipped to Berau AOI + 5 km buffer"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/eo/klhk_landcover_2024.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2024"
+    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "National land-cover benchmark separating primary/secondary Dipterocarp forest from plantations, mining, and smallholder mosaics."
+    modules: ["07_redd_jnr_vm0048"]
+
+  jrc_tmf:
+    domain: "eo"
+    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023) for Berau deforestation risk calibration & out-of-sample validation"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/eo/jrc_tmf_annual.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/JRC/TMF/v1_2023/AnnualChanges"
+    format: "cog"
+    crs: "EPSG:4326"
+    resolution_m: 30
+    temporal_coverage: "2014-2023"
+    license: "CC BY 4.0 (European Commission JRC)"
+    compliance_level: "screening_proxy"
+    note: "Used to calibrate (2014-2019) and validate out-of-sample (2020-2023) the Shadow VT0007 deforestation-risk simulator; NEVER substitutes for Verra's official jurisdiction-wide VT0007 risk raster."
+    modules: ["07_redd_jnr_vm0048"]
+
+  hansen_gfc_comparison:
+    domain: "eo"
+    description: "Hansen Global Forest Change v1.13 (loss-adjusted pre-2014 tree cover) for plantation vs natural-forest drift checks"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/eo/hansen_gfc_comparison.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:UMD/hansen/global_forest_change_2025_v1_13"
+    format: "cog"
+    crs: "EPSG:4326"
+    resolution_m: 30
+    temporal_coverage: "2000-2024"
+    license: "CC BY 4.0 (UMD/GLAD)"
+    compliance_level: "forensic_signal"
+    note: "Used strictly for forest-definition drift stress-testing."
+    modules: ["07_redd_jnr_vm0048"]
+
+  hls_optical_merged:
+    domain: "eo"
+    description: "Harmonized Landsat Sentinel (HLSL30 + HLSS30 merged) 30 m dry-season composites (2023-2024) in UTM 50N"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/eo/hls_l30_s30_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://cmr.earthdata.nasa.gov/stac/LPCLOUD"
+    format: "cog"
+    crs: "EPSG:32650"
+    resolution_m: 30
+    temporal_coverage: "2023-2024"
+    license: "NASA/USGS Public Domain"
+    compliance_level: "screening_proxy"
+    note: "Optical canopy-change screening over Berau frontier; requires ground plots and Olofsson reference samples for VM0048 activity data."
+    modules: ["07_redd_jnr_vm0048"]
+
+  sentinel1_sar_rtc:
+    domain: "eo"
+    description: "Sentinel-1 C-band SAR (linear-power VV/VH 2023-2024) for cloud-penetrating deforestation alert screening"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/eo/sentinel1_rtc_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    format: "cog"
+    crs: "EPSG:32650"
+    resolution_m: 30
+    temporal_coverage: "2023-2024"
+    license: "Copernicus Open Access"
+    compliance_level: "screening_proxy"
+    note: "Cloud-penetrating structural disturbance screening (GEE S1_GRD linear-power averaged)."
+    modules: ["07_redd_jnr_vm0048"]
+
+  topography_gem15_copdem:
+    domain: "topography"
+    description: "Google GEM-15 (15 m) fused with Copernicus GLO-30 (COPDEM, EGM2008) supplying elevation & slope covariates for VT0007 deforestation risk modeling"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/topography/gem15_copdem_fused.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/climate-and-sustainability/assets/gem-15_v1_1"
+    companion_fallbacks:
+      copdem_gee: "gee:COPERNICUS/DEM/GLO30_2024_1"
+      copdem_mpc: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/cop-dem-glo-30"
+    format: "cog"
+    crs: "EPSG:32650"
+    resolution_m: 15
+    temporal_coverage: "2011-2024"
+    vertical_datum: "EGM2008_harmonized"
+    license: "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)"
+    compliance_level: "screening_proxy"
+    note: "Slope and elevation are key topographic resistance covariates in VT0007 unplanned deforestation risk modeling."
+    modules: ["07_redd_jnr_vm0048"]
+
+  climate_historical_fire:
+    domain: "climate"
+    description: "Monthly ERA5-Land, CHIRPS rainfall, and MODIS MCD64A1 burned area (2000-2025) over Berau AOI"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/climate/historical_climate_fire.parquet"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2000-2025"
+    license: "Copernicus Open Access / NASA & UCSB Public Domain"
+    compliance_level: "forensic_signal"
+    note: "Supports NPRT v5 natural fire-risk and El Nino anomaly screening."
+    modules: ["07_redd_jnr_vm0048"]
+
+  climate_cmip6_cckp:
+    domain: "climate"
+    description: "World Bank CCKP CMIP6 40-year longevity projections (SSP2-4.5 & SSP5-8.5) for Berau, East Kalimantan"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/climate/cmip6_cckp_nprt.parquet"
+    local_env_var: "VCS_LOCAL_CMIP6_DIR"
+    cloud_fallback: "gee:NASA/GDDP-CMIP6"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2025-2065"
+    license: "CC BY 4.0 (World Bank CCKP)"
+    compliance_level: "forensic_signal"
+    note: "Supports 40-year NPRT v5 longevity screening."
+    modules: ["07_redd_jnr_vm0048"]
+
+  klhk_kawasan_hutan_2025:
+    domain: "socio"
+    description: "Official KLHK/Kemenhut 2025 Forest Estate designations (HL, HPT, HP, APL) in Berau, East Kalimantan"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/socio/kawasan_hutan_2025.parquet"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2025"
+    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "Separates statutory protection (HL), production forestry (HPT/HP), and non-forest estate (APL) for VM0048/VMD0055 planned-vs-unplanned eligibility screening."
+    modules: ["07_redd_jnr_vm0048"]
+
+  bps_podes_2024_desa:
+    domain: "socio"
+    description: "BPS PODES 2024 village-level disseminated indicators joined to BIG desa polygons across Berau AOI + 5 km buffer"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/socio/bps_podes_2024_desa.parquet"
+    local_env_var: "VCS_LOCAL_BPS_PODES_DIR"
+    cloud_fallback: "https://silastik.bps.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2024 (BPS PODES 2024 Desa)"
+    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)"
+    compliance_level: "screening_proxy"
+    note: "Screens forest livelihood dependence, Hutan Adat, Social Forestry, karhutla, and road access across Berau frontier villages. Never substitutes for household FPIC."
+    modules: ["07_redd_jnr_vm0048"]
+
+  worldpop_population_2024:
+    domain: "socio"
+    description: "WorldPop 100 m settlement-constrained population density (2024, mass-conserving) in UTM 50N over Berau AOI + 5 km buffer"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/socio/worldpop_2024.tif"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"
+    format: "cog"
+    crs: "EPSG:32650"
+    resolution_m: 100
+    temporal_coverage: "2024"
+    license: "CC BY 4.0 (WorldPop)"
+    compliance_level: "forensic_signal"
+    note: "Gridded demographic pressure covariate for VT0007 deforestation risk and VMD0055 leakage belt screening."
+    modules: ["07_redd_jnr_vm0048"]

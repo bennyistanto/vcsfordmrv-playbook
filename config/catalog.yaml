@@ -1,0 +1,267 @@
+# Declarative Dataset Catalog (`bundled_first -> local_env -> cloud_fallback`)
+# All relative `bundled_path` entries resolve from the repository root (`data/`).
+# Local unclipped archives resolve ONLY via environment variables documented in `.env.example`.
+
+catalog_version: "1.1.0"
+aoi_id: "muaro_jambi_batanghari_londerang_edge"
+
+datasets:
+  admin_boundaries:
+    domain: "boundaries"
+    description: "Clipped Indonesian administrative boundaries (BIG standardized) + pilot AOI"
+    bundled_path: "data/boundaries/admin_boundaries.parquet"
+    local_env_var: "VCS_LOCAL_IDN_BND_DIR"
+    cloud_fallback: "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2023-2025"
+    license: "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)"
+    compliance_level: "audit_ready"
+    note: "BIG standardized boundaries apply to administrative context only; VCS v5 submission requires parcel-level legal boundaries. geoBoundaries fallback downgrades legal-boundary authority to screening_proxy."
+    modules: ["01_boundaries_eligibility", "04_socioeconomic_safeguards"]
+
+  peatland_prims_brgm:
+    domain: "peatland"
+    description: "PRIMS BRGM peatland restoration & KHG polygons (Jambi Tier-1 priority province)"
+    bundled_path: "data/peatland/peatland_prims_brgm.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://data.globalforestwatch.org/datasets/gfw::indonesia-peat-lands"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2019-2025"
+    license: "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "Authoritative national peatland screening source; upland-to-peat margins (<250 m) still require VVB soil-auger verification. Any global fallback downgrades compliance_level to screening_proxy."
+    modules: ["01_boundaries_eligibility", "05_triangulation_audit"]
+
+  peatland_klhk_khg:
+    domain: "peatland"
+    description: "KLHK national Peat Hydrological Unit (KHG) & peatland distribution"
+    bundled_path: "data/peatland/peatland_klhk_khg.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://data.globalforestwatch.org/datasets/gfw::indonesia-peat-lands"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2017-2024"
+    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "Cross-checked with PRIMS BRGM via ST-01-PEAT-SOURCE-DRIFT; conservative union exclusion applied when footprints diverge."
+    modules: ["01_boundaries_eligibility", "05_triangulation_audit"]
+
+  hls_optical_merged:
+    domain: "eo"
+    description: "Harmonized Landsat Sentinel (HLSL30 + HLSS30 merged) BRDF-adjusted 30 m seasonal composites"
+    bundled_path: "data/eo/hls_l30_s30_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://cmr.earthdata.nasa.gov/stac/LPCLOUD"
+    format: "cog"
+    crs: "EPSG:32748"
+    resolution_m: 30
+    temporal_coverage: "2014-2025"
+    license: "NASA/USGS Public Domain"
+    compliance_level: "screening_proxy"
+    note: "Requires ground-plot allometry calibration to convert remote-sensing Stocking Index to issuance-ready carbon tonnes under VM0047."
+    modules: ["01_boundaries_eligibility", "02_eo_biophysical", "05_triangulation_audit"]
+
+  sentinel1_sar_rtc:
+    domain: "eo"
+    description: "Sentinel-1 C-band Radiometrically Terrain Corrected (VV, VH) seasonal composites"
+    bundled_path: "data/eo/sentinel1_rtc_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    format: "cog"
+    crs: "EPSG:32748"
+    resolution_m: 20
+    temporal_coverage: "2015-2025"
+    license: "Copernicus Open Access"
+    compliance_level: "screening_proxy"
+    note: "Provides cloud-penetrating woody structure signal; requires ground calibration and linear-power (not dB) averaging for biomass/SI modeling."
+    modules: ["02_eo_biophysical", "05_triangulation_audit"]
+
+  jrc_tmf:
+    domain: "eo"
+    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023+ undisturbed/degraded/deforested/regrowth)"
+    bundled_path: "data/eo/jrc_tmf_annual.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/JRC/TMF/v1_2023/AnnualChanges"
+    format: "cog"
+    crs: "EPSG:4326"
+    resolution_m: 30
+    temporal_coverage: "2014-2023"
+    license: "CC BY 4.0 (European Commission JRC)"
+    compliance_level: "screening_proxy"
+    note: "Medium-resolution eligibility screening proxy; independent high-resolution visual interpretation (e.g., Planet NICFI) or field verification is required for issuance-ready VM0047 eligibility."
+    modules: ["01_boundaries_eligibility", "02_eo_biophysical", "05_triangulation_audit"]
+
+  klhk_landcover_2024:
+    domain: "eo"
+    description: "Official Indonesian Ministry of Forestry (KLHK/Kemhut) 2024 national land-cover polygons clipped to Jambi AOI"
+    bundled_path: "data/eo/klhk_landcover_2024.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2024"
+    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "Authoritative national land-cover benchmark for auditing Indonesia forest vs. oil palm/rubber/pulpwood definition drift alongside JRC TMF and HLS, and screening VMD0054 pre-project agricultural/plantation footprints."
+    modules: ["01_boundaries_eligibility", "02_eo_biophysical", "04_socioeconomic_safeguards", "05_triangulation_audit"]
+
+  hansen_gfc_comparison:
+    domain: "eo"
+    description: "Hansen Global Forest Change v1.13 (loss-adjusted pre-2014 tree cover) used strictly for ST-01-FOREST-DEF-DRIFT monoculture stress-testing"
+    bundled_path: "data/eo/hansen_gfc_comparison.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:UMD/hansen/global_forest_change_2025_v1_13"
+    format: "cog"
+    crs: "EPSG:4326"
+    resolution_m: 30
+    temporal_coverage: "2000-2024"
+    license: "CC BY 4.0 (UMD/GLAD)"
+    compliance_level: "forensic_signal"
+    note: "NEVER use Hansen GFC alone for Indonesian forest eligibility (conflates oil palm, rubber, and Acacia monocultures with natural forest); used exclusively for definition-drift stress-testing."
+    modules: ["01_boundaries_eligibility", "05_triangulation_audit"]
+
+  canopy_height_proxy:
+    domain: "eo"
+    description: "Global Canopy Height proxy (Meta/WRI 1 m or ETH Lang 10 m resampled to 15 m grid) from GEE/MPC"
+    bundled_path: "data/eo/canopy_height_proxy.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/meta-forest-monitoring-okw37/assets/CanopyHeight"
+    format: "cog"
+    crs: "EPSG:32748"
+    native_resolution_m: 1
+    resolution_m: 15
+    temporal_coverage: "2018-2020"
+    license: "CC BY 4.0"
+    compliance_level: "screening_proxy"
+    note: "Screening proxy only; cannot substitute for local ground allometric plots under VM0047."
+    modules: ["02_eo_biophysical", "05_triangulation_audit"]
+
+  topography_gem15_copdem:
+    domain: "topography"
+    description: "Google GEM-15 (15 m DSM/DTM/percentiles) fused with Copernicus GLO-30 (COPDEM, 30 m resampled to 15 m) for water bodies & stereo voids"
+    bundled_path: "data/topography/gem15_copdem_fused.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/climate-and-sustainability/assets/gem-15_v1_1"
+    companion_fallbacks:
+      copdem_gee: "gee:COPERNICUS/DEM/GLO30_2024_1"
+      copdem_mpc: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/cop-dem-glo-30"
+    format: "cog"
+    crs: "EPSG:32748"
+    resolution_m: 15
+    temporal_coverage: "2011-2024"
+    vertical_datum: "EGM2008_harmonized"
+    source_datums:
+      gem15: "EGM96_verify_per_asset"
+      copdem: "EGM2008"
+    license: "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)"
+    compliance_level: "screening_proxy"
+    note: "Tagged screening_proxy until per-asset EGM96-vs-EGM2008 datum offset and overlap RMSE are verified during staging. Once datum-verified, terrain covariates (elevation/slope/aspect) qualify as audit_ready while GEM-15 (DSM - DTM) nDSM remains strictly screening_proxy. Optional non-commercial FABDEM (CC BY-NC-SA 4.0) is excluded from the open git bundle."
+    modules: ["02_eo_biophysical", "03_climate_risk", "05_triangulation_audit"]
+
+  climate_historical_fire:
+    domain: "climate"
+    description: "AOI-clipped ERA5-Land (~11 km), CHIRPS (~5.5 km), and MCD64A1/VIIRS 375 m active fire monthly time series"
+    bundled_path: "data/climate/historical_climate_fire.parquet"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
+    companion_fallbacks:
+      chirps_gee: "gee:UCSB-CHG/CHIRPS/DAILY"
+      burned_area_gee: "gee:MODIS/061/MCD64A1"
+      viirs_firms: "https://firms.modaps.eosdis.nasa.gov/api/"
+    format: "parquet"
+    crs: "EPSG:4326"
+    native_resolution_m: 5566
+    temporal_coverage: "2000-2025"
+    license: "Copernicus Open Access / NASA & UCSB Public Domain"
+    compliance_level: "forensic_signal"
+    note: "Contextual forensic evidence only; in Indonesia, drought + fire anomalies must NEVER auto-classify as unavoidable natural reversals without ignition and post-fire land-conversion forensics."
+    modules: ["03_climate_risk", "05_triangulation_audit"]
+
+  climate_cmip6_cckp:
+    domain: "climate"
+    description: "World Bank CCKP CMIP6 (or NASA NEX-GDDP-CMIP6 fallback) 40-year longevity projections (SSP2-4.5 & SSP5-8.5)"
+    bundled_path: "data/climate/cmip6_cckp_nprt.parquet"
+    local_env_var: "VCS_LOCAL_CMIP6_DIR"
+    cloud_fallback: "gee:NASA/GDDP-CMIP6"
+    format: "parquet"
+    crs: "EPSG:4326"
+    native_resolution_m: 27830
+    temporal_coverage: "2025-2065"
+    license: "CC BY 4.0 (World Bank CCKP) / Public Domain (NASA NEX-GDDP-CMIP6 fallback)"
+    compliance_level: "forensic_signal"
+    note: "Supporting climate longevity evidence for Verra AFOLU NPRT v5.0 natural-risk justification; does NOT substitute for official Verra Project Hub NPRT Calculator scoring or VVB verification."
+    modules: ["03_climate_risk", "05_triangulation_audit"]
+
+  socio_safeguards_layers:
+    domain: "socio"
+    description: "PRIMS BRGM Indonesian governance & hazard vectors (concessions, 2015-2019 burn scars, drainage canals, PRIMS forest-estate overlay)"
+    bundled_path: "data/socio/socio_layers.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://prims.brgm.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2015-2024"
+    license: "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "forensic_signal"
+    note: "PRIMS concession polygons carry anonymized feature IDs rather than licensee names; cross-check against official KLHK Kawasan Hutan 2025 and provincial licensing registries. Absence of conflict in GIS layers never proves absence of customary/FPIC land claims."
+    modules: ["03_climate_risk", "04_socioeconomic_safeguards", "05_triangulation_audit"]
+
+  klhk_kawasan_hutan_2025:
+    domain: "socio"
+    description: "Official KLHK/Kemenhut 2025 Forest Estate (Kawasan Hutan) legal designations (APL, HP, HPT, HPK, HL, TAHURA, HK) and SK gazettement remarks"
+    bundled_path: "data/socio/kawasan_hutan_2025.parquet"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2025"
+    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    compliance_level: "audit_ready"
+    note: "Authoritative indicative Indonesian legal forest-estate classification (SK Menhut/KLHK; manual geoportal download—when local/bundled KLHK is unavailable, Module 04 falls back programmatically to GlobalFallbackSocioAdapter at compliance_level=forensic_signal). Raw UNEP-WCMC WDPA polygons are excluded from tracked open data/ due to non-commercial/no-redistribution terms; HL/TAHURA/HK classes supply national statutory protection screening, while parcel-level BPN titles (SHM/HGU), certified Tata Batas SKs, customary/adat (BRWA) territories, and FPIC require ground legal due diligence."
+    modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]
+
+  worldpop_population_2024:
+    domain: "socio"
+    description: "WorldPop Global Project 100 m settlement-constrained population density (R2025A v1, 2024, mass-conserving persons per 100 m cell) clipped to Jambi AOI + 10 km outer buffer"
+    bundled_path: "data/socio/worldpop_2024.tif"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"
+    format: "cog"
+    crs: "EPSG:32748"
+    native_resolution_m: 93
+    resolution_m: 100
+    temporal_coverage: "2024"
+    license: "CC BY 4.0 (WorldPop)"
+    compliance_level: "forensic_signal"
+    note: "Settlement-constrained gridded demographic screening proxy (uninhabited cells unmasked to 0.0 and converted via pixelArea to mass-conserving persons per 100 m cell prior to EPSG:32748 reprojection) for VMD0054/surrounding-frontier screening and MAUP audits; does not substitute for BPS PODES or village household surveys."
+    modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]
+
+  osm_accessibility_network:
+    domain: "socio"
+    description: "OpenStreetMap road network (highway) and major rivers/waterways clipped to Jambi AOI + 10 km outer buffer"
+    bundled_path: "data/socio/osm_roads_waterways.parquet"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "https://overpass-api.de/api/interpreter"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2026 (live OSM snapshot)"
+    license: "ODbL 1.0 (© OpenStreetMap contributors; share-alike applies to derivative databases)"
+    compliance_level: "forensic_signal"
+    note: "Volunteer geographic accessibility network (© OpenStreetMap contributors, ODbL 1.0) for surrounding-frontier road/river proximity; rural logging/plantation tracks in Sumatra may be under-mapped in OSM compared with high-resolution imagery or field GPS surveys."
+    modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]
+
+  bps_podes_2024_desa:
+    domain: "socio"
+    description: "BPS PODES 2024 village-level disseminated socio-economic, tenure, fire/disaster, and governance indicators joined to BIG standardized desa polygons (Jambi AOI + 10 km outer buffer)"
+    bundled_path: "data/socio/bps_podes_2024_desa.parquet"
+    local_env_var: "VCS_LOCAL_BPS_PODES_DIR"
+    cloud_fallback: "https://silastik.bps.go.id/"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2024 (BPS PODES 2024 Desa)"
+    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)"
+    compliance_level: "screening_proxy"
+    note: "Disseminated village-level (desa) census aggregates joined 1:1 by 10-digit BPS iddesa/a4bps code (zero PII or non-disseminated fields; raw SILASTIK DBF archives never committed). Captures official village boundary maps (r302), self-reported Hutan Adat (r309b), forest dependency (r309d), Social Forestry (r309e), Lembaga Adat (r809c), Tanah Kas Desa/ulayat (r1403b), fuelwood harvest from forest estate (r503c), agricultural burning habits (r517), 2023-2024 floods/karhutla (r601), social conflict (r1301a), SKTM/BLT poverty indicators, and 4WD/4G field logistics. Screening proxy only; NEVER substitutes for household-level FPIC documentation or BPN legal land titles."
+    modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]

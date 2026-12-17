@@ -1,0 +1,181 @@
+---
+title: "Extension Notebook A: Central Kalimantan Peatland WRC & CCB"
+subtitle: "Live executable Python walkthrough on Central Kalimantan (Pulang Pisau Ex-Mega Rice Project Block C, EPSG:32750), proving Multi-AOI portability, exact EPSG:6933 peat∩canal∩KSE math, IPCC 2013 Wetlands CH₄/CO₂ budgets, and El Niño fire payback"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Multi-AOI portability in action:** This notebook runs the exact same `vcsdmrv` core library on a **brand-new geography (`Pulang Pisau, Central Kalimantan`)**, **brand-new UTM zone (`EPSG:32750`)**, and **brand-new Verra methodology (`VM0007 WRC-RWE` + `CCB v3.1`)**: 100% offline from `data/aois/kalteng_wrc_ccb/`! For the interactive web story and sliders, see [Case Study 2](../06-peatland-rewetting-ccb.qmd).
+:::
+
+## Step 1 - Load Multi-AOI `ProjectContext` & Verify Isolated Manifest (`22.45 MB`)
+
+Notice how `load_project_context()` automatically switches `catalog_path`, `data_dir`, `local_metric_crs` (`EPSG:32750`), and `manifest.json` without changing a single line of core library code:
+
+```{python}
+from pathlib import Path
+import json
+import sys
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import rasterio
+from shapely.geometry import box
+
+plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False})
+
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from vcsdmrv.projects import discover_project_configs, load_project_context
+from vcsdmrv.schemas import validate_against_schema
+
+print("Configured playbook projects:", [p.name for p in discover_project_configs(REPO_ROOT)])
+
+ctx = load_project_context(REPO_ROOT / "config" / "projects" / "kalteng_wrc_ccb.yaml", repo_root=REPO_ROOT)
+manifest_errors = ctx.verify_data_manifest()
+manifest = json.loads(ctx.manifest_path.read_text(encoding="utf-8"))
+
+print(f"Project ID        : {ctx.project_id} ({ctx.methodology_anchor})")
+print(f"AOI / Metric CRS  : {ctx.aoi_id} | {ctx.local_metric_crs} | bbox={list(ctx.bbox_wgs84)}")
+print(f"Staged AOI Bundle : {len(manifest['files'])} datasets ({manifest['total_size_mb']:.2f} MB) | Manifest errors: {len(manifest_errors)}")
+assert manifest_errors == []
+
+pd.DataFrame([
+    {"dataset_id": f["dataset_id"], "size_mb": f["size_mb"], "compliance_level": f["compliance_level"], "provenance": f["source_provenance"][:65]}
+    for f in manifest["files"]
+]).sort_values("size_mb", ascending=False).head(10)
+```
+
+---
+
+## Step 2 - West→East Peat-Dome Topography & Statutory `Kawasan Hutan` Transect
+
+Let's plot the staged **Google GEM-15 + COPDEM (`EGM2008`, `+1.94 m` datum-aligned)** terrain side-by-side with **PRIMS Peat Depth (`50–700 cm`)**, **Ex-Mega Rice Drainage Canals (`606.8 km`)**, **`128` `R1.2 KSE` Canal Blocks**, **`1,025` `R1.1 SBO` Boreholes**, and **`7` BRGM GWL Telemetry Stations**! Watch how clearly the `SBO` fire boreholes cluster separately from hydrological `KSE` canal blocks:
+
+```{python}
+catalog = ctx.load_catalog(load_env_file=False)
+prims = gpd.read_parquet(catalog.resolve("peatland_prims_brgm", resolution_order=["bundled"]).uri)
+infra = gpd.read_parquet(catalog.resolve("peat_rewetting_infra", resolution_order=["bundled"]).uri)
+socio = gpd.read_parquet(catalog.resolve("socio_safeguards_layers", resolution_order=["bundled"]).uri)
+gem_path = Path(catalog.resolve("topography_gem15_copdem", resolution_order=["bundled"]).uri)
+parcels = gpd.read_file(REPO_ROOT / "docs" / "data" / "kalteng_wrc_ccb" / "wrc_parcels.geojson")
+
+aoi_box = gpd.GeoDataFrame(geometry=[box(*ctx.bbox_wgs84)], crs="EPSG:4326")
+minx, miny, maxx, maxy = ctx.bbox_wgs84
+canals = gpd.clip(socio[socio["layer_type"] == "canal_network"], aoi_box)
+rewet3r = gpd.clip(infra[infra["layer_type"] == "rewet_infra_3r"], aoi_box)
+kse = rewet3r[rewet3r["category"].str.contains("KSE", case=False, na=False)]
+sbo = rewet3r[rewet3r["category"].str.contains("SBO", case=False, na=False)]
+gwl = gpd.clip(infra[infra["layer_type"] == "gwl_station"], aoi_box)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 5.2))
+
+# Left panel: GEM-15 Peat Dome Elevation (EPSG:32750) + Parcels
+with rasterio.open(gem_path) as src:
+    dtm = src.read(1).astype("float32")
+    dtm_m = np.where(dtm != src.nodata, dtm * 0.1, np.nan)
+    ext = [src.bounds.left, src.bounds.right, src.bounds.bottom, src.bounds.top]
+im = ax1.imshow(dtm_m, extent=ext, cmap="terrain", vmin=2, vmax=15)
+parcels.to_crs(ctx.local_metric_crs).boundary.plot(ax=ax1, color="#0f172a", linewidth=1.8)
+for _, r in parcels.to_crs(ctx.local_metric_crs).iterrows():
+    c = r.geometry.centroid
+    ax1.text(c.x, c.y, r["unit_id"], ha="center", va="center", fontsize=7.5, fontweight="bold",
+             bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.86, edgecolor="none"))
+fig.colorbar(im, ax=ax1, fraction=0.046, pad=0.03, label="Elevation (m, EGM2008)")
+ax1.set_title("GEM-15 + COPDEM Peat-Dome Elevation (15 m)", fontweight="bold", fontsize=9.5)
+ax1.set_xticks([]); ax1.set_yticks([])
+
+# Right panel: Peat Depth + Canals + SBO (gray) vs KSE (green) + GWL (cyan)
+depth_colors = {"50-<100 cm": "#fef3c7", "100-<200 cm": "#fde68a", "200-<300 cm": "#f59e0b", "300-<500 cm": "#b45309", "500-<700 cm": "#78350f"}
+prims_c = gpd.clip(prims, aoi_box)
+for kls, grp in prims_c.groupby("kelas_gbt"):
+    grp.plot(ax=ax2, color=depth_colors.get(str(kls), "#cbd5e1"), edgecolor="#92400e", linewidth=0.35, alpha=0.75)
+canals.plot(ax=ax2, color="#1e293b", linewidth=0.65, alpha=0.75, label="Ex-Mega Rice Canals (607 km)")
+sbo.plot(ax=ax2, color="#94a3b8", markersize=4, alpha=0.45, label=f"R1.1 SBO Boreholes ({len(sbo):,}, excluded)")
+kse.plot(ax=ax2, color="#10b981", edgecolor="#064e3b", markersize=18, zorder=4, label=f"R1.2 KSE Canal Blocks ({len(kse)})")
+gwl.plot(ax=ax2, color="#06b6d4", edgecolor="black", marker="D", markersize=46, zorder=5, label=f"BRGM GWL Stations ({len(gwl)})")
+parcels.boundary.plot(ax=ax2, color="#b91c1c", linewidth=1.6, zorder=6)
+ax2.set_xlim(minx, maxx); ax2.set_ylim(miny, maxy)
+ax2.set_title("Peat Depth, Canals & SBO vs. KSE Separation", fontweight="bold", fontsize=9.5)
+ax2.set_xlabel("Longitude (°E)", fontsize=8.5); ax2.set_ylabel("Latitude (°S)", fontsize=8.5)
+ax2.legend(loc="lower left", fontsize=7.0, framealpha=0.92)
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## Step 3 - Exact Geometric `peat ∩ drained ∩ kse` Math & IPCC Wetlands Flux Comparison
+
+Multiplying `peat_area × drained_share × kse_share` assumes spatial independence and introduced up to **+87.7% error** on `KALTENG-WRC-03` before our VVB audit! Module 06 computes exact `EPSG:6933` intersections (`Area(peat ∩ drained ∩ kse)`) and applies corrected **IPCC (2014) 2013 Wetlands Supplement** emission factors (including the `16/12` `CH₄-C → CH₄` molecular conversion giving `-0.12 tCO₂e/ha/yr` net CH₄ penalty):
+
+```{python}
+wrc_sum = json.loads((REPO_ROOT / "docs" / "data" / "kalteng_wrc_ccb" / "wrc_summary.json").read_text(encoding="utf-8"))
+rep = wrc_sum["twin_track"]
+validate_against_schema(rep, "stress_test_schema.json")
+m = rep["claim"]["metrics"]
+p_df = pd.DataFrame(m["parcels"])
+
+print(f"Schema validation        : PASSED | Compliance = {rep['claim']['compliance_level']} | Status = {rep['stress_test']['overall_status']}")
+print(f"AOI Drained Peat (6933)  : {m['aoi_summary']['aoi_drained_peat_ha']:,.1f} ha | Rewetted near KSE: {m['aoi_summary']['aoi_rewetted_screened_ha']:,.1f} ha ({m['aoi_summary']['kse_covered_drained_share_pct']}%)")
+print(f"IPCC Net CH4 Delta       : {m['aoi_screening_carbon_budget']['ipcc_tier1_screening']['net_ch4_delta_tco2e_ha_yr']:+.2f} tCO2e/ha/yr (1.41 drained - 1.53 rewetted)")
+print(f"Single 25 cm Fire Payback: {m['aoi_summary']['fire_payback_years_hooijer']:.1f} yr (Hooijer +35cm) | {m['aoi_summary']['fire_payback_years_ipcc_shrub']:.1f} yr (IPCC Shrubland)")
+
+p_df[[
+    "parcel_id", "dominant_kh_code", "peat_union_pct", "weighted_mean_depth_cm",
+    "drained_peat_ha", "rewetted_screened_ha", "kse_canal_blocks_count", "sbo_boreholes_count",
+    "burnscar_2015_2019_pct", "hooijer_target_tco2e_yr", "ipcc_shrub_tco2e_yr"
+]]
+```
+
+---
+
+## Step 4 - 26-Year Block C Fire Replay & 7-Check Twin-Track Scorecard
+
+```{python}
+ann_fire = pd.DataFrame(wrc_sum["annual_climate_fire"])
+cckp = pd.DataFrame(wrc_sum["cmip6_rows"])
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.3))
+
+colors_f = ["#b91c1c" if el else "#64748b" for el in ann_fire["is_el_nino"]]
+ax1.bar(ann_fire["year"], ann_fire["burned_ha"], color=colors_f)
+ax1.set_title(f"Block C Annual MODIS Burned Area (Total = {ann_fire['burned_ha'].sum():,.0f} ha)", fontweight="bold", fontsize=9.5)
+ax1.set_xlabel("Year"); ax1.set_ylabel("Burned Area (ha / yr)")
+ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+periods = ["1995-2014", "2020-2039", "2040-2059", "2060-2079", "2080-2099"]
+x = np.arange(len(periods))
+sub_hd = cckp[cckp["variable"] == "hd35"]
+for scen, col, lbl in [("ssp245", "#0284c7", "SSP2-4.5 (p10-p90)"), ("ssp585", "#dc2626", "SSP5-8.5 (p10-p90)")]:
+    med, p10, p90 = [], [], []
+    for per in periods:
+        s = sub_hd[(sub_hd["scenario"] == ("historical" if per == "1995-2014" else scen)) & (sub_hd["period"] == per)].set_index("statistic")["value"]
+        med.append(float(s["median"])); p10.append(float(s["p10"])); p90.append(float(s["p90"]))
+    ax2.fill_between(x, p10, p90, color=col, alpha=0.14)
+    ax2.plot(x, med, marker="o", linewidth=2.0, color=col, label=lbl)
+ax2.axvspan(1.0, 3.0, color="#fef3c7", alpha=0.3, label="40-yr NPRT window (to 2065)")
+ax2.set_xticks(x); ax2.set_xticklabels(periods, fontsize=8, rotation=12)
+ax2.set_ylabel("Extreme Heat Days >35°C (days/yr)")
+ax2.set_title("CCKP CMIP6 Heat Trajectory Over Pulang Pisau (FAIL at 2060-79)", fontweight="bold", fontsize=9.5)
+ax2.legend(fontsize=7.8, loc="upper left")
+ax2.grid(linestyle="--", alpha=0.35)
+
+plt.tight_layout()
+plt.show()
+
+pd.DataFrame([
+    {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
+    for c in rep["stress_test"]["checks"]
+])
+```
+
+**Run full Module 06 CLI:** `python -m modules.06_peatland_wrc_ccb.run --config config/projects/kalteng_wrc_ccb.yaml`

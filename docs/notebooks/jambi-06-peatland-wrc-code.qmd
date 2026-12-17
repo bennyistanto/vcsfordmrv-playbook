@@ -1,0 +1,109 @@
+---
+title: "Notebook 06: Jambi Peatland Rewetting (VM0007 WRC & CCB)"
+subtitle: "Live executable Python walkthrough flipping Jambi's 56.2% excluded KHG Batanghari–Mendahara / Londerang peat dome into a VM0007 WRC-RWE + CCB screening run using zero extra datasets"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Same Jambi `data/` bundle (`24.99 MB`), new Verra standard (`VM0007 WRC + CCB`):** Swap only `--config config/projects/jambi_wrc_ccb.yaml` to run Module 06 on Jambi's `30,425 ha` peatland and `1,983 km` drainage canals! See [Chapter 06](../jambi-06-peatland-rewetting.qmd) for the interactive web story, and [Extension Notebook A](06-peatland-wrc-code.qmd) for Central Kalimantan Block C (`128` built KSE blocks).
+:::
+
+## Step 1 - Load Jambi WRC `ProjectContext` & Inspect Staged Peat & Canal Layers
+
+```{python}
+from pathlib import Path
+import json
+import sys
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False})
+
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from vcsdmrv.projects import load_project_context
+from vcsdmrv.schemas import validate_against_schema
+
+ctx = load_project_context(REPO_ROOT / "config" / "projects" / "jambi_wrc_ccb.yaml", repo_root=REPO_ROOT)
+wrc_sum = json.loads((REPO_ROOT / "docs" / "data" / "jambi_wrc_ccb" / "wrc_summary.json").read_text(encoding="utf-8"))
+rep = wrc_sum["twin_track"]
+validate_against_schema(rep, "stress_test_schema.json")
+m = rep["claim"]["metrics"]
+aoi = m["aoi_summary"]
+
+print(f"Project ID        : {ctx.project_id} ({ctx.methodology_anchor})")
+print(f"Jambi Peat Area   : {aoi['aoi_peat_area_ha']:,.1f} ha ({aoi['aoi_peat_union_pct']}%) | Mean depth: {aoi['aoi_weighted_mean_depth_cm']} cm")
+print(f"Canals / Drained  : {aoi['aoi_canal_length_km']:,.1f} km ({aoi['aoi_canal_density_km_per_km2']} km/km²) | {aoi['aoi_drained_peat_ha']:,.1f} ha drained ({aoi['unblocked_drained_share_pct']}% unblocked)")
+print(f"Schema Validation : PASSED | Status = {rep['stress_test']['overall_status']}")
+```
+
+---
+
+## Step 2 - Map Jambi's Londerang Peat Dome, `1,983 km` Canals & 4 Diagnostic Strata
+
+```{python}
+grid = gpd.read_parquet(REPO_ROOT / "outputs" / "jambi_wrc_ccb" / "06_peatland_wrc_ccb" / "wrc_grid_250m.parquet")
+parcels = gpd.read_file(REPO_ROOT / "docs" / "data" / "jambi_wrc_ccb" / "wrc_parcels.geojson").to_crs(grid.crs)
+canals = gpd.read_file(REPO_ROOT / "docs" / "data" / "jambi_wrc_ccb" / "wrc_canals.geojson").to_crs(grid.crs)
+
+nr, nc = int(grid["row"].max()) + 1, int(grid["col"].max()) + 1
+xmin, ymin, xmax, ymax = grid.total_bounds
+
+depth_arr = np.full((nr, nc), np.nan)
+depth_arr[grid["row"].values, grid["col"].values] = np.where(grid["in_peat_union"].values, grid["peat_depth_cm"].values, np.nan)
+
+elev_arr = np.full((nr, nc), np.nan)
+elev_arr[grid["row"].values, grid["col"].values] = grid["elev_m"].values
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.9))
+
+im1 = ax1.imshow(depth_arr, extent=[xmin, xmax, ymin, ymax], cmap="YlOrBr", vmin=50, vmax=450, origin="upper")
+canals.plot(ax=ax1, color="#1d4ed8", linewidth=0.5, alpha=0.55)
+parcels.boundary.plot(ax=ax1, color="#0f172a", linewidth=1.8)
+fig.colorbar(im1, ax=ax1, fraction=0.046, pad=0.03, label="PRIMS Peat Depth (cm)")
+ax1.set_title("Jambi Londerang Peat Depth + 1,983 km Canals", fontweight="bold", fontsize=9.5)
+
+im2 = ax2.imshow(elev_arr, extent=[xmin, xmax, ymin, ymax], cmap="terrain", vmin=2, vmax=32, origin="upper")
+parcels.boundary.plot(ax=ax2, color="#0f172a", linewidth=1.8)
+fig.colorbar(im2, ax=ax2, fraction=0.046, pad=0.03, label="GEM-15 Elev (m, EGM2008)")
+ax2.set_title("GEM-15 Elevation (WRC-04 Mineral Control vs. Peat)", fontweight="bold", fontsize=9.5)
+
+for ax in (ax1, ax2):
+    for _, r in parcels.iterrows():
+        c = r.geometry.centroid
+        ax.text(c.x, c.y, r["unit_id"], ha="center", va="center", fontsize=7.5, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.88, edgecolor="none"))
+    ax.set_xticks([]); ax.set_yticks([])
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## Step 3 - Four Diagnostic Strata & 7-Check Twin-Track Verdict
+
+```{python}
+pd.DataFrame(m["parcels"])[[
+    "parcel_id", "dominant_kh_code", "peat_union_pct", "weighted_mean_depth_cm",
+    "canal_density_km_per_km2", "drained_peat_ha", "kse_canal_blocks_count", "burnscar_2015_2019_pct"
+]]
+```
+
+```{python}
+pd.DataFrame([
+    {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
+    for c in rep["stress_test"]["checks"]
+])
+```
+
+**Re-run CLI:** `python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml`  
+**Next Flagship Notebook:** [Notebook 07 - Jambi JNR & VM0048 Shadow Risk](jambi-07-redd-jnr-code.qmd)

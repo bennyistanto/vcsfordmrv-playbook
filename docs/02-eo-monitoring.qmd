@@ -1,0 +1,307 @@
+---
+title: "Chapter 02: Watching Trees Grow Through Clouds"
+subtitle: "Why green optical pixels can fool a carbon audit in humid Sumatra, and how Radar, 15 m Stereo Topography, VM0047 Control Plots, and Olofsson (2014) keep the math honest"
+sidebar: cases
+---
+
+```{ojs}
+import {fmt, withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+summary = FileAttachment("data/summary.json").json()
+grid = FileAttachment("data/grid_250m.csv").csv({typed: true})
+gridMeta = FileAttachment("data/grid_meta.json").json()
+parcels = FileAttachment("data/parcels.geojson").json()
+peatland = FileAttachment("data/peatland_union.geojson").json()
+plots = FileAttachment("data/matched_plots.csv").csv({typed: true})
+
+m02 = summary.modules["02_eo_biophysical"]
+m02m = m02.claim.metrics
+olo = summary.olofsson
+```
+
+::: {.story-hook}
+**The Scene:** A year after planting (`2023 → 2024`), our optical satellites (**Harmonized Landsat Sentinel L30 + S30** [@claverie2018_hls]) report an encouraging green surge (`+0.061` net EVI) over the Jambi pilot plots. On an optical-only dashboard, you might celebrate early canopy growth.  
+**The Twist:** When we turn on **Sentinel-1 C-band radar** (which punches straight through Sumatran clouds and bounces off *woody* trunks and branches) the radar vegetation index actually **dipped (`−0.031` net)**! Meanwhile, our VM0047 [@verra_vm0047] matched control plots reused the same few donor sites up to **`5×`** (`max |SMD| > 0.25`), blowing up the 90% confidence interval so wide that **Olofsson et al. [@olofsson2014] + VM0047 Section 8.5** automatically force a **`100%` uncertainty deduction (`0` credits)** alongside oil-palm/monoculture checks [@descals2021; @gem15].
+:::
+
+```{ojs}
+html`<div class="kpi-row">
+  <div class="kpi"><div class="v">${m02m.n_project_matched} / ${fmt.d1(m02m.kish_ess_controls)}</div><div class="l">matched project plots / Kish effective controls (max reuse: ${m02m.max_control_reuse}×)</div></div>
+  <div class="kpi kpi-fail"><div class="v">${fmt.d2(m02m.max_post_match_smd)}</div><div class="l">max post-match |SMD| (VM0047 balance target ≤ 0.25)</div></div>
+  <div class="kpi kpi-warn"><div class="v">+${fmt.d3(m02m.net_delta_si)}</div><div class="l">net ΔSI (±${fmt.d3(m02m.net_delta_si_ci_halfwidth)} reuse-adj 90% CI)</div></div>
+  <div class="kpi"><div class="v">r = ${fmt.d2(m02m.gem15_vs_meta_canopy_corr)}</div><div class="l">GEM-15 nDSM vs. Meta Canopy Height (${m02m.topo_vertical_datum})</div></div>
+  <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m02m.uncertainty_budget.combined_rel_uncertainty_pct)}</div><div class="l">combined relative uncertainty → 100% deduction (0 credit)</div></div>
+</div>`
+```
+
+## The Twin-Track Debate: Optical Optimism vs. Multi-Sensor Reality
+
+::: {.twin-grid}
+
+::: {.claim-box}
+[Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
+
+"We merged NASA **HLS L30 + S30** (`30 m`) with **Sentinel-1 SAR** and datum-aligned `15 m` **Google GEM-15 + COPDEM** (`+1.1872 m` EGM2008 shift), matched `40` project plots against external controls under **VM0047**, observed positive net Stocking Index change (`+0.025`), and computed **Olofsson (2014)** stratified accuracy."
+:::
+
+::: {.redteam-box}
+[Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
+
+"Four red flags stop issuance cold: **(1) Optical vs. SAR Divergence**; your plots got greener in EVI while losing woody radar structure (`ΔRVI < 0`), pointing to weeds, shrubs, or crops rather than timber; **(2) Control-Pool Imbalance**: your matched controls fail the `|SMD| ≤ 0.25` balance test and reuse donors (`Kish ESS`), so your net ΔSI (`+0.025 ± 0.038`) is statistically indistinguishable from zero; **(3) Single Baseline Epoch** (you cannot prove parallel pre-project trends from one baseline year; and **(4) Uncalibrated Proxy**) dimensionless SI + synthetic Olofsson labels earn a **100% uncertainty deduction** until ground allometric plots arrive."
+:::
+
+:::
+
+## Plain-English Guide to the Four Sensors in This Chapter
+
+::: {.plain-box}
+[How the Four Sensors Keep Each Other Honest]{.track-pill .track-pill-plain}
+
+1. **HLS L30 + S30 Optical (`30 m`):** Measures leaf greenness (`EVI` / `NDVI`) every 2–3 days: great for detecting clearing, *bad* when clouds hide the ground or fast-growing grass/ferns look as green as young trees.
+2. **Sentinel-1 SAR Radar (`10–30 m`):** Sends microwave pulses through clouds and measures physical woody structure (`VH`/`VV` backscatter, averaged strictly in **linear power** before converting to dB). If optical rises while radar falls, suspect herbaceous weeds or flooded crops!
+3. **Google GEM-15 (`15 m`) + COPDEM GLO-30:** Provides crisp elevation and slope for matching control plots on comparable terrain, plus a `DSM − DTM` structural canopy height proxy (`nDSM`) that independently cross-checks Meta/WRI Canopy Height (`r = 0.72` in Jambi!).
+4. **KLHK 2024 Monoculture Mask:** Exposes where "high canopy" is actually commercial oil palm or *Acacia* pulpwood rather than native ARR restoration.
+:::
+
+::: {.callout-note}
+## Compliance Scope (`screening_proxy`)
+Module 02 runs on a dimensionless optical/SAR Stocking Index (`SI`) with a single pre-project baseline year (`2023`) and a synthetic demonstration Olofsson sample (`unverified_synthetic_demo`). Issuance-ready **VM0047** verification requires ground allometric biomass plots, \(\ge 3\) pre-project epochs (\(t = -10, -5, 0\)) to verify parallel trends, and independent high-resolution/field reference observations.
+:::
+
+## Intermediate Stage A: `VM0047` Matched Control-Plot Diagnostics (`40` Pairs)
+
+Before trusting a net Stocking Index gain (`+0.025`), a VVB inspects two intermediate control-matching checks directly from `matched_plots.csv`: **(1) Baseline Alignment (`2023` Project `SI` vs. Matched Control `SI`)**, showing how tightly external controls mirror project starting cover, and **(2) Distribution of Paired Net `ΔSI` (`Project ΔSI - Control ΔSI`)**, showing why the `90% CI` (`±0.038` after Kish donor-reuse adjustment) crosses zero!
+
+```{ojs}
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 265, marginLeft: 52, marginBottom: 42,
+    x: {label: "Project Baseline SI (2023)", domain: [0.3, 0.95], grid: true},
+    y: {label: "Matched Control Baseline SI (2023)", domain: [0.3, 0.95], grid: true},
+    marks: [
+      Plot.line([{x: 0.3, y: 0.3}, {x: 0.95, y: 0.95}], {x: "x", y: "y", stroke: "#64748b", strokeDasharray: "4,3"}),
+      Plot.dot(plots, {x: "project_si_2023", y: "control_si_2023", fill: "#2d6a4f", fillOpacity: 0.72, r: 4.5, stroke: "#1b4332", strokeWidth: 0.6, tip: true, channels: {Plot: "project_plot_id", Mahalanobis: "mean_mahalanobis_dist"}})
+    ]
+  }), "module02-baseline-si-match", "Stage A1: 2023 baseline alignment between 40 Jambi project plots and Mahalanobis-matched external controls (dashed = 1:1).")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 265, marginLeft: 50, marginBottom: 42,
+    x: {label: "Paired Net ΔSI (Project − Control, 2023→2024)", grid: true},
+    y: {label: "Matched Plot Pairs (Count)", grid: true},
+    marks: [
+      Plot.rectY(plots, Plot.binX({y: "count"}, {x: "paired_net_delta_si", thresholds: 14, fill: "#0284c7", rx: 2, tip: true})),
+      Plot.ruleX([0], {stroke: "#b91c1c", strokeWidth: 2, strokeDasharray: "4,3"}),
+      Plot.ruleX([m02m.net_delta_si], {stroke: "#15803d", strokeWidth: 2}),
+      Plot.ruleY([0])
+    ]
+  }), "module02-paired-net-dsi-hist", "Stage A2: Spread of paired net ΔSI across all 40 matches. Green line = mean (+0.025); red dashed line = zero (inside the ±0.038 90% CI).")}</div>
+</div>`
+```
+
+## Intermediate Stage B: Olofsson et al. (2014) Error-Adjusted Area vs. Naive Pixel Count
+
+Verra VCS v5 forbids naive pixel counting for activity-data area reporting. Below, Module 02 compares **naive pixel-counted map area** against **Olofsson et al. (2014)** stratified error-adjusted area with `90%` confidence intervals (`summary.olofsson`), exposing exact map bias alongside User's and Producer's accuracy (`unverified_synthetic_demo` until independent visual/field labels replace the demo matrix):
+
+```{ojs}
+oloBars = olo.class_names.flatMap(c => [
+  {stratum: c.replaceAll("_", " "), kind: "Naive Pixel Count", ha: Math.round(olo.map_areas_ha[c]), ci: 0},
+  {stratum: c.replaceAll("_", " "), kind: "Olofsson Adjusted (±90% CI)", ha: Math.round(olo.adjusted_areas_ha[c]), ci: Math.round(olo.area_ci_halfwidth_ha[c])}
+])
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 260, marginLeft: 58,
+  fx: {label: null},
+  x: {axis: null},
+  y: {label: "Estimated Class Area (ha)", grid: true},
+  color: {legend: true, domain: ["Naive Pixel Count", "Olofsson Adjusted (±90% CI)"], range: ["#94a3b8", "#2d6a4f"]},
+  marks: [
+    Plot.barY(oloBars, {fx: "stratum", x: "kind", y: "ha", fill: "kind", rx: 3, tip: true}),
+    Plot.ruleX(oloBars.filter(d => d.ci > 0), {fx: "stratum", x: "kind", y1: d => Math.max(0, d.ha - d.ci), y2: d => d.ha + d.ci, stroke: "#0f172a", strokeWidth: 1.8}),
+    Plot.ruleY([0])
+  ]
+}), "module02-olofsson-vs-naive", `Stage B: Olofsson et al. (2014) error-adjusted area vs. biased pixel counts (Overall Accuracy = ${fmt.pct1(100 * olo.overall_accuracy)}; source = ${olo.reference_source_type}).`)
+```
+
+```{ojs}
+html`<table class="table table-sm">
+  <thead>
+    <tr>
+      <th>Stratum Class</th>
+      <th>Naive Map Area</th>
+      <th>Olofsson Adjusted (±90% CI)</th>
+      <th>Naive Bias</th>
+      <th>User's Acc</th>
+      <th>Producer's Acc</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${olo.class_names.map(c => html`<tr>
+      <td><strong>${c}</strong></td>
+      <td>${Math.round(olo.map_areas_ha[c]).toLocaleString()} ha</td>
+      <td>${Math.round(olo.adjusted_areas_ha[c]).toLocaleString()} ± ${Math.round(olo.area_ci_halfwidth_ha[c]).toLocaleString()} ha</td>
+      <td>${olo.naive_vs_adjusted_bias_pct[c] >= 0 ? "+" : ""}${fmt.d1(olo.naive_vs_adjusted_bias_pct[c])}%</td>
+      <td>${fmt.pct1(100 * olo.users_accuracy[c])}</td>
+      <td>${fmt.pct1(100 * olo.producers_accuracy[c])}</td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
+
+## Play Along 1: Inspect Every EO Sensor Layer Across Jambi
+
+Toggle between the five EO layers below. Compare **GEM-15 nDSM** vs. **Meta Canopy Height** vs. **KLHK Monoculture Cover**: notice how tall canopies in the north-west and south-west overlap heavily with industrial oil palm / HTI plantations!
+
+```{ojs}
+viewof eoLayer = Inputs.radio(
+  new Map([
+    ["Stocking Index Change (ΔSI 2023→2024)", "dsi"],
+    ["Sentinel-1 VH Backscatter (2024, dB)", "vh"],
+    ["GEM-15 nDSM Height Proxy (m)", "ndsm"],
+    ["Meta/WRI Canopy Height (m)", "meta"],
+    ["KLHK 2024 Monoculture Cover (%)", "mono"]
+  ]),
+  {value: "dsi", label: "EO Layer"}
+)
+```
+
+```{ojs}
+eoMap = {
+  const colorOf = (r) => {
+    if (eoLayer === "dsi") {
+      if (!isFinite(r.delta_si)) return "#e2e8f0";
+      const t = Math.max(0, Math.min(1, (r.delta_si + 0.15) / 0.30));
+      return d3.color(d3.interpolateRdYlGn(t)).formatHex();
+    }
+    if (eoLayer === "vh") {
+      if (!isFinite(r.s1_vh_db)) return "#e2e8f0";
+      const t = Math.max(0, Math.min(1, (r.s1_vh_db + 22) / 12));
+      return d3.color(d3.interpolateViridis(t)).formatHex();
+    }
+    if (eoLayer === "ndsm") {
+      if (!isFinite(r.gem15_ndsm_m)) return "#e2e8f0";
+      return d3.color(d3.interpolateYlGn(Math.max(0, Math.min(1, r.gem15_ndsm_m / 25)))).formatHex();
+    }
+    if (eoLayer === "meta") {
+      if (!isFinite(r.meta_ch_m)) return "#e2e8f0";
+      return d3.color(d3.interpolateYlGn(Math.max(0, Math.min(1, r.meta_ch_m / 25)))).formatHex();
+    }
+    return d3.color(d3.interpolateOrRd(Math.max(0, Math.min(1, r.monoculture_pct / 100)))).formatHex();
+  };
+
+  const legends = {
+    dsi: [{color: "#d73027", label: "Loss (−0.15)"}, {color: "#ffffbf", label: "Stable (0.0)"}, {color: "#1a9850", label: "Gain (+0.15)"}],
+    vh: [{color: "#440154", label: "Low/Water (−22 dB)"}, {color: "#21918c", label: "Shrub (−16 dB)"}, {color: "#fde725", label: "Dense Woody (−10 dB)"}],
+    ndsm: [{color: "#f7fcb9", label: "0 m"}, {color: "#31a354", label: "12 m"}, {color: "#00441b", label: "≥25 m"}],
+    meta: [{color: "#f7fcb9", label: "0 m"}, {color: "#31a354", label: "12 m"}, {color: "#00441b", label: "≥25 m"}],
+    mono: [{color: "#fff7ec", label: "0% Monoculture"}, {color: "#fc8d59", label: "50%"}, {color: "#7f0000", label: "100% Oil Palm / HTI"}]
+  };
+
+  return drawGridZoomMap({
+    d3,
+    gridMeta,
+    rows: grid,
+    colorOf,
+    describe: (r) =>
+      `${r.desa_name || "AOI"} • ${r.cell_id} | ΔSI: ${fmt.d3(r.delta_si)} | S1 VH: ${fmt.d1(r.s1_vh_db)} dB | GEM-15 nDSM: ${fmt.d1(r.gem15_ndsm_m)} m | Meta CH: ${fmt.d1(r.meta_ch_m)} m | Monoculture: ${r.monoculture_pct}%`,
+    overlays: [
+      {data: peatland, stroke: "#3e2723", strokeWidth: 1.4, dash: "4,2"},
+      {data: parcels, stroke: "#000000", strokeWidth: 2.0, labelProp: "unit_id"}
+    ],
+    legend: legends[eoLayer],
+    width: Math.min(width, 720),
+    filename: `module02-${eoLayer}`
+  });
+}
+```
+
+## Forensic Evidence: Optical Greening Without Radar Woody Gain
+
+Look closely at **Quadrant IV (bottom-right)** of the scatter plot below: dozens of Jambi project plots sit to the right of zero (`ΔEVI > 0`, optical satellites see greener leaves) yet *below* zero (`ΔRVI < 0`, Sentinel-1 radar sees flat or declining woody volume). Hover any dot to inspect its plot ID and Mahalanobis matching distance:
+
+```{ojs}
+withDownload(Plot.plot({
+  width: Math.min(width, 720), height: 340, marginLeft: 55,
+  x: {label: "Project plot optical ΔEVI (2023→2024)", grid: true},
+  y: {label: "Project plot radar ΔRVI (2023→2024)", grid: true},
+  color: {type: "diverging", scheme: "RdYlGn", pivot: 0, legend: true, label: "Paired Net ΔSI"},
+  marks: [
+    Plot.ruleX([0], {stroke: "#888", strokeDasharray: "4,3"}),
+    Plot.ruleY([0], {stroke: "#888", strokeDasharray: "4,3"}),
+    Plot.dot(plots, {x: "project_delta_evi", y: "project_delta_rvi", fill: "paired_net_delta_si", r: 5.5, stroke: "#222", strokeWidth: 0.6, tip: true, channels: {Plot: "project_plot_id", Mahalanobis: "mean_mahalanobis_dist"}})
+  ]
+}), "module02-optical-vs-sar-plots", "Quadrant IV (bottom-right): optical greening without radar woody gain; classic herbaceous regrowth or crop-cycle artifact.")
+```
+
+## Structural Height Cross-Check: GEM-15 Stereo nDSM vs. Meta Canopy Height
+
+Can we trust global machine-learning canopy-height maps without checking an independent physical stereo sensor? Every dot below is a `250 m` mineral-soil Jambi cell comparing **Google GEM-15 (`DSM − DTM`)** [@gem15] against **Meta/WRI Canopy Height**, colored by KLHK 2024 monoculture contamination (note how closely tall canopies align with orange/red oil palm & HTI blocks!):
+
+```{ojs}
+heightScatter = {
+  const pts = grid
+    .filter((r, i) => r.peat_union_pct <= 0 && isFinite(r.gem15_ndsm_m) && isFinite(r.meta_ch_m) && i % 2 === 0)
+    .map(r => ({
+      cell: r.cell_id,
+      gem: r.gem15_ndsm_m,
+      meta: r.meta_ch_m,
+      mono: r.monoculture_pct >= 50 ? "Monoculture (≥50% Oil Palm/HTI)" : "Mixed / Non-Monoculture"
+    }));
+  return withDownload(Plot.plot({
+    width: Math.min(width, 720), height: 320, marginLeft: 55,
+    x: {label: "Google GEM-15 nDSM Height Proxy (m)", domain: [0, 30], grid: true},
+    y: {label: "Meta/WRI Canopy Height Proxy (m)", domain: [0, 30], grid: true},
+    color: {legend: true, domain: ["Mixed / Non-Monoculture", "Monoculture (≥50% Oil Palm/HTI)"], range: ["#2d6a4f", "#d97706"]},
+    marks: [
+      Plot.line([{x: 0, y: 0}, {x: 30, y: 30}], {x: "x", y: "y", stroke: "#64748b", strokeDasharray: "5,3"}),
+      Plot.dot(pts, {x: "gem", y: "meta", fill: "mono", fillOpacity: 0.45, r: 2.8, tip: true, channels: {Cell: "cell"}})
+    ]
+  }), "module02-gem15-vs-meta-height", "Dashed line = 1:1 agreement (r = 0.72 across Jambi); orange dots highlight tall monoculture plantations.");
+}
+```
+
+## Play Along 2: How Much Field Calibration Does It Take to Unlock Credits?
+
+Under **VM0047 Section 8.5**, your three uncertainty components (**Olofsson area error**, **plot/biomass sampling error**, and **allometric calibration error**) combine in quadrature (\(U_{\mathrm{comb}} = \sqrt{U_{\mathrm{area}}^2 + U_{\mathrm{stock}}^2 + U_{\mathrm{calib}}^2}\)). Anything above the allowance threshold (`10%`) is deducted straight from your carbon credits! Drag the sliders to see how tight your field sampling program needs to be to achieve a `> 0.85` conservative crediting multiplier:
+
+::: {.ctrl-panel}
+```{ojs}
+viewof uArea = Inputs.range([2, 35], {value: 12.0, step: 0.5, label: "Olofsson Area Uncertainty (90% CI, %)"})
+viewof uStock = Inputs.range([3, 60], {value: 14.0, step: 1.0, label: "Plot / Biomass Sampling Uncertainty (%)"})
+viewof uCalib = Inputs.range([2, 35], {value: 10.0, step: 1.0, label: "Allometric / Model Calibration Error (%)"})
+viewof allowance = Inputs.range([0, 20], {value: 10.0, step: 1.0, label: "VM0047 Sec 8.5 Allowance (%)"})
+```
+:::
+
+```{ojs}
+ubSim = {
+  const comb = Math.sqrt(uArea * uArea + uStock * uStock + uCalib * uCalib);
+  const ded = comb >= 100 ? 100 : Math.max(0, comb - allowance);
+  const mult = Math.max(0, 1 - ded / 100);
+  return {comb, ded, mult};
+}
+
+html`<div class="kpi-row">
+  <div class="kpi"><div class="v">${fmt.pct1(ubSim.comb)}</div><div class="l">simulated combined uncertainty (90% CI)</div></div>
+  <div class="kpi ${ubSim.ded > 15 ? "kpi-fail" : ubSim.ded > 0 ? "kpi-warn" : ""}"><div class="v">${fmt.pct1(ubSim.ded)}</div><div class="l">VM0047 conservativeness deduction</div></div>
+  <div class="kpi"><div class="v">${fmt.d3(ubSim.mult)}</div><div class="l">conservative crediting multiplier (1 − deduction)</div></div>
+</div>`
+```
+
+```{ojs}
+html`<div class="source-note">
+  <strong>Reality Check:</strong> The sliders above explore <em>hypothetical</em> post-calibration precision targets. Actual Module 02 Jambi screening uncertainty is <strong>${fmt.pct1(m02m.uncertainty_budget.combined_rel_uncertainty_pct)}</strong> (<code>100%</code> deduction, <code>0.0×</code> multiplier) until local allometric plots and independent Olofsson reference labels are collected.
+</div>`
+```
+
+## Module 02 Automated VVB Stress-Test Ledger (10 Checks)
+
+```{ojs}
+Inputs.table(
+  m02.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Vector: c.attack_vector, Finding: c.interpretation})),
+  {layout: "auto", rows: 12}
+)
+```
+
+---
+
+**Next in the Investigation:** Even if your trees grow cleanly for the first 5 years, will they survive Jambi's El Niño fires, floods, and 2065 extreme heat? Continue to [**Chapter 03: The 40-Year Gamble →**](03-climate-context.qmd), or study the Python SAR/matching/Olofsson engine in [**Notebook 02 →**](notebooks/02-eo-code.qmd).

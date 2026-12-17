@@ -1,0 +1,115 @@
+# Declarative Dataset Catalog — Case Study 4: Kwale / Gazi Bay, Kenya Coastal Blue Carbon (VM0033 + CCB + SD VISta)
+# 100% Open Global Datasets (GEE + World Bank CCKP) — proves cross-continent portability outside Indonesia!
+
+catalog_version: "1.2.0"
+aoi_id: "kwale_gazi_bay_mangrove_corridor"
+
+datasets:
+  mangrove_extent_and_water:
+    domain: "eo"
+    description: "ESA WorldCover v200 (10 m resampled to 30 m: class 95 Mangroves, 80 Water, 50 Built-up) + USGS Global Mangrove 2000 + JRC Global Surface Water occurrence"
+    bundled_path: "data/aois/kenya_vm0033_ccb/eo/mangrove_water_stack.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:ESA/WorldCover/v200"
+    companion_fallbacks:
+      usgs_mangrove_2000: "gee:LANDSAT/MANGROVE_FORESTS"
+      jrc_gsw: "gee:JRC/GSW1_4/GlobalSurfaceWater"
+    format: "cog"
+    crs: "EPSG:32737"
+    resolution_m: 30
+    temporal_coverage: "2000-2021"
+    license: "CC BY 4.0 (ESA WorldCover / JRC GSW) + USGS Public Domain"
+    compliance_level: "screening_proxy"
+    note: "Screens intertidal mangrove extent, 2000-2021 change, permanent water, and inland built-up barriers; issuance-ready VM0033 requires field soil-core organic carbon (1 m cores), salinity logs, and local allometric plots."
+    modules: ["08_blue_carbon_vm0033"]
+
+  hls_optical_merged:
+    domain: "eo"
+    description: "Harmonized Landsat Sentinel (HLSL30 + HLSS30 merged) 30 m coastal composites (2023-2024) in UTM 37S (Kenya)"
+    bundled_path: "data/aois/kenya_vm0033_ccb/eo/hls_l30_s30_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://cmr.earthdata.nasa.gov/stac/LPCLOUD"
+    format: "cog"
+    crs: "EPSG:32737"
+    resolution_m: 30
+    temporal_coverage: "2023-2024"
+    license: "NASA/USGS Public Domain"
+    compliance_level: "screening_proxy"
+    note: "Supports Combined Mangrove Recognition Index (CMRI = NDVI - NDWI) screening; tide-stage synchronization is required before multi-date intertidal change claims."
+    modules: ["08_blue_carbon_vm0033"]
+
+  sentinel1_sar_rtc:
+    domain: "eo"
+    description: "Sentinel-1 C-band SAR (linear-power VV/VH 2023-2024) over Gazi Bay & Funzi Bay mangroves"
+    bundled_path: "data/aois/kenya_vm0033_ccb/eo/sentinel1_rtc_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    format: "cog"
+    crs: "EPSG:32737"
+    resolution_m: 30
+    temporal_coverage: "2023-2024"
+    license: "Copernicus Open Access"
+    compliance_level: "screening_proxy"
+    note: "Cloud-penetrating coastal mangrove structure & tidal inundation proxy (GEE S1_GRD linear-power averaged)."
+    modules: ["08_blue_carbon_vm0033"]
+
+  topography_gem15_copdem:
+    domain: "topography"
+    description: "Google GEM-15 (15 m) fused with Copernicus GLO-30 (EGM2008) mapping coastal Low-Elevation Coastal Zone (LECZ) & sea-level-rise accommodation space"
+    bundled_path: "data/aois/kenya_vm0033_ccb/topography/gem15_copdem_fused.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/climate-and-sustainability/assets/gem-15_v1_1"
+    companion_fallbacks:
+      copdem_gee: "gee:COPERNICUS/DEM/GLO30_2024_1"
+    format: "cog"
+    crs: "EPSG:32737"
+    resolution_m: 15
+    temporal_coverage: "2011-2024"
+    vertical_datum: "EGM2008_harmonized"
+    license: "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)"
+    compliance_level: "screening_proxy"
+    note: "Screens macro coastal accommodation space vs. inland coastal squeeze; VM0033 sea-level rise and tidal-frame engineering require local tide-gauge datum ties and RTK-GNSS/LiDAR leveling."
+    modules: ["08_blue_carbon_vm0033"]
+
+  worldpop_population_2024:
+    domain: "socio"
+    description: "WorldPop 100 m settlement-constrained population density (R2025A v1, Kenya 2024, mass-conserving) in UTM 37S"
+    bundled_path: "data/aois/kenya_vm0033_ccb/socio/worldpop_2024.tif"
+    local_env_var: "VCS_LOCAL_SOCIO_DIR"
+    cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"
+    format: "cog"
+    crs: "EPSG:32737"
+    resolution_m: 100
+    temporal_coverage: "2024"
+    license: "CC BY 4.0 (WorldPop)"
+    compliance_level: "forensic_signal"
+    note: "Global-fallback demographic screening for SD VISta coastal community beneficiary reach (SDG 1, 13, 14, 15) and coastal-squeeze settlement pressure; never replaces household baseline surveys."
+    modules: ["08_blue_carbon_vm0033"]
+
+  climate_historical_fire:
+    domain: "climate"
+    description: "Monthly ERA5-Land temperature/VPD and CHIRPS rainfall (2000-2025) over Kwale / Gazi Bay, Kenya"
+    bundled_path: "data/aois/kenya_vm0033_ccb/climate/historical_climate_fire.parquet"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2000-2025"
+    license: "Copernicus Open Access / UCSB Public Domain"
+    compliance_level: "forensic_signal"
+    note: "Contextual coastal climate variability (Indian Ocean Dipole / ENSO rainfall anomalies)."
+    modules: ["08_blue_carbon_vm0033"]
+
+  climate_cmip6_cckp:
+    domain: "climate"
+    description: "World Bank CCKP CMIP6 40-year longevity projections (SSP2-4.5 & SSP5-8.5) over Kwale County, Kenya"
+    bundled_path: "data/aois/kenya_vm0033_ccb/climate/cmip6_cckp_nprt.parquet"
+    local_env_var: "VCS_LOCAL_CMIP6_DIR"
+    cloud_fallback: "gee:NASA/GDDP-CMIP6"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2025-2065"
+    license: "CC BY 4.0 (World Bank CCKP)"
+    compliance_level: "forensic_signal"
+    note: "Supports 40-year NPRT v5 coastal heat/drought/rainfall longevity screening alongside IPCC AR6 sea-level rise scenarios."
+    modules: ["08_blue_carbon_vm0033"]

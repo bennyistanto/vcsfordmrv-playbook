@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vcsfordmrv-playbook.org/schemas/stress_test_schema.json",
+  "title": "Adversarial Twin-Track Module Output Envelope (Claim + VVB Stress-Test)",
+  "type": "object",
+  "required": [
+    "module_id",
+    "project_id",
+    "generated_at_utc",
+    "claim",
+    "stress_test"
+  ],
+  "properties": {
+    "module_id": {
+      "type": "string",
+      "enum": [
+        "01_boundaries_eligibility",
+        "02_eo_biophysical",
+        "03_climate_risk",
+        "04_socioeconomic_safeguards",
+        "05_triangulation_audit",
+        "06_peatland_wrc_ccb",
+        "07_redd_jnr_vm0048",
+        "08_blue_carbon_vm0033"
+      ]
+    },
+    "project_id": { "type": "string", "minLength": 1 },
+    "generated_at_utc": { "type": "string", "minLength": 10 },
+    "claim": {
+      "type": "object",
+      "required": ["compliance_level", "verra_clauses", "summary", "metrics", "assumptions"],
+      "properties": {
+        "compliance_level": {
+          "type": "string",
+          "enum": ["audit_ready", "screening_proxy", "forensic_signal"]
+        },
+        "verra_clauses": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "metrics": { "type": "object" },
+        "assumptions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "stress_test": {
+      "type": "object",
+      "required": ["overall_status", "checks", "vvb_priority_flags"],
+      "properties": {
+        "overall_status": {
+          "type": "string",
+          "enum": ["PASS", "WARN", "FAIL_NEEDS_MITIGATION"]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["check_id", "attack_vector", "status", "observed_value", "threshold", "interpretation"],
+            "properties": {
+              "check_id": { "type": "string", "minLength": 1 },
+              "attack_vector": { "type": "string", "minLength": 1 },
+              "status": { "type": "string", "enum": ["PASS", "WARN", "FAIL"] },
+              "observed_value": {},
+              "threshold": {},
+              "interpretation": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "vvb_priority_flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

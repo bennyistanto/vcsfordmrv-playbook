@@ -1,0 +1,22 @@
+<script>
+(() => {
+  const syncNavbarLogo = () => {
+    const isDark = document.body.classList.contains("quarto-dark");
+    document.querySelectorAll("img.navbar-logo").forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      if (isDark && src.includes("logo-mark-light.png")) {
+        img.setAttribute("src", src.replace("logo-mark-light.png", "logo-mark-dark.png"));
+      } else if (!isDark && src.includes("logo-mark-dark.png")) {
+        img.setAttribute("src", src.replace("logo-mark-dark.png", "logo-mark-light.png"));
+      }
+    });
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    syncNavbarLogo();
+    new MutationObserver(syncNavbarLogo).observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  });
+})();
+</script>

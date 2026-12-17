@@ -1,0 +1,290 @@
+---
+title: "Notebook 02: HLS+SAR Fusion, Matching & Olofsson (2014)"
+subtitle: "Live executable Python walkthrough of linear-power SAR averaging, GEM-15 vertical datum alignment, VM0047 dynamic control-plot matching, Kish ESS, and Olofsson error-adjusted area uncertainty"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Hands-on goal:** Prove in live Python why averaging Sentinel-1 decibels corrupts tropical biomass proxies, fuse **HLS L30+S30** optical reflectance with **Sentinel-1 SAR** and **Google GEM-15** stereo terrain, inspect **VM0047** Mahalanobis control-plot covariate balance & **Kish Effective Sample Size**, and run **Olofsson et al. (2014)** error-adjusted area uncertainty right here! For the full story, see [Case Study Ch 02](../02-eo-monitoring.qmd).
+:::
+
+::: {.callout-warning}
+**NOTE (`screening_proxy`):** Remote-sensing Stocking Index (`SI`), Radar Vegetation Index (`RVI`), GEM-15 `nDSM`, and Meta/WRI canopy height are **screening proxies**. Converting `SI` gains into issuance-ready Verra `VM0047` carbon tonnes requires ground-based allometric forest inventory plots [@verra_vm0047].
+:::
+
+## Step 1 - Load Bundled EO & Topography COGs and Decode Physical Scales
+
+Notice how compact COG storage packs physical values into `int16` integers (`0.0001` optical reflectance, `0.01 dB` SAR backscatter, `0.1 m` GEM-15 elevation). Forgetting a scale factor silently breaks every downstream index, so let's inspect and decode all three rasters live:
+
+```{python}
+from pathlib import Path
+import json
+import sys
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import rasterio
+import yaml
+
+plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False})
+
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from vcsdmrv.catalog import DataCatalog
+from vcsdmrv.schemas import validate_against_schema
+
+cfg = yaml.safe_load((REPO_ROOT / "config" / "project_template.yaml").read_text(encoding="utf-8"))
+catalog = DataCatalog(REPO_ROOT / cfg["data_mode"]["catalog_path"], repo_root=REPO_ROOT, load_env_file=False)
+
+hls_path = Path(catalog.resolve("hls_optical_merged").uri)
+s1_path = Path(catalog.resolve("sentinel1_sar_rtc").uri)
+topo_path = Path(catalog.resolve("topography_gem15_copdem").uri)
+ch_path = Path(catalog.resolve("canopy_height_proxy").uri)
+
+with rasterio.open(hls_path) as s_hls:
+    red23, nir23 = s_hls.read(3).astype("float32"), s_hls.read(4).astype("float32")
+    red24, nir24 = s_hls.read(9).astype("float32"), s_hls.read(10).astype("float32")
+    swir24 = s_hls.read(12).astype("float32")
+    ext_utm = [s_hls.bounds.left, s_hls.bounds.right, s_hls.bounds.bottom, s_hls.bounds.top]
+    ok_hls = (red24 != -9999) & (nir24 != -9999) & (red23 != -9999) & (nir23 != -9999)
+    ndvi23 = np.where(ok_hls & ((nir23 + red23) != 0), (nir23 - red23) / np.where(ok_hls, nir23 + red23, 1.0), np.nan)
+    ndvi24 = np.where(ok_hls & ((nir24 + red24) != 0), (nir24 - red24) / np.where(ok_hls, nir24 + red24, 1.0), np.nan)
+    nbr24 = np.where(ok_hls & ((nir24 + swir24) != 0), (nir24 - swir24) / np.where(ok_hls, nir24 + swir24, 1.0), np.nan)
+
+with rasterio.open(s1_path) as s_s1:
+    vv24_raw, vh24_raw = s_s1.read(3).astype("float32"), s_s1.read(4).astype("float32")
+    ok_s1 = (vv24_raw != -9999) & (vh24_raw != -9999)
+    vv24_db = np.where(ok_s1, vv24_raw * 0.01, np.nan)
+    vh24_db = np.where(ok_s1, vh24_raw * 0.01, np.nan)
+    # Dual-pol Radar Vegetation Index (RVI) strictly in LINEAR POWER!
+    vv_lin, vh_lin = np.power(10.0, vv24_db / 10.0), np.power(10.0, vh24_db / 10.0)
+    rvi24 = np.where(ok_s1 & ((vv_lin + vh_lin) > 0), 4.0 * vh_lin / (vv_lin + vh_lin), np.nan)
+
+with rasterio.open(topo_path) as s_topo:
+    dtm_m = np.where(s_topo.read(1) != -9999, s_topo.read(1).astype("float32") * 0.1, np.nan)
+    ndsm_m = np.where(s_topo.read(3) != -9999, s_topo.read(3).astype("float32") * 0.1, np.nan)
+    topo_tags = s_topo.tags()
+
+pd.DataFrame([
+    {"layer": "HLS NDVI 2024", "mean": round(float(np.nanmean(ndvi24)), 3), "p10": round(float(np.nanpercentile(ndvi24, 10)), 3), "p90": round(float(np.nanpercentile(ndvi24, 90)), 3), "units": "index [-1,1]"},
+    {"layer": "HLS ΔNDVI (2024-2023)", "mean": round(float(np.nanmean(ndvi24 - ndvi23)), 4), "p10": round(float(np.nanpercentile(ndvi24 - ndvi23, 10)), 4), "p90": round(float(np.nanpercentile(ndvi24 - ndvi23, 90)), 4), "units": "ΔNDVI"},
+    {"layer": "Sentinel-1 VH 2024", "mean": round(float(np.nanmean(vh24_db)), 2), "p10": round(float(np.nanpercentile(vh24_db, 10)), 2), "p90": round(float(np.nanpercentile(vh24_db, 90)), 2), "units": "dB"},
+    {"layer": "Sentinel-1 RVI 2024", "mean": round(float(np.nanmean(rvi24)), 3), "p10": round(float(np.nanpercentile(rvi24, 10)), 3), "p90": round(float(np.nanpercentile(rvi24, 90)), 3), "units": "linear ratio"},
+    {"layer": "GEM-15+COPDEM DTM", "mean": round(float(np.nanmean(dtm_m)), 2), "p10": round(float(np.nanpercentile(dtm_m, 10)), 2), "p90": round(float(np.nanpercentile(dtm_m, 90)), 2), "units": "m (EGM2008)"},
+    {"layer": "GEM-15 nDSM Proxy", "mean": round(float(np.nanmean(ndsm_m)), 2), "p10": round(float(np.nanpercentile(ndsm_m, 10)), 2), "p90": round(float(np.nanpercentile(ndsm_m, 90)), 2), "units": "m (proxy)"},
+])
+```
+
+---
+
+## Step 2 - Optical + SAR Fusion Gallery & Linear-Power SAR Proof
+
+First, let's prove mathematically why **averaging Sentinel-1 `dB` directly is a subtle geospatial bug** (Jensen's inequality makes the naive `dB` mean systematically lower than the true physical linear-power mean!), and plot our **3-panel Optical × SAR × Terrain Fusion Gallery** across Jambi:
+
+```{python}
+# Numerical proof: linear-power averaging vs. naive dB averaging on realistic multi-date S1 VH observations
+sample_vh_db = np.array([-18.5, -14.2, -12.8, -15.9, -11.4, -17.3])
+naive_db_mean = float(sample_vh_db.mean())
+linear_power_mean_db = float(10.0 * np.log10(np.power(10.0, sample_vh_db / 10.0).mean()))
+print(f"Naive dB mean         : {naive_db_mean:.3f} dB  (WRONG - geometric mean bias!)")
+print(f"Linear-power mean     : {linear_power_mean_db:.3f} dB  (CORRECT - physical backscatter average)")
+print(f"Systematic bias error : {naive_db_mean - linear_power_mean_db:+.3f} dB")
+
+parcels_utm = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson").to_crs("EPSG:32748")
+
+fig, axes = plt.subplots(1, 3, figsize=(12.0, 4.2))
+panels = [
+    (axes[0], ndvi24 - ndvi23, "RdYlGn", -0.15, 0.15, "HLS ΔNDVI (2024 − 2023)", "ΔNDVI"),
+    (axes[1], rvi24, "viridis", 0.25, 0.95, "Sentinel-1 Linear-Power RVI (2024)", "RVI"),
+    (axes[2], ndsm_m, "YlGnBu", 0, 25, "GEM-15 nDSM Canopy Proxy (15 m)", "Height (m)"),
+]
+for ax, arr, cmap, vmin, vmax, title, lbl in panels:
+    im = ax.imshow(arr, extent=ext_utm, cmap=cmap, vmin=vmin, vmax=vmax)
+    parcels_utm.boundary.plot(ax=ax, color="black", linewidth=1.5)
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03, label=lbl)
+    ax.set_title(title, fontweight="bold", fontsize=9.5)
+    ax.set_xticks([]); ax.set_yticks([])
+
+plt.tight_layout()
+plt.show()
+```
+
+Now let's plot the **Optical (`NDVI`) vs. SAR (`VH dB`) Saturation & Disagreement Diagnostic** across a 10,000-pixel sample of the Jambi AOI, showing why optical greenness saturates above `NDVI ~ 0.72` while C-band SAR distinguishes woody structure from lush herbaceous/young cover:
+
+```{python}
+rng = np.random.default_rng(42)
+valid_both = np.isfinite(ndvi24) & np.isfinite(vh24_db)
+idx_valid = np.flatnonzero(valid_both)
+sample_idx = rng.choice(idx_valid, size=min(8000, len(idx_valid)), replace=False)
+
+x_ndvi = ndvi24.ravel()[sample_idx]
+y_vh = vh24_db.ravel()[sample_idx]
+corr_opt_sar = float(np.corrcoef(x_ndvi, y_vh)[0, 1])
+
+fig, ax = plt.subplots(figsize=(7.6, 4.4))
+hb = ax.hexbin(x_ndvi, y_vh, gridsize=40, cmap="YlGnBu", mincnt=1)
+ax.axvline(0.72, color="#b91c1c", linestyle="--", linewidth=1.4, label="Optical saturation zone (NDVI ≈ 0.72)")
+fig.colorbar(hb, ax=ax, label="Pixel count")
+ax.set_xlabel("HLS Optical NDVI (2024)")
+ax.set_ylabel("Sentinel-1 SAR VH Backscatter (dB)")
+ax.set_title(f"Optical vs. SAR Structural Complementarity (r = {corr_opt_sar:.2f}, n = {len(sample_idx):,} pixels)", fontweight="bold")
+ax.legend(loc="lower right", fontsize=8.5)
+ax.grid(linestyle="--", alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## Step 3 - VM0047 Dynamic Control-Plot Matching, Kish ESS & Net `ΔSI`
+
+Under **VM0047 Area-Based ARR** [@verra_vm0047], project plots are matched to external control plots in the surrounding landscape on pre-project Stocking Index, elevation, and slope using Mahalanobis distance. Two VVB diagnostics decide whether the counterfactual is credible:
+
+1. **Standardized Mean Difference (`SMD ≤ 0.10`)** on every matching covariate.
+2. **Kish Effective Sample Size (`ESS`)** when controls are matched with replacement: if a few control pixels get reused over and over, naive standard errors artificially shrink!
+
+Let's inspect Module 02's matched-plot table live and plot the **Paired Project vs. Matched Control `ΔSI` Distribution**:
+
+```{python}
+mp_path = REPO_ROOT / "outputs" / "02_eo_biophysical" / "matched_plots_diagnostics.parquet"
+m02_path = REPO_ROOT / "outputs" / "02_eo_biophysical" / "twin_track_report.json"
+
+if mp_path.exists() and m02_path.exists():
+    mp = pd.read_parquet(mp_path)
+    m02_rep = json.loads(m02_path.read_text(encoding="utf-8"))
+    m02_metrics = m02_rep["claim"]["metrics"]
+    print(f"Matched project plots         : {m02_metrics['n_project_matched']}")
+    print(f"Unique controls used          : {m02_metrics['n_unique_controls_used']} (Kish ESS = {m02_metrics['kish_ess_controls']:.1f}, max reuse = {m02_metrics['max_control_reuse']})")
+    print(f"Max post-match SMD            : {m02_metrics['max_post_match_smd']:.4f} (threshold <= 0.10)")
+    print(f"Net ΔSI (Project - Control)   : {m02_metrics['net_delta_si']:+.4f}")
+    print(f"SE naive vs reuse-adjusted    : {m02_metrics['net_delta_si_se_naive']:.5f} -> {m02_metrics['net_delta_si_se_reuse_adjusted']:.5f}")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
+    ax1.hist(mp["project_delta_si"], bins=28, alpha=0.65, color="#15803d", label="Project plots ΔSI")
+    ax1.hist(mp["control_delta_si"], bins=28, alpha=0.55, color="#64748b", label="Matched control ΔSI")
+    ax1.axvline(mp["project_delta_si"].mean(), color="#14532d", linestyle="--", linewidth=1.6)
+    ax1.axvline(mp["control_delta_si"].mean(), color="#334155", linestyle="--", linewidth=1.6)
+    ax1.set_xlabel("Annual Stocking Index Change (ΔSI, 2023→2024)")
+    ax1.set_ylabel("Plot Count")
+    ax1.set_title("VM0047 Project vs. Matched Control ΔSI", fontweight="bold")
+    ax1.legend(fontsize=8.5)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+    ax2.scatter(mp["project_delta_evi"], mp["project_delta_rvi"], s=14, alpha=0.55, color="#0369a1")
+    ax2.axhline(0, color="#94a3b8", linewidth=0.9); ax2.axvline(0, color="#94a3b8", linewidth=0.9)
+    ax2.set_xlabel("Project Optical ΔEVI (HLS)")
+    ax2.set_ylabel("Project Structural ΔRVI (Sentinel-1 SAR)")
+    ax2.set_title("Optical vs. SAR Change Agreement per Matched Plot", fontweight="bold")
+    ax2.grid(linestyle="--", alpha=0.35)
+
+    plt.tight_layout()
+    plt.show()
+    mp[["project_plot_id", "mean_mahalanobis_dist", "project_si_2023", "control_si_2023", "paired_net_delta_si"]].head(6)
+else:
+    print("Run `python -m modules.02_eo_biophysical.run --config config/project_template.yaml` to populate outputs/02_eo_biophysical/.")
+```
+
+Let's also inspect **two critical intermediate diagnostics** that VVBs check immediately under `VM0047`: **(1) Control Donor Reuse Frequency** (proving why Kish Effective Sample Size drops when popular control plots get reused up to `5x`) and **(2) Vertical Datum Alignment Tags (`EGM2008`)** embedded in our fused `GEM-15 + COPDEM` terrain COG:
+
+```{python}
+print("Fused GEM-15 + COPDEM COG Metadata Tags:")
+for k, v in sorted(topo_tags.items()):
+    print(f"  {k}: {v}")
+
+if mp_path.exists():
+    from collections import Counter
+    donor_counts = Counter()
+    for cell in mp["matched_control_ids"].dropna():
+        for cid in str(cell).split(","):
+            cid_s = cid.strip()
+            if cid_s:
+                donor_counts[cid_s] += 1
+    reuse_vals = np.array(list(donor_counts.values()), dtype=float)
+    kish_ess_live = float((reuse_vals.sum() ** 2) / np.sum(reuse_vals ** 2))
+    print(f"\nLive Kish ESS Check: {len(reuse_vals)} unique controls, max reuse = {int(reuse_vals.max())}x -> Kish ESS = {kish_ess_live:.1f}")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.0))
+    reuse_freq = pd.Series(reuse_vals).value_counts().sort_index()
+    ax1.bar(reuse_freq.index.astype(int), reuse_freq.values, color="#d97706", width=0.55)
+    for k, v in reuse_freq.items():
+        ax1.text(int(k), v + 0.5, f"{v}", ha="center", fontsize=8.5, fontweight="bold")
+    ax1.set_xlabel("Times Same External Control Plot Reused")
+    ax1.set_ylabel("Number of Unique Control Plots")
+    ax1.set_title(f"VM0047 Control Donor Reuse (Kish ESS = {kish_ess_live:.1f})", fontweight="bold", fontsize=9.5)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+
+    ax2.scatter(mp["project_si_2023"], mp["control_si_2023"], s=28, alpha=0.7, color="#2d6a4f", edgecolor="#1b4332")
+    ax2.plot([0.3, 0.95], [0.3, 0.95], linestyle="--", color="#64748b", linewidth=1.3, label="1:1 Exact Match")
+    ax2.set_xlabel("Project Plot Baseline SI (2023)")
+    ax2.set_ylabel("Matched Control Mean Baseline SI (2023)")
+    ax2.set_title("Baseline Covariate Alignment (2023 Pre-Project SI)", fontweight="bold", fontsize=9.5)
+    ax2.legend(fontsize=8.5)
+    ax2.grid(linestyle="--", alpha=0.35)
+
+    plt.tight_layout()
+    plt.show()
+```
+
+---
+
+## Step 4 - Olofsson et al. (2014) Stratified Error-Adjusted Area & 90% CI
+
+Verra VCS v5 forbids naive pixel counting for activity-data area reporting. Using **Olofsson et al. (2014)** Equations 1–10 [@olofsson2014], we combine stratum map weights \(W_i\) with an independent stratified reference confusion matrix to estimate unbiased class areas \(\hat{A}_j \pm z_{0.95} \cdot \text{SE}(\hat{A}_j)\):
+
+```{python}
+olo_path = REPO_ROOT / "outputs" / "02_eo_biophysical" / "olofsson_accuracy_summary.json"
+if olo_path.exists():
+    olo = json.loads(olo_path.read_text(encoding="utf-8"))
+    classes = olo["class_names"]
+    df_olo = pd.DataFrame({
+        "stratum": classes,
+        "map_area_ha": [round(olo["map_areas_ha"][c], 1) for c in classes],
+        "adjusted_area_ha": [round(olo["adjusted_areas_ha"][c], 1) for c in classes],
+        "ci_90_halfwidth_ha": [round(olo["area_ci_halfwidth_ha"][c], 1) for c in classes],
+        "users_acc_pct": [round(100.0 * olo["users_accuracy"][c], 1) for c in classes],
+        "producers_acc_pct": [round(100.0 * olo["producers_accuracy"][c], 1) for c in classes],
+    })
+    print(f"Overall Accuracy : {100*olo['overall_accuracy']:.1f}% ± {100*1.645*olo['overall_accuracy_se']:.1f}% (90% CI)")
+    print(f"Reference Source : {olo['reference_source_type']}")
+
+    x = np.arange(len(classes))
+    w = 0.36
+    fig, ax = plt.subplots(figsize=(8.6, 4.2))
+    ax.bar(x - w/2, df_olo["map_area_ha"], width=w, color="#94a3b8", label="Naive Pixel Count (Biased)")
+    ax.bar(
+        x + w/2, df_olo["adjusted_area_ha"], width=w, color="#2d6a4f",
+        yerr=df_olo["ci_90_halfwidth_ha"], capsize=4, label="Olofsson Adjusted Area (±90% CI)"
+    )
+    ax.set_xticks(x); ax.set_xticklabels(classes, fontsize=8.5)
+    ax.set_ylabel("Area (ha)")
+    ax.set_title("Naive Pixel Count vs. Olofsson (2014) Error-Adjusted Area", fontweight="bold")
+    ax.legend(fontsize=8.5)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    plt.tight_layout()
+    plt.show()
+    df_olo
+```
+
+---
+
+## Step 5 - Validate Module 02 Twin-Track Stress-Tests
+
+```{python}
+if m02_path.exists():
+    validate_against_schema(m02_rep, "stress_test_schema.json")
+    print(f"Schema validation: PASSED | Compliance: {m02_rep['claim']['compliance_level']} | Overall: {m02_rep['stress_test']['overall_status']}")
+    pd.DataFrame([
+        {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
+        for c in m02_rep["stress_test"]["checks"]
+    ])
+```
+
+**Run full Module 02 CLI:** `python -m modules.02_eo_biophysical.run --config config/project_template.yaml`  
+**Next up:** [Notebook 03 - Climate Forensics, Gamma SPI, MECE Fire & CMIP6 NPRT](03-climate-code.qmd).

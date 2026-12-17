@@ -1,0 +1,425 @@
+{
+  "indonesia": {
+    "adapter_name": "indonesia_klhk_prims_hybrid_v1",
+    "country_iso3": "IDN",
+    "data_tier": "hybrid_national_global",
+    "crs": "EPSG:4326",
+    "coverage_gaps": [
+      "missing_indigenous_customary_territory_brwa_and_sk_hutan_adat",
+      "missing_bpn_cadastral_land_titles_shm_hgu_hgb",
+      "missing_relative_wealth_index_meta_rwi",
+      "prims_concession_registry_peat_focused_and_anonymized",
+      "wdpa_excluded_from_open_bundle_using_klhk_hl_tahura_hk_statutory_proxy",
+      "fpic_and_vmd0054_foregone_production_surveys_cannot_be_verified_by_gis_alone",
+      "bps_podes_2024_village_level_only_requires_household_fpic_survey"
+    ],
+    "records": [
+      {
+        "unit_id": "JAMBI-ARR-01",
+        "unit_level": "parcel",
+        "dist_to_road_m": 0.0,
+        "dist_to_river_or_canal_m": 0.0,
+        "population_density_km2": 23.08,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": 0.0,
+        "concession_overlap_pct": 0.0,
+        "forest_estate_class": "APL",
+        "tenure_conflict_flag": "none_detected_in_layer",
+        "leakage_pressure_index": 0.8516
+      },
+      {
+        "unit_id": "JAMBI-ARR-02",
+        "unit_level": "parcel",
+        "dist_to_road_m": 256.8,
+        "dist_to_river_or_canal_m": 0.0,
+        "population_density_km2": 0.31,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": 0.0,
+        "concession_overlap_pct": 98.03,
+        "forest_estate_class": "APL",
+        "tenure_conflict_flag": "overlap_flagged",
+        "leakage_pressure_index": 0.7165
+      },
+      {
+        "unit_id": "JAMBI-ARR-03",
+        "unit_level": "parcel",
+        "dist_to_road_m": 11.0,
+        "dist_to_river_or_canal_m": 0.0,
+        "population_density_km2": 0.0,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": 0.0,
+        "concession_overlap_pct": 66.42,
+        "forest_estate_class": "HP",
+        "tenure_conflict_flag": "overlap_flagged",
+        "leakage_pressure_index": 0.5481
+      },
+      {
+        "unit_id": "JAMBI-ARR-04",
+        "unit_level": "parcel",
+        "dist_to_road_m": 2722.1,
+        "dist_to_river_or_canal_m": 0.0,
+        "population_density_km2": 0.0,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": 0.0,
+        "concession_overlap_pct": 100.0,
+        "forest_estate_class": "HP",
+        "tenure_conflict_flag": "overlap_flagged",
+        "leakage_pressure_index": 0.4897
+      }
+    ]
+  },
+  "global_fallback": {
+    "adapter_name": "global_fallback_open_v1",
+    "country_iso3": "IDN",
+    "data_tier": "global_fallback",
+    "crs": "EPSG:4326",
+    "coverage_gaps": [
+      "missing_national_forest_estate_kawasan_hutan",
+      "missing_national_concession_registry",
+      "wdpa_excluded_from_open_bundle_noncommercial_license",
+      "missing_indigenous_customary_territory_brwa",
+      "missing_village_livelihood_survey_podes",
+      "missing_relative_wealth_index_meta_rwi",
+      "fpic_cannot_be_verified_by_gis_alone"
+    ],
+    "records": [
+      {
+        "unit_id": "JAMBI-ARR-01",
+        "unit_level": "parcel",
+        "dist_to_road_m": 0.0,
+        "dist_to_river_or_canal_m": 695.6,
+        "population_density_km2": 23.08,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": null,
+        "concession_overlap_pct": null,
+        "forest_estate_class": null,
+        "tenure_conflict_flag": "unverified_global_fallback",
+        "leakage_pressure_index": 0.7181
+      },
+      {
+        "unit_id": "JAMBI-ARR-02",
+        "unit_level": "parcel",
+        "dist_to_road_m": 256.8,
+        "dist_to_river_or_canal_m": 615.1,
+        "population_density_km2": 0.31,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": null,
+        "concession_overlap_pct": null,
+        "forest_estate_class": null,
+        "tenure_conflict_flag": "unverified_global_fallback",
+        "leakage_pressure_index": 0.5406
+      },
+      {
+        "unit_id": "JAMBI-ARR-03",
+        "unit_level": "parcel",
+        "dist_to_road_m": 11.0,
+        "dist_to_river_or_canal_m": 0.0,
+        "population_density_km2": 0.0,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": null,
+        "concession_overlap_pct": null,
+        "forest_estate_class": null,
+        "tenure_conflict_flag": "unverified_global_fallback",
+        "leakage_pressure_index": 0.6475
+      },
+      {
+        "unit_id": "JAMBI-ARR-04",
+        "unit_level": "parcel",
+        "dist_to_road_m": 2722.1,
+        "dist_to_river_or_canal_m": 719.6,
+        "population_density_km2": 0.0,
+        "relative_wealth_index": null,
+        "protected_area_overlap_pct": null,
+        "concession_overlap_pct": null,
+        "forest_estate_class": null,
+        "tenure_conflict_flag": "unverified_global_fallback",
+        "leakage_pressure_index": 0.2392
+      }
+    ]
+  },
+  "leakage_and_maup": {
+    "project_id": "IDN-JAMBI-ARR-PILOT-01",
+    "compliance_level": "forensic_signal",
+    "surrounding_frontier_sensitivity": {
+      "methodology_framing": "Surrounding-frontier spatial forensic proxy (and v2 VMD0055 REDD+ leakage-belt hook); does NOT replace VMD0054 foregone-production household surveys inside the project area.",
+      "distance_proxy_note": "Belt road/waterway distances use the Crofton/Poisson-line-process mean-distance proxy (500 m / density_km_per_km2, capped at 25 km).",
+      "nominal_radius_m": 5000,
+      "nominal_belt": {
+        "radius_m": 5000,
+        "is_nominal": true,
+        "belt_area_ha": 32653.38,
+        "within_data_extent_pct": 100.0,
+        "population_density_km2": 70.5,
+        "estimated_population_exposed": 23021.2,
+        "anthropogenic_frontier_pct": 77.16,
+        "anthropogenic_frontier_ha": 25195.35,
+        "ag_plantation_livelihood_pct": 50.64,
+        "receiving_natural_forest_pct": 0.12,
+        "receiving_natural_forest_ha": 39.18,
+        "receiving_peatland_pct": 43.81,
+        "protected_area_share_pct": 0.08,
+        "concession_share_pct": 54.37,
+        "road_density_km_per_km2": 1.1064,
+        "waterway_canal_density_km_per_km2": 3.3173,
+        "belt_leakage_pressure_index": 0.7508
+      },
+      "by_radius": [
+        {
+          "radius_m": 2000,
+          "is_nominal": false,
+          "belt_area_ha": 9636.67,
+          "within_data_extent_pct": 100.0,
+          "population_density_km2": 45.66,
+          "estimated_population_exposed": 4400.3,
+          "anthropogenic_frontier_pct": 76.28,
+          "anthropogenic_frontier_ha": 7350.85,
+          "ag_plantation_livelihood_pct": 46.85,
+          "receiving_natural_forest_pct": 0.04,
+          "receiving_natural_forest_ha": 3.85,
+          "receiving_peatland_pct": 37.39,
+          "protected_area_share_pct": 0.0,
+          "concession_share_pct": 52.9,
+          "road_density_km_per_km2": 0.9272,
+          "waterway_canal_density_km_per_km2": 2.9259,
+          "belt_leakage_pressure_index": 0.7211
+        },
+        {
+          "radius_m": 5000,
+          "is_nominal": true,
+          "belt_area_ha": 32653.38,
+          "within_data_extent_pct": 100.0,
+          "population_density_km2": 70.5,
+          "estimated_population_exposed": 23021.2,
+          "anthropogenic_frontier_pct": 77.16,
+          "anthropogenic_frontier_ha": 25195.35,
+          "ag_plantation_livelihood_pct": 50.64,
+          "receiving_natural_forest_pct": 0.12,
+          "receiving_natural_forest_ha": 39.18,
+          "receiving_peatland_pct": 43.81,
+          "protected_area_share_pct": 0.08,
+          "concession_share_pct": 54.37,
+          "road_density_km_per_km2": 1.1064,
+          "waterway_canal_density_km_per_km2": 3.3173,
+          "belt_leakage_pressure_index": 0.7508
+        },
+        {
+          "radius_m": 10000,
+          "is_nominal": false,
+          "belt_area_ha": 81212.94,
+          "within_data_extent_pct": 100.0,
+          "population_density_km2": 142.71,
+          "estimated_population_exposed": 115902.2,
+          "anthropogenic_frontier_pct": 75.85,
+          "anthropogenic_frontier_ha": 61600.01,
+          "ag_plantation_livelihood_pct": 55.5,
+          "receiving_natural_forest_pct": 0.14,
+          "receiving_natural_forest_ha": 113.7,
+          "receiving_peatland_pct": 45.94,
+          "protected_area_share_pct": 3.9,
+          "concession_share_pct": 45.47,
+          "road_density_km_per_km2": 1.3807,
+          "waterway_canal_density_km_per_km2": 2.9888,
+          "belt_leakage_pressure_index": 0.7814
+        }
+      ],
+      "sensitivity_spread_pct": {
+        "population_density_rel_spread_pct": 112.47,
+        "anthropogenic_frontier_rel_spread_pct": 1.71,
+        "leakage_pressure_rel_spread_pct": 8.03,
+        "max_metric_rel_spread_pct": 112.47
+      }
+    },
+    "maup_aggregation_audit": {
+      "evaluated": true,
+      "admin_units_are_aoi_clipped_fragments": true,
+      "scale_invariance_caveat": "Large administrative polygons almost always contain a road/waterway (min_distance=0 m), so coarse leakage_pressure_index is structurally biased upward relative to remote parcels.",
+      "unmatched_parcels": [],
+      "scales": {
+        "parcel_count": 4,
+        "intersecting_subdistricts": [
+          "GERAGAI",
+          "KUMPEH ULU",
+          "TAMAN RAJO"
+        ],
+        "intersecting_districts": [
+          "KABUPATEN MUARO JAMBI",
+          "KABUPATEN TANJUNG JABUNG TIMUR"
+        ]
+      },
+      "parcel_vs_subdistrict": {
+        "population_density_km2": {
+          "parcel_max": 23.08,
+          "coarse_assigned_max": 167.87,
+          "max_hotspot_masking": 0.0,
+          "max_false_imputation": 167.56,
+          "paired_mae": 64.3675,
+          "peak_attenuation_pct": -627.34,
+          "paired_rel_distortion_pct": 99.82
+        },
+        "concession_overlap_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 75.01,
+          "max_hotspot_masking": 64.71,
+          "max_false_imputation": 57.19,
+          "paired_mae": 39.03,
+          "peak_attenuation_pct": 24.99,
+          "paired_rel_distortion_pct": 64.71
+        },
+        "protected_area_overlap_pct": {
+          "parcel_max": 0.0,
+          "coarse_assigned_max": 3.57,
+          "max_hotspot_masking": 0.0,
+          "max_false_imputation": 3.57,
+          "paired_mae": 1.785,
+          "peak_attenuation_pct": 0.0,
+          "paired_rel_distortion_pct": 0.0
+        },
+        "state_production_forest_overlap_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 55.03,
+          "max_hotspot_masking": 44.97,
+          "max_false_imputation": 26.44,
+          "paired_mae": 27.79,
+          "peak_attenuation_pct": 44.97,
+          "paired_rel_distortion_pct": 44.97
+        },
+        "klhk_livelihood_displacement_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 97.5,
+          "max_hotspot_masking": 49.87,
+          "max_false_imputation": 50.13,
+          "paired_mae": 33.97,
+          "peak_attenuation_pct": 0.0,
+          "paired_rel_distortion_pct": 50.13
+        },
+        "leakage_pressure_index": {
+          "parcel_max": 0.8516,
+          "coarse_assigned_max": 0.9093,
+          "max_hotspot_masking": 0.0408,
+          "max_false_imputation": 0.3264,
+          "paired_mae": 0.2057,
+          "peak_attenuation_pct": -6.78,
+          "paired_rel_distortion_pct": 35.9
+        }
+      },
+      "parcel_vs_district": {
+        "population_density_km2": {
+          "parcel_max": 23.08,
+          "coarse_assigned_max": 76.13,
+          "max_hotspot_masking": 0.0,
+          "max_false_imputation": 76.13,
+          "paired_mae": 57.525,
+          "peak_attenuation_pct": -229.85,
+          "paired_rel_distortion_pct": 100.0
+        },
+        "concession_overlap_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 45.89,
+          "max_hotspot_masking": 55.83,
+          "max_false_imputation": 42.2,
+          "paired_mae": 44.09,
+          "peak_attenuation_pct": 54.11,
+          "paired_rel_distortion_pct": 55.83
+        },
+        "protected_area_overlap_pct": {
+          "parcel_max": 0.0,
+          "coarse_assigned_max": 18.25,
+          "max_hotspot_masking": 0.0,
+          "max_false_imputation": 18.25,
+          "paired_mae": 5.7325,
+          "peak_attenuation_pct": 0.0,
+          "paired_rel_distortion_pct": 100.0
+        },
+        "state_production_forest_overlap_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 38.58,
+          "max_hotspot_masking": 61.42,
+          "max_false_imputation": 14.81,
+          "paired_mae": 34.965,
+          "peak_attenuation_pct": 61.42,
+          "paired_rel_distortion_pct": 61.42
+        },
+        "klhk_livelihood_displacement_pct": {
+          "parcel_max": 100.0,
+          "coarse_assigned_max": 69.26,
+          "max_hotspot_masking": 30.74,
+          "max_false_imputation": 69.26,
+          "paired_mae": 41.7425,
+          "peak_attenuation_pct": 30.74,
+          "paired_rel_distortion_pct": 69.26
+        },
+        "leakage_pressure_index": {
+          "parcel_max": 0.8516,
+          "coarse_assigned_max": 0.8457,
+          "max_hotspot_masking": 0.0059,
+          "max_false_imputation": 0.2976,
+          "paired_mae": 0.1815,
+          "peak_attenuation_pct": 0.0,
+          "paired_rel_distortion_pct": 34.95
+        }
+      },
+      "max_peak_attenuation_subdistrict_pct": 44.97,
+      "max_peak_attenuation_district_pct": 61.42,
+      "max_paired_rel_distortion_pct": 100.0,
+      "subdistrict_summary": [
+        {
+          "unit_id": "GERAGAI",
+          "area_ha": 23227.53,
+          "population_density_km2": 20.23,
+          "forest_estate_class": "HP",
+          "protected_area_overlap_pct": 0.0,
+          "state_production_forest_overlap_pct": 55.03,
+          "concession_overlap_pct": 75.01,
+          "klhk_livelihood_displacement_pct": 33.38,
+          "leakage_pressure_index": 0.8161
+        },
+        {
+          "unit_id": "KUMPEH ULU",
+          "area_ha": 34211.07,
+          "population_density_km2": 167.87,
+          "forest_estate_class": "APL",
+          "protected_area_overlap_pct": 0.0,
+          "state_production_forest_overlap_pct": 2.56,
+          "concession_overlap_pct": 33.32,
+          "klhk_livelihood_displacement_pct": 97.5,
+          "leakage_pressure_index": 0.9093
+        },
+        {
+          "unit_id": "TAMAN RAJO",
+          "area_ha": 30909.29,
+          "population_density_km2": 46.38,
+          "forest_estate_class": "APL",
+          "protected_area_overlap_pct": 3.57,
+          "state_production_forest_overlap_pct": 26.44,
+          "concession_overlap_pct": 57.19,
+          "klhk_livelihood_displacement_pct": 50.13,
+          "leakage_pressure_index": 0.8108
+        }
+      ],
+      "district_summary": [
+        {
+          "unit_id": "KABUPATEN MUARO JAMBI",
+          "area_ha": 127466.18,
+          "population_density_km2": 76.13,
+          "forest_estate_class": "APL",
+          "protected_area_overlap_pct": 1.56,
+          "state_production_forest_overlap_pct": 14.81,
+          "concession_overlap_pct": 42.2,
+          "klhk_livelihood_displacement_pct": 69.26,
+          "leakage_pressure_index": 0.8457
+        },
+        {
+          "unit_id": "KABUPATEN TANJUNG JABUNG TIMUR",
+          "area_ha": 46616.87,
+          "population_density_km2": 25.1,
+          "forest_estate_class": "APL",
+          "protected_area_overlap_pct": 18.25,
+          "state_production_forest_overlap_pct": 38.58,
+          "concession_overlap_pct": 45.89,
+          "klhk_livelihood_displacement_pct": 36.23,
+          "leakage_pressure_index": 0.7831
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,65 @@
+# Case Study 3 — East Kalimantan (Berau), Indonesia: Jurisdictional & Nested REDD+
+# Verra VCS v5 + VM0048 (v1.0) + VMD0055 (v1.1) + VT0007 (Unplanned Deforestation Allocation)
+# + JNR v4.1 (Scenario 2, World Bank FCPF East Kalimantan ER-P) + Indonesia SRN PPI (Perpres 110/2025)
+
+project:
+  id: "IDN-KALTIM-JNR-PILOT-03"
+  name: "Berau (East Kalimantan FCPF Corridor) Jurisdictional & Nested REDD+ (VM0048 / VT0007 / JNR) dMRV Pilot"
+  methodology:
+    anchor: "VM0048_VMD0055_JNR"
+    approach: "jurisdictional_nested_unplanned_redd"
+    allocation_tool: "VT0007_shadow_simulator"
+    jnr_scenario: "JNR_v4.1_Scenario_2"
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+    national_registry: "Indonesia_SRN_PPI_Perpres110_2025"
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Kalimantan Timur"
+    regencies: ["Berau"]
+    jurisdictional_program: "East Kalimantan FCPF Carbon Fund Emission Reductions Program (ER-P) & Berau Forest Carbon Program"
+    ecosystem_scope: "lowland_dipterocarp_frontier_nested_redd"
+
+aoi:
+  name: "berau_lesan_talisayan_redd_frontier"
+  # ~24.5 x 22.1 km (~54,100 ha) straddling Berau lowland Dipterocarp HL/HPT/HP/APL frontier
+  bbox_wgs84: [117.28, 1.50, 117.50, 1.70]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32650"  # UTM Zone 50N (Northern Hemisphere, East Kalimantan)
+  leakage_belt_buffer_m: 5000
+  control_pool_outer_buffer_m: 5000
+
+time_windows:
+  risk_calibration_start: 2014
+  risk_calibration_end: 2019
+  risk_validation_start: 2020
+  risk_validation_end: 2023
+  project_start_date: "2024-01-01"
+  climate_historical_start: "2000-01-01"
+  climate_historical_end: "2025-12-31"
+  nprt_longevity_years: 40
+  nprt_future_horizon_end: 2065
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalogs/kaltim_jnr_vm0048.yaml"
+  data_dir: "data/aois/kaltim_jnr_vm0048"
+  outputs_dir: "outputs/kaltim_jnr_vm0048"
+
+redd_parameters:
+  # Screening clear-cut deforestation EF (AGB + BGB, tCO2e/ha) for East Kalimantan lowland Dipterocarp (MoEF FREL ~550 tCO2e/ha)
+  default_forest_ef_tco2e_ha: 550.0
+  # Screening canopy-degradation EF (~20% selective-logging AGB loss = 110 tCO2e/ha; separate from AUD clear-cut!)
+  degradation_ef_tco2e_ha: 110.0
+  # Jurisdictional buffer & uncertainty reserve for JNR v4.1 Scenario 2 nesting simulation (%)
+  jnr_buffer_pool_pct: 20.0
+  # Illustrative leakage assumption (%) for sensitivity ONLY (VMD0055 has NO 15% default — unmitigated DLF defaults to 100%!)
+  illustrative_leakage_assumption_pct: 15.0
+
+stress_test:
+  enable_adversarial_twin_track: true
+  min_oos_roc_auc: 0.70
+  max_baseline_inflation_pct: 25.0
+  el_nino_replay_years: [2015, 2019, 2023]
+  ssp_scenarios: ["ssp245", "ssp585"]

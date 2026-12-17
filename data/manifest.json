@@ -1,0 +1,187 @@
+{
+  "manifest_version": "1.1.0",
+  "generated_at_utc": "2026-12-16T11:39:35.988079+00:00",
+  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "aoi_id": "muaro_jambi_batanghari_londerang_edge",
+  "bbox_wgs84": [
+    103.68,
+    -1.54,
+    103.9,
+    -1.34
+  ],
+  "size_budget_mb": 35.0,
+  "total_size_mb": 24.9913,
+  "status": "staged_ready",
+  "files": [
+    {
+      "dataset_id": "admin_boundaries",
+      "path": "data/boundaries/admin_boundaries.parquet",
+      "size_mb": 0.0709,
+      "sha256": "5c737869b5508d18689476d0243f38d494f663d19d410789513e5c868c392402",
+      "license": "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
+    },
+    {
+      "dataset_id": "climate_cmip6_cckp",
+      "path": "data/climate/cmip6_cckp_nprt.parquet",
+      "size_mb": 0.0076,
+      "sha256": "bada5e0f7869ca4cff4e7e8f2fe4027614e6a9ff5a41b4f18b4849f7024fca9d",
+      "license": "CC BY 4.0 (World Bank CCKP) / Public Domain (NASA NEX-GDDP-CMIP6 fallback)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25:cdd,spei12,hd35,txx,rx5day,pr,tas,tasmax)"
+    },
+    {
+      "dataset_id": "climate_historical_fire",
+      "path": "data/climate/historical_climate_fire.parquet",
+      "size_mb": 0.0262,
+      "sha256": "5e2f99a760397503d76c51805d14d6dae689b1c3ead80aa3adc5e58aea50cf04",
+      "license": "Copernicus Open Access / NASA & UCSB Public Domain",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+    },
+    {
+      "dataset_id": "canopy_height_proxy",
+      "path": "data/eo/canopy_height_proxy.tif",
+      "size_mb": 0.9782,
+      "sha256": "9ca74b6dc91daf6e2fca15ccef43c66c2abc8862dc313bdf4d0d69ef02071449",
+      "license": "CC BY 4.0",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:projects/meta-forest-monitoring-okw37/assets/CanopyHeight"
+    },
+    {
+      "dataset_id": "hansen_gfc_comparison",
+      "path": "data/eo/hansen_gfc_comparison.tif",
+      "size_mb": 0.3556,
+      "sha256": "198163ee5e62fea4a70e0a1255e4e2384ed0e4e328319f181f1cd798778632e6",
+      "license": "CC BY 4.0 (UMD/GLAD)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:UMD/hansen/global_forest_change_2025_v1_13"
+    },
+    {
+      "dataset_id": "hls_optical_merged",
+      "path": "data/eo/hls_l30_s30_composites.tif",
+      "size_mb": 11.8984,
+      "sha256": "02bb8f8d677c2b0dac6bceb7e3a84bf18e5ae364e1fd60e35015889fa935a8d5",
+      "license": "NASA/USGS Public Domain",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(2023-2024)"
+    },
+    {
+      "dataset_id": "jrc_tmf",
+      "path": "data/eo/jrc_tmf_annual.tif",
+      "size_mb": 0.282,
+      "sha256": "f4105e9b9bf272b3b99d405ccb16dfcc99b6666d21523ec15b998e0a209eb24d",
+      "license": "CC BY 4.0 (European Commission JRC)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+    },
+    {
+      "dataset_id": "klhk_landcover_2024",
+      "path": "data/eo/klhk_landcover_2024.parquet",
+      "size_mb": 0.5149,
+      "sha256": "eed89dee9400e851e8cf4488ca60604799b1db1031b7098c17092824d84d1066",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/kemhut/idn_landcover_2024.parquet"
+    },
+    {
+      "dataset_id": "sentinel1_sar_rtc",
+      "path": "data/eo/sentinel1_rtc_composites.tif",
+      "size_mb": 3.9107,
+      "sha256": "6d951a853bb86b6509d7b6efc5147a7a528260d8c5f7e95c350de9937dddf685",
+      "license": "Copernicus Open Access",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+    },
+    {
+      "dataset_id": "peatland_klhk_khg",
+      "path": "data/peatland/peatland_klhk_khg.parquet",
+      "size_mb": 0.2506,
+      "sha256": "07270440a33973e625460c6bdd8a01e4e39083580c64b777f7a2f003dcc1ad7a",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_simontana/gambut_simontana.shp"
+    },
+    {
+      "dataset_id": "peatland_prims_brgm",
+      "path": "data/peatland/peatland_prims_brgm.parquet",
+      "size_mb": 0.116,
+      "sha256": "8c238291e9f2d93c60b7d452708d3df00f80d5bb3cb240476e91ff9ef0e6169d",
+      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/prims/PRIMS_BRGM_Downloads/vectors/prims_area_gambut.geojson"
+    },
+    {
+      "dataset_id": "bps_podes_2024_desa",
+      "path": "data/socio/bps_podes_2024_desa.parquet",
+      "size_mb": 0.1528,
+      "sha256": "78fc0fcbbb5df88be97468150d3a34e36a2b4d1dbfa3ef3f1818453376a4805a",
+      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=98;buffer_10km)"
+    },
+    {
+      "dataset_id": "klhk_kawasan_hutan_2025",
+      "path": "data/socio/kawasan_hutan_2025.parquet",
+      "size_mb": 0.08,
+      "sha256": "a1e779e122ed3c0c67a486b573204699dad8ffbbbcdfe9ceafe32e2596e8ebd8",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
+    },
+    {
+      "dataset_id": "osm_accessibility_network",
+      "path": "data/socio/osm_roads_waterways.parquet",
+      "size_mb": 0.7707,
+      "sha256": "32d80524cbaf1e029f1c2f4b8378b6aad76b0c8042b24a1993159142de5cfb55",
+      "license": "ODbL 1.0 (\u00a9 OpenStreetMap contributors; share-alike applies to derivative databases)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "Overpass:OpenStreetMap(highway,waterway:river|canal|stream)"
+    },
+    {
+      "dataset_id": "socio_safeguards_layers",
+      "path": "data/socio/socio_layers.parquet",
+      "size_mb": 0.3678,
+      "sha256": "da5aab7d23475280e96c935d0f0d76e8f1af550b3e421b52f13ea3df52da4b9b",
+      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:PRIMS_BRGM(kawasan_hutan,konsesi,burnscar_2015_2019,jaringan_kanal;buffer_10km)"
+    },
+    {
+      "dataset_id": "worldpop_population_2024",
+      "path": "data/socio/worldpop_2024.tif",
+      "size_mb": 0.2274,
+      "sha256": "f953e12b94c0272df6ae530270b32c3ed2d49dd20f91310cc5fa8b0502bc5822",
+      "license": "CC BY 4.0 (WorldPop)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:WorldPop/GP/100m/R2025A/v1/pop(IDN,2024,settlement_constrained_unmasked0_mass_conserved)"
+    },
+    {
+      "dataset_id": "topography_gem15_copdem",
+      "path": "data/topography/gem15_copdem_fused.tif",
+      "size_mb": 4.9816,
+      "sha256": "b235eae2386805ced76c451fc8c91126f8e9840d3708bfb902042a7b56d25b47",
+      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": "EGM2008_harmonized",
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=1.1872)"
+    }
+  ]
+}

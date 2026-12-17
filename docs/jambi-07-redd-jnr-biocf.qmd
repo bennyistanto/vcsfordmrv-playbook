@@ -1,0 +1,342 @@
+---
+title: "Chapter 07: Jurisdictional & Nested REDD+ (JNR & VM0048) - Jambi BioCF-ISFL"
+subtitle: "Running Verra VCS v5 VM0048 / VMD0055 / VT0007 Shadow Risk Allocation & JNR v4.1 Scenario 2 Nesting Directly on Jambi's World Bank BioCF-ISFL Corridor"
+sidebar: cases
+---
+
+```{ojs}
+import {withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+jnrData = FileAttachment("data/jambi_jnr_vm0048/jnr_summary.json").json()
+jnrGrid = FileAttachment("data/jambi_jnr_vm0048/jnr_grid_250m.json").json()
+jnrParcels = FileAttachment("data/jambi_jnr_vm0048/jnr_parcels.geojson").json()
+pbphConcessions = FileAttachment("data/jambi_jnr_vm0048/pbph_concessions.geojson").json()
+jambiKab = FileAttachment("data/jambi_kabkota.geojson").json()
+
+m07 = jnrData.twin_track.claim.metrics
+aoi = m07.aoi_summary
+model = m07.shadow_vt0007_model
+nesting = m07.jnr_nesting_reconciliation
+podes = m07.podes_village_safeguards
+parcels = m07.parcels
+checks = jnrData.twin_track.stress_test.checks
+```
+
+::: {.story-hook}
+**Same Jambi landscape, second Verra jurisdictional program:** Jambi is one of Indonesia's flagship **World Bank BioCarbon Fund ISFL (J-SLMP)** jurisdictional REDD+ provinces. Running the exact same **Module 07 (`VM0048 / VMD0055 / VT0007` + `JNR v4.1 Scenario 2`)** engine directly on Jambi's `24.99 MB` `data/` bundle proves an eye-opening contrast with [Extension B (Berau, East Kalimantan)](07-redd-jnr-vm0048.qmd): while Berau is an intact `89%`-forested selective-degradation landscape, **Jambi is a high-velocity clear-cut frontier (`77%` pure AUD deforestation, `OOS ROC-AUC = 0.761`)** with a massive **`31.5%` Hansen-vs-JRC monoculture mirage**!
+:::
+
+::: {.callout-important}
+**Verra Methodological Honesty (`screening_proxy`):**
+
+* **Shadow `VT0007` ≠ Official Verra Allocation:** Official jurisdiction-wide 30 m `VT0007` risk rasters and sample-based Olofsson Activity Data allocations are published by Verra or the approved JNR jurisdiction [@verra_vm0048; @verra_jnr].
+* **Who Sells Credits in Indonesia (`PBPH` Company vs. Provincial BioCF-ISFL RBP):** Provincial governments do **not** sell commercial VCUs directly; Jambi Province hosts the **World Bank BioCF-ISFL** jurisdictional FREL and receives public Results-Based Payments (`RBP`) via **BPDLH**. Commercial VCU trading under `JNR v4.1 Scenario 2` must be led by an authorized license holder (such as a **`PBPH`** concession company, **`Perhutanan Sosial`** group, or **`KPH`**) nested inside the provincial FREL, with fiscal/BSP contributions back to the province and local communities and central **`KLH`/`Kemenhut` `SRN PPI` authorization** under **Perpres No. 110/2025** [@goi_perpres110_2025].
+:::
+
+## 1. Where Are We? Jambi BioCF-ISFL Corridor & `PBPH` Concession Nesting
+
+Our `54,143 ha` (`bbox = [103.68, -1.54, 103.90, -1.34]`, `EPSG:32748`) Flagship AOI sits across **Muaro Jambi** and **Tanjung Jabung Timur** inside **Jambi Province's World Bank BioCF-ISFL jurisdictional ER-P**, overlapping **`49` anonymized PRIMS/KLHK concession footprints** (including `PBPH-HT`, `HGU`, and forestry licenses) alongside **`29` matched BPS PODES 2024 villages**:
+
+```{ojs}
+html`<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-val">AUC ${model.oos_roc_auc_2020_2023.toFixed(3)} • ${model.oos_top20_capture_lift_x}×</div>
+    <div class="kpi-lbl">Out-of-Sample 2020–23 Risk Skill (PASS ≥0.70 • ${model.oos_top20_capture_pct}% capture in top 20%)</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-val">${aoi.jurisdictional_annual_ad_ha_yr} ha/yr</div>
+    <div class="kpi-lbl">Annual Disturbance (${nesting.jurisdictional_aoi_pure_defor_ad_ha_yr} ha/yr clear-cut AUD = 77% → blended EF ${nesting.blended_disturbance_ef_tco2e_ha} t/ha)</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-val">${aoi.hansen_vs_jrc_2023_drift_pct}% Drift</div>
+    <div class="kpi-lbl">Hansen ≥30% Tree Cover Calling Oil Palm / Rubber / Acacia "Forest" Where JRC TMF Says Non-Forest!</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-val">${nesting.nested_share_of_aoi_frel_pct}% of FREL Cap</div>
+    <div class="kpi-lbl">4 Nested Jambi Strata (${nesting.sum_nested_parcels_vt0007_ad_ha_yr} / ${nesting.jurisdictional_aoi_frel_ad_ha_yr} ha/yr) • ${podes.core_villages_matched} PODES Villages</div>
+  </div>
+</div>`
+```
+
+```{ojs}
+function rewindRingJb(ring) { return ring.slice().reverse(); }
+function rewindFeatJb(f) {
+  if (d3.geoArea(f) <= 2 * Math.PI) return f;
+  const g = f.geometry;
+  if (g.type === "Polygon") return {...f, geometry: {...g, coordinates: g.coordinates.map(rewindRingJb)}};
+  if (g.type === "MultiPolygon") return {...f, geometry: {...g, coordinates: g.coordinates.map(p => p.map(rewindRingJb))}};
+  return f;
+}
+jambiKabFixed = ({...jambiKab, features: jambiKab.features.map(rewindFeatJb)})
+
+jambiAoiBox = ({
+  type: "Feature",
+  properties: {name: "Jambi BioCF-ISFL AOI (54,143 ha)"},
+  geometry: {type: "Polygon", coordinates: [[
+    [103.68, -1.54], [103.68, -1.34], [103.90, -1.34], [103.90, -1.54], [103.68, -1.54]
+  ]]}
+})
+
+jambiKhRows = Object.entries(jnrData.kh_area_ha || {}).map(([k, v]) => ({code: k, ha: v})).sort((a, b) => b.ha - a.ha)
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 320,
+    projection: {type: "mercator", domain: jambiKabFixed, inset: 8},
+    marks: [
+      Plot.geo(jambiKabFixed, {
+        fill: d => d.properties.is_aoi_regency ? "#bbf7d0" : "#f1f5f9",
+        stroke: "#64748b", strokeWidth: 0.9, tip: true,
+        title: d => `${d.properties.kabupaten}${d.properties.is_aoi_regency ? " (Contains Pilot AOI)" : ""}`
+      }),
+      Plot.geo(jambiAoiBox, {fill: "rgba(185,28,28,0.28)", stroke: "#b91c1c", strokeWidth: 2.8}),
+      Plot.text([{lon: 103.52, lat: -1.12, t: "Jambi BioCF-ISFL AOI\n(49 Concession Polygons)"}], {
+        x: "lon", y: "lat", text: "t", fill: "#991b1b", fontWeight: 700, fontSize: 10,
+        stroke: "#ffffff", strokeWidth: 3, paintOrder: "stroke"
+      })
+    ]
+  }), "jambi-ch07-province-locator", "Jambi Province (BioCF-ISFL jurisdictional ER-P host) highlighting Muaro Jambi & Tanjung Jabung Timur with our red nested AOI.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 320, marginLeft: 65, marginRight: 75,
+    x: {label: "Area Inside Jambi AOI (ha, EPSG:6933)", grid: true},
+    y: {label: null, domain: jambiKhRows.map(d => d.code)},
+    marks: [
+      Plot.barX(jambiKhRows, {x: "ha", y: "code", fill: d => d.code === "HL" ? "#1d4ed8" : (d.code === "HP" ? "#f59e0b" : (d.code === "HPT" ? "#22c55e" : "#94a3b8")), rx: 3, tip: true}),
+      Plot.text(jambiKhRows, {x: "ha", y: "code", text: d => `${Math.round(d.ha).toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "jambi-ch07-kh-composition", "KLHK Kawasan Hutan 2025 breakdown inside the 54,143 ha Jambi BioCF-ISFL AOI.")}</div>
+</div>`
+```
+
+---
+
+## 2. Intermediate Stage A: Forest Disturbance Anatomy (`2014` to `2023`) & Emission-Factor Separation
+
+Before building any deforestation risk map, an auditor must separate **pure clear-cut deforestation** (which qualifies under `VMD0055` Avoiding Unplanned Deforestation at `~550 tCO₂e/ha`) from **canopy degradation** (which loses only a fraction of aboveground biomass, screened at `110 tCO₂e/ha`), and cross-check against Hansen GFC to catch plantation monocultures:
+
+```{ojs}
+jbPureDeforHa = aoi.observed_pure_defor_2014_2023_ha
+jbDegHa = Math.max(0, aoi.observed_disturbance_deg_plus_defor_2014_2023_ha - jbPureDeforHa)
+jbDistRows = [
+  {cat: "Clear-Cut AUD (550 t/ha)", ha: Math.round(jbPureDeforHa), c: "#b91c1c"},
+  {cat: "Degradation (110 t/ha)", ha: Math.round(jbDegHa), c: "#f59e0b"}
+]
+jbFrelRows = [
+  {pool: "AUD Clear-Cut (77%)", tco2e: Math.round(nesting.jurisdictional_aoi_aud_defor_tco2e_yr), c: "#b91c1c"},
+  {pool: "Degradation (23%)", tco2e: Math.round(nesting.jurisdictional_aoi_degradation_tco2e_yr), c: "#f59e0b"}
+]
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 205, marginLeft: 148, marginRight: 65,
+    x: {label: "9-Year Observed Area (ha, 30 m JRC TMF)", grid: true},
+    y: {label: null, domain: jbDistRows.map(d => d.cat)},
+    marks: [
+      Plot.barX(jbDistRows, {x: "ha", y: "cat", fill: "c", rx: 4, tip: true}),
+      Plot.text(jbDistRows, {x: "ha", y: "cat", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "jambi-ch07-clearcut-vs-deg", "In Jambi, 77% of 9-year disturbance (3,325 ha) is complete forest clearing, driving a high blended EF of 449.0 tCO₂e/ha.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 205, marginLeft: 135, marginRight: 75,
+    x: {label: "Annual AOI FREL Emissions (tCO₂e/yr)", grid: true},
+    y: {label: null, domain: jbFrelRows.map(d => d.pool)},
+    marks: [
+      Plot.barX(jbFrelRows, {x: "tco2e", y: "pool", fill: "c", rx: 4, tip: true}),
+      Plot.text(jbFrelRows, {x: "tco2e", y: "pool", text: d => `${d.tco2e.toLocaleString()} t/yr`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "jambi-ch07-frel-decomposition", "Decomposing Jambi's 215,306 tCO₂e/yr AOI FREL into clear-cut AUD vs. degradation prevents emission-factor inflation.")}</div>
+</div>`
+```
+
+---
+
+## 3. Intermediate Stage B: Inside the Shadow `VT0007` Risk Model & 40-Year Fire/Climate Risk
+
+```{ojs}
+md`Next, we fit an L2-regularized logistic risk model strictly on **\`2014\` to \`2019\`** disturbance (**${model.train_defor_cells_2014_2019}** disturbed cells out of **${model.train_forest_cells}** forest cells; in-sample \`AUC = ${model.insample_roc_auc_2014_2019.toFixed(3)}\`) and test it blindly out-of-sample on **\`2020\` to \`2023\`** (**${model.val_defor_cells_2020_2023}** events out of **${model.val_forest_cells_2019}** cells; **out-of-sample \`AUC = ${model.oos_roc_auc_2020_2023.toFixed(3)}\`**). Below are the **standardized biophysical & legal drivers** alongside **26 years of historical fire**:`
+```
+
+```{ojs}
+jbCoefLabels = ({
+  dist_edge_2014_m: "Distance to 2014 Forest Edge",
+  elev_m: "GEM-15 Elevation (m)",
+  slope_deg: "Terrain Slope (deg)",
+  log1p_pop_dens: "Population Density (log)",
+  is_apl_or_hp: "Inside APL / HP / HPK"
+})
+jbCoefRows = Object.entries(model.coefficients)
+  .filter(([k]) => k !== "intercept")
+  .map(([k, v]) => ({feat: jbCoefLabels[k] || k, beta: v, dir: v >= 0 ? "Increases Risk (+)" : "Protects Forest (-)"}))
+  .sort((a, b) => Math.abs(b.beta) - Math.abs(a.beta))
+
+jbHd35 = (jnrData.cmip6_rows || []).filter(r => r.variable === "hd35" && r.statistic === "median" && (r.scenario === "historical" || r.scenario === "ssp245" || r.scenario === "ssp585"))
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 155, marginRight: 45,
+    x: {label: "Standardized Logistic Coefficient (β)", grid: true},
+    y: {label: null, domain: jbCoefRows.map(d => d.feat)},
+    color: {legend: true, domain: ["Increases Risk (+)", "Protects Forest (-)"], range: ["#b91c1c", "#15803d"]},
+    marks: [
+      Plot.barX(jbCoefRows, {x: "beta", y: "feat", fill: "dir", rx: 3, tip: true}),
+      Plot.ruleX([0], {stroke: "#334155", strokeWidth: 1.4})
+    ]
+  }), "jambi-ch07-risk-drivers", "In Jambi, legal conversion/production zoning (+1.22), population pressure (+0.55), and proximity to forest edges (-0.45) dominate clearing risk.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 50,
+    x: {label: "Historical Year (MODIS MCD64A1)", ticks: [2000, 2005, 2010, 2015, 2020, 2025], tickFormat: "d"},
+    y: {label: "Burned Area in AOI (ha/yr)", grid: true},
+    marks: [
+      Plot.barY(jnrData.annual_fire || [], {x: "year", y: "burned_ha", fill: d => [2015, 2019, 2023].includes(d.year) ? "#b91c1c" : "#f59e0b", rx: 2, tip: true}),
+      Plot.ruleY([0])
+    ]
+  }), "jambi-ch07-fire-history", "26-year MODIS burned-area timeline highlighting El Niño fire spikes (red: 2015, 2019, 2023) that threaten REDD+ permanence.")}</div>
+</div>`
+```
+
+---
+
+## 4. Interactive `250 m` Jambi Shadow `VT0007` Risk & `PBPH` Concession Map
+
+Inspect all **`8,609` Jambi `250 m` cells** (`EPSG:32748`) overlaid with our **4 Jambi REDD+ diagnostic strata (`REDD-01`–`REDD-04`)**:
+
+```{ojs}
+viewof jjLayer = Inputs.select([
+  "Shadow VT0007 Risk Stratum",
+  "Continuous Deforestation Risk Probability",
+  "Distance to 2014 Forest Edge (m)",
+  "KLHK Kawasan Hutan 2025 Class",
+  "GEM-15 Elevation (m, EGM2008)"
+], {label: "Inspect 250 m Jambi REDD+ Layer:"})
+```
+
+```{ojs}
+jjTierPal = ({
+  "Non_Forest_2023": "#e2e8f0",
+  "Low_Risk_Interior_Forest": "#15803d",
+  "Moderate_Risk_Transition": "#84cc16",
+  "High_Risk_VT0007_Frontier": "#f59e0b",
+  "Deforested_2014_2023": "#b91c1c"
+})
+jjKhPal = ({"HL": "#1d4ed8", "HPT": "#4ade80", "HP": "#f59e0b", "HPK": "#fb7185", "APL": "#cbd5e1", "OTHER": "#94a3b8"})
+jjElev = d3.interpolateRgbBasis(["#1e4e79", "#2e8b99", "#52b788", "#b5e48c", "#e9d8a6", "#bc6c25"])
+
+colorOfJj = (r) => {
+  if (jjLayer === "Shadow VT0007 Risk Stratum") return jjTierPal[r.redd_risk_tier] || "#cbd5e1";
+  if (jjLayer === "Continuous Deforestation Risk Probability") return r.forest_2023 ? d3.color(d3.interpolateYlOrRd(Math.min(1, r.vt0007_risk_prob))).formatHex() : "#e2e8f0";
+  if (jjLayer === "Distance to 2014 Forest Edge (m)") return d3.color(d3.interpolateViridis(Math.min(1, r.dist_edge_2014_m / 2500))).formatHex();
+  if (jjLayer === "KLHK Kawasan Hutan 2025 Class") return jjKhPal[r.kh_code] || "#cbd5e1";
+  return r.elev_m == null ? "#e2e8f0" : d3.color(jjElev(Math.max(0, Math.min(1, (r.elev_m - 2) / 30)))).formatHex();
+}
+
+drawGridZoomMap({
+  d3,
+  gridMeta: jnrGrid.meta,
+  rows: jnrGrid.rows,
+  colorOf: colorOfJj,
+  describe: r => `${r.redd_risk_tier} | VT0007 p=${r.vt0007_risk_prob} | AD=${r.vt0007_ad_ha_yr} ha/yr | Edge=${r.dist_edge_2014_m} m | KH=${r.kh_code}`,
+  overlays: [
+    {data: pbphConcessions, stroke: "#7e22ce", strokeWidth: 1.3, dash: "5,3", fill: "none"},
+    {data: jnrParcels, stroke: "#0f172a", strokeWidth: 2.2, fill: "none", labelProp: "unit_id"}
+  ],
+  legend: [
+    {color: "#7e22ce", label: "Concession Boundaries (Anonymized, 49 polygons)"},
+    {color: "#0f172a", label: "Diagnostic Nested Project Strata (REDD-01..04)"}
+  ],
+  filename: "jambi-ch07-vt0007-map"
+})
+```
+
+---
+
+## 5. Intermediate Stage C: Stratum-by-Stratum `PBPH` Audit Table & BioCF-ISFL Nesting Sandbox
+
+Before testing credit scenarios, inspect the raw intermediate numbers across our four diagnostic strata (comparing legal forest class, standing forest fraction, 9-year observed clear-cut vs. total disturbance, mean `VT0007` risk probability, and baseline inflation):
+
+```{ojs}
+html`<table class="table table-sm" style="font-size:0.83rem;">
+  <thead>
+    <tr>
+      <th>Stratum</th>
+      <th>Dominant KH</th>
+      <th>2023 Forest</th>
+      <th>9-Yr Disturb. (Clear-Cut)</th>
+      <th>Mean Risk p</th>
+      <th>VT0007 AD (ha/yr)</th>
+      <th>Uniform AD (ha/yr)</th>
+      <th>Uniform vs. VT0007</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${parcels.map(p => html`<tr>
+      <td><strong>${p.parcel_id}</strong></td>
+      <td><code>${p.dominant_kh_code}</code></td>
+      <td>${p.forest_2023_pct}%</td>
+      <td>${p.observed_disturbance_2014_2023_ha} ha (${p.observed_pure_defor_2014_2023_ha} ha)</td>
+      <td>${p.mean_vt0007_risk_prob.toFixed(3)}</td>
+      <td><strong>${p.vt0007_allocated_ad_ha_yr}</strong></td>
+      <td>${p.naive_uniform_ad_ha_yr}</td>
+      <td>${p.naive_vs_vt0007_inflation_pct > 0 ? "+" : ""}${p.naive_vs_vt0007_inflation_pct}%</td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
+
+```{ojs}
+viewof simJambiEf = Inputs.range([110, 600], {value: Math.round(nesting.blended_disturbance_ef_tco2e_ha), step: 10, label: "Blended Emission Factor EF (tCO₂e/ha - Jambi 77% clear-cut blend = 449)"})
+viewof simJambiBuf = Inputs.range([10, 35], {value: 20, step: 5, label: "JNR Jurisdictional Buffer Pool (%)"})
+viewof simJambiLeak = Inputs.range([0, 100], {value: 15, step: 5, label: "Illustrative Leakage Assumption (% - VMD0055 unmitigated DLF = 100%!)"})
+viewof simJambiProvShare = Inputs.range([0, 50], {value: 20, step: 5, label: "Company-to-Province & Community Contribution (PNBP + BSP, %)"})
+```
+
+```{ojs}
+jjAdBars = parcels.flatMap(p => [
+  {parcel: p.parcel_id.replace("JAMBI-", ""), method: "Legacy Uniform Baseline (ha/yr)", ad: p.naive_uniform_ad_ha_yr},
+  {parcel: p.parcel_id.replace("JAMBI-", ""), method: "VT0007 Risk-Weighted Allocation (ha/yr)", ad: p.vt0007_allocated_ad_ha_yr}
+])
+netJambiNested = nesting.sum_nested_parcels_vt0007_ad_ha_yr * simJambiEf * (1 - simJambiBuf/100) * (1 - simJambiLeak/100)
+jambiProvContrib = netJambiNested * (simJambiProvShare / 100)
+jambiCompanyRetained = netJambiNested - jambiProvContrib
+frelJambiGross = nesting.jurisdictional_aoi_frel_ad_ha_yr * simJambiEf
+
+html`<div style="padding:10px 14px;border-radius:8px;background:rgba(45,106,79,0.08);border-left:4px solid #2d6a4f;margin-bottom:10px;font-size:0.92rem;">
+  <strong>Live Jambi BioCF-ISFL Nesting (PBPH Company Collaborating Under Provincial ER-P):</strong> Across the 4 nested Jambi strata (${nesting.sum_nested_parcels_vt0007_ad_ha_yr} ha/yr = <strong>${nesting.nested_share_of_aoi_frel_pct}%</strong> of the ${nesting.jurisdictional_aoi_frel_ad_ha_yr} ha/yr AOI FREL), EF = <strong>${simJambiEf} tCO₂e/ha</strong>, buffer = <strong>${simJambiBuf}%</strong>, and illustrative leakage = <strong>${simJambiLeak}%</strong> yield <strong>${Math.round(netJambiNested).toLocaleString()} tCO₂e/yr</strong> net screening ceiling (100% effectiveness upper bound): <strong>${Math.round(jambiCompanyRetained).toLocaleString()} tCO₂e/yr</strong> retained by the <strong>PBPH concession company</strong> and <strong>${Math.round(jambiProvContrib).toLocaleString()} tCO₂e/yr</strong> equivalent contribution to <strong>Jambi Province &amp; communities</strong> (vs. <strong>${Math.round(frelJambiGross).toLocaleString()} tCO₂e/yr</strong> gross AOI FREL).
+</div>`
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 270, marginLeft: 55,
+  fx: {label: null},
+  x: {axis: null},
+  y: {label: "Allocated Baseline Activity Data (ha/yr)", grid: true},
+  color: {legend: true, domain: ["Legacy Uniform Baseline (ha/yr)", "VT0007 Risk-Weighted Allocation (ha/yr)"], range: ["#94a3b8", "#2d6a4f"]},
+  marks: [
+    Plot.barY(jjAdBars, {fx: "parcel", x: "method", y: "ad", fill: "method", rx: 3, tip: true}),
+    Plot.ruleY([0])
+  ]
+}), "jambi-ch07-vt0007-vs-uniform", "Comparison of legacy uniform baseline vs. Shadow VT0007 risk-weighted Activity Data across Jambi's 4 diagnostic strata.")
+```
+
+---
+
+## 6. Village Leakage Belt (`29` PODES Villages) & Adversarial Twin-Track Verdict (`ST-07-*`)
+
+```{ojs}
+md`Across the **${podes.core_villages_matched} matched Jambi villages** in the leakage belt, **${podes.villages_with_tanah_kas_or_ulayat}** report customary or village land (*Tanah Kas Desa / Ulayat*), **${podes.villages_with_flood_2023_24}** experienced \`2023\` to \`2024\` floods, **${podes.villages_with_karhutla_2023_24}** reported *karhutla* fires, **${podes.villages_with_social_forestry}** hold formal Social Forestry permits, and **${podes.total_sktm_poverty_letters_2023.toLocaleString()}** \`SKTM\` poverty letters were issued in 2023: proving why \`VMD0055\` leakage mitigation cannot ignore village livelihoods.`
+```
+
+```{ojs}
+Inputs.table(checks.map(c => ({
+  Check: c.check_id,
+  Status: c.status,
+  "VVB Red-Team Finding (Jambi BioCF-ISFL)": c.interpretation
+})), {layout: "auto"})
+```
+
+**Run live Python code:** [Notebook 07 - Jambi JNR & VM0048 Shadow Risk Walkthrough](notebooks/jambi-07-redd-jnr-code.qmd)  
+**Compare with Cross-AOI Extension:** [Extension B - East Kalimantan Berau (`EPSG:32650`, Northern Hemisphere)](07-redd-jnr-vm0048.qmd)  
+**Final Flagship Chapter:** [Chapter 08 - `VM0033` Applicability Gate & `CCB Gold / SD VISta` Co-Benefits](jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd)
+
+## References
+::: {#refs}
+:::

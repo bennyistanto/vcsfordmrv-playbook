@@ -1,0 +1,93 @@
+---
+title: "Python Notebooks: Live Executable dMRV Walkthroughs"
+subtitle: "Step-by-step executable Python notebooks across all 4 AOIs: Setup & Jambi Core Pipeline (Notebooks 00–05) plus Applied Multi-AOI Extensions for Kalteng, Kaltim, and Coastal Kenya (Notebooks 06–08)"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Hands-on, cell-by-cell execution across 4 landscapes:** While **Case Studies** tells the investigative story with interactive Observable Plot dashboards, every page in **Notebooks** is a **live executable Python notebook** rendered directly against our 4 isolated offline bundles (**51 SHA-256-verified layers, 94.1 MB total**): organized into **Tier 1: Setup & Jambi Core Pipeline (`00`–`05`)** and **Tier 2: Applied Multi-AOI Extensions (`06`–`08`)**!
+:::
+
+## Live Environment & Offline Bundle Health Check
+
+Run this single cell anywhere after cloning the repository to confirm your Python geospatial stack, bundled `data/manifest.json` SHA-256 checksums, and all 17 Jambi datasets are ready offline:
+
+```{python}
+from pathlib import Path
+import json
+import sys
+import geopandas as gpd
+import matplotlib
+import pandas as pd
+import rasterio
+
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from vcsdmrv.catalog import verify_manifest
+
+manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+errors = verify_manifest(REPO_ROOT / "data" / "manifest.json", repo_root=REPO_ROOT)
+
+pd.DataFrame([
+    {"check": "Python version", "value": sys.version.split()[0]},
+    {"check": "GeoPandas / Rasterio / Matplotlib", "value": f"{gpd.__version__} / {rasterio.__version__} / {matplotlib.__version__}"},
+    {"check": "Bundled Jambi layers", "value": f"{len(manifest['files'])} datasets ({manifest['total_size_mb']:.2f} MB / {manifest['size_budget_mb']:.0f} MB budget)"},
+    {"check": "SHA-256 & Open-License Manifest Audit", "value": "PASS (0 errors)" if not errors else f"FAIL ({len(errors)} errors)"},
+])
+```
+
+## Tier 1 - Flagship Full Package: Jambi, Sumatra (`00` → `08`)
+
+| Notebook | What You Will Execute & Plot Live | Paired Story Chapter |
+| :--- | :--- | :--- |
+| **[00. Data Acquisition & Staging](00-data-staging-code.qmd)** | Exact Google Earth Engine (`HLS`, `S1 linear-power`, `GEM-15+COPDEM`, `TMF`, `WorldPop`), Overpass OSM, PRIMS/KLHK/PODES/CCKP recipes + live 4-panel COG gallery & vector maps | [Guide: Data Cookbook](../guide/data.qmd) |
+| **[01. Boundaries & Eligibility](01-boundaries-code.qmd)** | Live bowtie `make_valid` repair, `EPSG:6933` vs degrees proof, PRIMS ∪ KLHK Peatland Screening Gate map, and 10-yr JRC TMF vs. Hansen monoculture mirage map | [Ch 01: Boundaries](../01-boundaries-and-eligibility.qmd) |
+| **[02. EO Fusion & Olofsson](02-eo-code.qmd)** | Linear-power vs. dB SAR bias proof, 3-panel Optical×SAR×GEM-15 fusion gallery, optical-vs-SAR hexbin saturation check, VM0047 matched ΔSI plots, and Olofsson (2014) ±90% CI bars | [Ch 02: EO Monitoring](../02-eo-monitoring.qmd) |
+| **[03. Climate & CMIP6 NPRT](03-climate-code.qmd)** | Magnus-Tetens `VPD` & Gamma-MLE `SPI-3` 26-yr El Niño timeline, exact MECE 4-way fire conservation (`= 100%`), and 4-panel CCKP CMIP6 (`SSP2-4.5` vs `SSP5-8.5`) fan charts | [Ch 03: Climate & NPRT](../03-climate-context.qmd) |
+| **[04. Socio, MAUP & PODES](04-socio-code.qmd)** | Global vs. Indonesia socio adapter duel, `2/5/10 km` surrounding-frontier bars, MAUP peak-attenuation proof, and 29-village BPS PODES 2024 *karhutla* & SKTM choropleths | [Ch 04: Socio Safeguards](../04-socioeconomic-safeguards.qmd) |
+| **[05. Triangulation & Lineage](05-triangulation-code.qmd)** | `8,910 × 77` `250 m` grid inspection, 3 orthogonal conflict heatmaps, non-compensatory red-line assertion (`0` leaks to `P3`), 30-plot VVB map, and live SHA-256 verification | [Ch 05: VVB Verdict](../05-audit-package.qmd) |
+| **[06. Jambi Peatland WRC & CCB](jambi-06-peatland-wrc-code.qmd)** | Flips Jambi's `30,425 ha` (`56.2%`) excluded Londerang peat & `1,983 km` canals into a live `VM0007 WRC` & `CCB` run with zero extra data | [Ch 06: Jambi Peatland WRC](../jambi-06-peatland-rewetting.qmd) |
+| **[07. Jambi JNR & VM0048](jambi-07-redd-jnr-code.qmd)** | Jambi BioCF-ISFL Shadow `VT0007` risk calibration (`OOS AUC = 0.761`), `77%` clear-cut AUD blended EF (`449 t/ha`), and `31.5%` Hansen monoculture drift | [Ch 07: Jambi JNR REDD+](../jambi-07-redd-jnr-biocf.qmd) |
+| **[08. Jambi VM0033 Gate & CCB](jambi-08-blue-carbon-ccb-code.qmd)** | Automated `VM0033` non-tidal applicability rejection on inland Jambi (`0 ha` mangroves) + 29-village `CCB` flood & `SD VISta` SDG 1 priority mapping | [Ch 08: VM0033 Gate & SDGs](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) |
+
+## Tier 2 - Cross-AOI Transferability Notebooks (`Extensions A` → `C`)
+
+| Extension Notebook | What You Will Execute & Plot Live | Paired Extension Dossier |
+| :--- | :--- | :--- |
+| **[Ext. A - Kalteng Peatland WRC & CCB](06-peatland-wrc-code.qmd)** | Multi-AOI `ProjectContext` (`EPSG:32750`), GEM-15 peat dome + `128` `KSE` vs. `1,025` `SBO` map, exact `EPSG:6933` `peat ∩ drained ∩ kse` math, IPCC Wetlands `CH₄/CO₂`, and 2040–2079 CMIP6 | [Extension A - Central Kalimantan](../06-peatland-rewetting-ccb.qmd) |
+| **[Ext. B - Kaltim JNR & VM0048](07-redd-jnr-code.qmd)** | Northern-hemisphere `EPSG:32650` Berau FCPF corridor, native `30 m` JRC TMF disturbance aggregation, out-of-sample `2020–2023` ROC curve (`2.25×` lift), and `+125.9%` baseline-inflation proof | [Extension B - East Kalimantan](../07-redd-jnr-vm0048.qmd) |
+| **[Ext. C - Kenya Blue Carbon & SD VISta](08-blue-carbon-code.qmd)** | Cross-continent `EPSG:32737` (Kwale / Gazi Bay, Kenya) 100% open global stack, ESA WorldCover mangroves, `VM0033 v2.1` restoration-only salinity-CH₄ sensitivity (`-24.9%` Wet / `-53.2%` Dry), and `+0.48 m` 2065 coastal squeeze | [Extension C - Kwale, Kenya](../08-blue-carbon-kenya.qmd) |
+
+## Full End-to-End Offline CLI (Re-Run Everything in ~2 Minutes)
+
+```bash
+# 1. Clone and install in your Python 3.11+ geospatial environment
+git clone https://github.com/bennyistanto/vcsfordmrv-playbook.git
+cd vcsfordmrv-playbook
+pip install -e ".[dev]"
+
+# 2. Verify tests & SHA-256 data integrity
+pytest -v
+
+# 3. Execute Modules 01 -> 05 offline against bundled data/
+python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml
+python -m modules.02_eo_biophysical.run         --config config/project_template.yaml
+python -m modules.03_climate_risk.run           --config config/project_template.yaml
+python -m modules.04_socioeconomic_safeguards.run --config config/project_template.yaml
+python -m modules.05_triangulation_audit.run    --config config/project_template.yaml
+
+# 4. Execute Multi-AOI Case Studies 2, 3 & 4 offline against isolated data/aois/ bundles
+python -m modules.06_peatland_wrc_ccb.run       --config config/projects/kalteng_wrc_ccb.yaml
+python -m modules.07_redd_jnr_vm0048.run        --config config/projects/kaltim_jnr_vm0048.yaml
+python -m modules.08_blue_carbon_vm0033.run     --config config/projects/kenya_vm0033_ccb.yaml
+
+# 4. Rebuild interactive web JSONs and render the site locally
+python docs/scripts/export_site_data.py
+quarto preview docs
+```

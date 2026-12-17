@@ -1,0 +1,69 @@
+# Case Study 4 — Kwale / Gazi Bay, Kenya: Coastal Blue Carbon (VM0033) + CCB Gold + SD VISta
+# Proves 100% cross-continent portability outside Indonesia using open global datasets (GEE + World Bank CCKP + GlobalFallback)
+
+project:
+  id: "KEN-KWALE-BLUECARBON-PILOT-04"
+  name: "Kwale / Gazi Bay (Mikoko Pamoja Corridor) Coastal Blue Carbon (VM0033), CCB Gold & SD VISta dMRV Pilot"
+  methodology:
+    anchor: "VM0033_v2.1"
+    approach: "tidal_wetland_mangrove_restoration_only"
+    cobenefit_standards_target_unverified: ["CCB_v3.1_Gold", "SD_VISta_v1.0"]
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+    national_context: "Kenya_Forest_Service_CFA_Climate_Change_Amendment_Act_2023_and_Carbon_Markets_Regulations_2024"
+  jurisdictional_context:
+    country_iso3: "KEN"
+    county: "Kwale"
+    corridor: "Gazi Bay - Kinondo - Funzi Bay (Mikoko Pamoja & Vanga Blue Forest Corridor)"
+    ecosystem_scope: "intertidal_mangrove_coastal_blue_carbon_global_fallback"
+
+aoi:
+  name: "kwale_gazi_bay_mangrove_corridor"
+  # ~22.2 x 22.1 km (~49,000 ha total coastal window including Gazi Bay, Makongeni, Kinondo & Funzi mangroves)
+  bbox_wgs84: [39.42, -4.55, 39.62, -4.35]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32737"  # UTM Zone 37S (Coastal Kenya, East Africa)
+  leakage_belt_buffer_m: 5000
+  control_pool_outer_buffer_m: 5000
+
+time_windows:
+  mangrove_baseline_year: 2000
+  mangrove_current_year: 2021
+  project_start_date: "2024-01-01"
+  climate_historical_start: "2000-01-01"
+  climate_historical_end: "2025-12-31"
+  nprt_longevity_years: 40
+  nprt_future_horizon_end: 2065
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalogs/kenya_vm0033_ccb.yaml"
+  data_dir: "data/aois/kenya_vm0033_ccb"
+  outputs_dir: "outputs/kenya_vm0033_ccb"
+
+blue_carbon_parameters:
+  # IPCC (2014) 2013 Wetlands Supplement Ch. 4 Coastal Wetlands defaults (screening_proxy ONLY):
+  # Table 4.12 Rewetted tropical mangrove soil organic carbon removal: 1.62 tC/ha/yr * 44/12 = 5.94 tCO2/ha/yr
+  ipcc_mangrove_soil_seq_tco2_ha_yr: 5.94
+  # Table 4.4 AGB growth * Table 4.2 mangrove CF (0.451) * 44/12 (BGB excluded conservatively):
+  # - Tropical Wet (9.9 t dm/ha/yr * 0.451 * 44/12 = 16.37 tCO2/ha/yr)
+  # - Tropical Dry (3.3 t dm/ha/yr * 0.451 * 44/12 = 5.46 tCO2/ha/yr; Kwale coastal moist-dry sensitivity!)
+  ipcc_mangrove_agb_wet_tco2_ha_yr: 16.37
+  ipcc_mangrove_agb_dry_tco2_ha_yr: 5.46
+  # VM0033 v2.1 mandatory %C_alloch deduction (no IPCC fixed default — 25% is an illustrative placeholder requiring soil-core LOI/d13C)
+  illustrative_allochthonous_deduction_pct: 25.0
+  # VM0033 v2.1 / IPCC Table 4.14 CH4 (AR5 GWP100 = 28):
+  # - Saline (>18 ppt): 0.011 t CH4/ha/yr * 28 = 0.308 tCO2e/ha/yr (VM0033 v2.1 default; IPCC Table 4.14 = 0.0)
+  # - Brackish (<18 ppt): 193.7 kg CH4/ha/yr * 28 / 1000 = 5.42 tCO2e/ha/yr (IPCC Table 4.14)
+  vm0033_saline_ch4_tco2e_ha_yr: 0.308
+  ipcc_brackish_ch4_tco2e_ha_yr: 5.42
+  # IPCC AR6 Regional Sea-Level Rise (2065 mid-century screening, coastal East Africa / Indian Ocean):
+  slr_ssp245_2065_m: 0.34
+  slr_ssp585_2065_m: 0.48
+  coastal_squeeze_inland_slope_deg: 5.0
+
+stress_test:
+  enable_adversarial_twin_track: true
+  max_coastal_squeeze_risk_pct: 40.0
+  ssp_scenarios: ["ssp245", "ssp585"]

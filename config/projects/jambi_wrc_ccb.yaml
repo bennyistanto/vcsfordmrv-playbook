@@ -1,0 +1,68 @@
+# Same-AOI Modularity Proof: Module 06 (VM0007 WRC-RWE + CCB) on Jambi Flagship AOI
+# Flips Jambi's 57.7% excluded KHG Batanghari-Mendahara / Londerang peat dome into a
+# Peatland Rewetting & Conservation (WRC) screening run using ZERO extra datasets!
+
+project:
+  id: "IDN-JAMBI-WRC-PILOT-01B"
+  name: "Jambi KHG Batanghari-Mendahara / Londerang — Peatland Rewetting (VM0007 WRC + CCB)"
+  methodology:
+    anchor: "VM0007_WRC_RWE_CCB"
+    approach: "tropical_peatland_rewetting_and_ccb_v3_1"
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Jambi"
+    regencies: ["Muaro Jambi", "Batanghari"]
+    jurisdictional_program: "World Bank BioCarbon Fund ISFL (J-SLMP) + BRGM Peat Restoration"
+    ecosystem_scope: "tropical_peatland_rewetting_londerang_khg"
+
+aoi:
+  name: "muaro_jambi_batanghari_londerang_edge"
+  bbox_wgs84: [103.68, -1.54, 103.90, -1.34]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32748"
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalog.yaml"
+  data_dir: "data"
+  outputs_dir: "outputs/jambi_wrc_ccb"
+  web_export_subdir: "jambi_wrc_ccb"
+
+wrc_parameters:
+  canal_drainage_radius_m: 500.0
+  canal_block_influence_radius_m: 750.0
+  hooijer_slope_tco2_per_ha_yr_per_m_wtd: 91.0
+  ipcc_drained_shrubland_co2_tco2_ha_yr: 19.43
+  ipcc_drained_forest_co2_tco2_ha_yr: 55.0
+  ipcc_rewetted_ch4_penalty_tco2e_ha_yr: 0.12
+  peat_fire_ef_tco2e_per_ha_per_burn: 325.0
+  pp57_2016_statutory_wtd_m: -0.40
+  pp57_2016_deep_peat_threshold_cm: 300.0
+
+diagnostic_strata:
+  - parcel_id: "JAMBI-WRC-01"
+    stratum_name: "Londerang_North_Drained_Peat"
+    diagnostic_role: "Northern KHG Batanghari-Mendahara drained peat dome along canal network."
+    bbox_wgs84: [103.75, -1.40, 103.79, -1.36]
+  - parcel_id: "JAMBI-WRC-02"
+    stratum_name: "Londerang_NE_Deep_Peat_HP"
+    diagnostic_role: "North-east deep peat production forest (HP) overlapping concessions & canals."
+    bbox_wgs84: [103.83, -1.42, 103.87, -1.38]
+  - parcel_id: "JAMBI-WRC-03"
+    stratum_name: "Londerang_SE_BurnScar_Peat"
+    diagnostic_role: "South-east drained peat dome with historical burn scars and high canal density."
+    bbox_wgs84: [103.82, -1.51, 103.86, -1.47]
+  - parcel_id: "JAMBI-WRC-04"
+    stratum_name: "Batanghari_SW_Mineral_Control"
+    diagnostic_role: "Mineral-soil upland control confirming non-peat cells are gated cleanly to 0 ha peat."
+    bbox_wgs84: [103.70, -1.51, 103.74, -1.47]
+
+stress_test:
+  el_nino_replay_years: [2015, 2019, 2023]
+  max_peat_source_drift_pct: 10.0
+  min_kse_coverage_of_drained_pct: 50.0
+  cmip6_hd35_fail_delta_days: 40.0
+  cmip6_cdd_warn_delta_days: 10.0

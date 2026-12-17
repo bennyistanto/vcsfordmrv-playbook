@@ -1,0 +1,337 @@
+---
+title: "Chapter 05: The VVB Verdict - Triangulation & 30-Plot Field Plan"
+subtitle: "Fusing EO, Climate, and Socio-Economic signals across 8,910 Jambi cells to catch cross-domain contradictions and send field auditors straight to the highest-risk ground plots"
+sidebar: cases
+---
+
+```{ojs}
+import {fmt, withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+summary = FileAttachment("data/summary.json").json()
+grid = FileAttachment("data/grid_250m.csv").csv({typed: true})
+gridMeta = FileAttachment("data/grid_meta.json").json()
+parcels = FileAttachment("data/parcels.geojson").json()
+kecamatan = FileAttachment("data/admin_kecamatan.geojson").json()
+peatland = FileAttachment("data/peatland_union.geojson").json()
+vvbSamples = FileAttachment("data/vvb_samples.csv").csv({typed: true})
+
+m05 = summary.modules["05_triangulation_audit"]
+m05m = m05.claim.metrics
+reg = summary.finding_register
+man = summary.audit_manifest
+```
+
+::: {.story-hook}
+**The Finale:** Across Chapters 1 to 4, our automated Red-Team Stress-Tests logged **`14 CAR` (`FAIL`)** and **`8 CL` (`WARN`)** findings across boundaries, satellites, fire/climate, and village governance [@verra_vcs_v5; @verra_vm0047; @verra_nprt; @verra_vmd0054]. Now comes the hardest job in carbon verification: **an auditor only has budget and days in the field to visit ~30 plots across a 54,143 ha landscape. Where should they go first?**  
+By fusing EO, Climate/Fire, and Socio-Economic signals onto our canonical **`250 m` (`8,910`-cell)** forensic grid, Module 05 exposes **`16.3%` of mineral cells where domains actively contradict each other** (e.g., greening satellites sitting right on top of contested state forest, monocultures, or burn scars), and builds a risk-stratified **30-plot VVB field battle plan** that captures `P1_CRITICAL` hotspots **`1.92×` faster than random sampling**, complete with peat-edge soil augers and village-specific PODES FPIC/logistics checklists [@bps_podes2024; @olofsson2014].
+:::
+
+```{ojs}
+html`<div class="kpi-row">
+  <div class="kpi kpi-fail"><div class="v">${reg.counts.CAR} CAR / ${reg.counts.CL} CL</div><div class="l">upstream findings rolled up across Modules 01–04</div></div>
+  <div class="kpi kpi-warn"><div class="v">${fmt.pct1(m05m.triangulation_grid.mineral_contradiction_pct)}</div><div class="l">mineral AOI with true cross-domain contradictions</div></div>
+  <div class="kpi"><div class="v">${m05m.vvb_sampling_summary.srs_comparison.p1_capture_efficiency_vs_srs}×</div><div class="l">P1-critical capture efficiency vs. simple random sampling</div></div>
+  <div class="kpi"><div class="v">${m05m.vvb_sampling_summary.peat_edge_auger_samples}</div><div class="l">mineral–peat edge (&le;250 m) soil-auger plots scheduled</div></div>
+  <div class="kpi kpi-fail"><div class="v">${m05.stress_test.checks.find(c => c.check_id === "ST-05-ISSUANCE-READINESS-GATE").observed_value.open_issuance_blockers_count} blockers</div><div class="l">open issuance gates (inherited: ${m05m.inherited_portfolio_compliance_level})</div></div>
+</div>`
+```
+
+## The Twin-Track Verdict: Why This Playbook Refuses to Issue Credits (Yet)
+
+::: {.twin-grid}
+
+::: {.claim-box}
+[Track 1 - Integrated Audit Dossier]{.track-pill .track-pill-claim}
+
+"Module 05 fuses all `17` bundled Jambi layers + `4` upstream module reports into a portable, `SHA-256`-hashed `audit_manifest.json`, separates **VM0047 uncertainty**, **AFOLU NPRT buffer**, and **VMD0054 leakage** into three clean ledgers, and generates a spatially spaced (`≥ 500 m`) **30-plot VVB field-verification plan** covering all 4 mineral quadrants."
+:::
+
+::: {.redteam-box}
+[Track 2 - Fail-Closed Issuance Gate]{.track-pill .track-pill-redteam}
+
+"**NOT ISSUANCE-READY (`8` open gates):** The portfolio inherits the strictest upstream ceiling (`forensic_signal`) and explicitly refuses issuance until Module 01 redraws boundaries for `> 0 ha` eligible mineral area, Module 02 adds ground allometric plots & independent Olofsson references, Module 03 scores the live Verra Project Hub NPRT Calculator, and Module 04 closes VMD0054 household surveys + BRWA/BPN/FPIC documentation."
+:::
+
+:::
+
+::: {.callout-important}
+## Issuance-Readiness Gate (`ST-05-ISSUANCE-READINESS-GATE` = `FAIL`)
+Zero silent overclaiming in action: instead of printing a misleading "tonnes of CO₂" headline from uncalibrated remote-sensing proxies, Module 05 blocks issuance and turns every open blocker into a concrete checklist for field teams and VVB auditors.
+:::
+
+## Intermediate Stage A: Upstream Finding Funnel & Weight-Perturbation Stability
+
+Before letting you drag the conflict sliders, inspect two intermediate Module 05 diagnostics: **(1) How the `22` upstream `CAR` and `CL` findings distribute across Modules `01` to `04`** (confirming that every single domain has open blockers, not just one sensor), and **(2) Weight-Perturbation Sensitivity (`ST-05-WEIGHT-SENSITIVITY`)**, showing that while rank correlation stays strong (`Spearman ρ = 0.95–0.96`), shifting toward climate-heavy weights drops the `Top-10%` hotspot overlap (`Jaccard = 0.33`) and flips `4.5%–7.8%` of `P1` cells, proving why weight transparency is mandatory!
+
+```{ojs}
+modFindRows = {
+  const mods = ["01_boundaries_eligibility", "02_eo_biophysical", "03_climate_risk", "04_socioeconomic_safeguards"];
+  const shortNm = {"01_boundaries_eligibility": "M01 Bounds", "02_eo_biophysical": "M02 EO/SAR", "03_climate_risk": "M03 Climate", "04_socioeconomic_safeguards": "M04 Socio"};
+  return mods.flatMap(m => [
+    {mod: shortNm[m], type: "CAR (FAIL)", n: reg.findings.filter(f => f.module_id === m && f.finding_type === "CAR").length},
+    {mod: shortNm[m], type: "CL (WARN)", n: reg.findings.filter(f => f.module_id === m && f.finding_type === "CL").length}
+  ]);
+}
+
+wtSens = m05m.weight_ranking_sensitivity.equal_vs_heavy
+wtSensRows = [
+  {scheme: "Equal vs. EO-Heavy", metric: "Spearman ρ", val: wtSens.equal_vs_eo_heavy.spearman_rho},
+  {scheme: "Equal vs. EO-Heavy", metric: "Top-10% Jaccard", val: wtSens.equal_vs_eo_heavy.top10pct_jaccard},
+  {scheme: "Equal vs. Climate-Heavy", metric: "Spearman ρ", val: wtSens.equal_vs_climate_heavy.spearman_rho},
+  {scheme: "Equal vs. Climate-Heavy", metric: "Top-10% Jaccard", val: wtSens.equal_vs_climate_heavy.top10pct_jaccard},
+  {scheme: "Equal vs. Socio-Heavy", metric: "Spearman ρ", val: wtSens.equal_vs_socio_heavy.spearman_rho},
+  {scheme: "Equal vs. Socio-Heavy", metric: "Top-10% Jaccard", val: wtSens.equal_vs_socio_heavy.top10pct_jaccard}
+]
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 48,
+    fx: {label: null},
+    x: {axis: null},
+    y: {label: "Upstream Findings (Count)", grid: true},
+    color: {legend: true, domain: ["CAR (FAIL)", "CL (WARN)"], range: ["#b91c1c", "#d97706"]},
+    marks: [
+      Plot.barY(modFindRows, {fx: "mod", x: "type", y: "n", fill: "type", rx: 3, tip: true}),
+      Plot.ruleY([0])
+    ]
+  }), "module05-upstream-finding-funnel", "Stage A1: Rollup of 14 CAR (FAIL) and 8 CL (WARN) findings across upstream Modules 01-04.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 48,
+    fx: {label: null},
+    x: {axis: null},
+    y: {label: "Stability Index [0-1]", domain: [0, 1.05], grid: true},
+    color: {legend: true, domain: ["Spearman ρ", "Top-10% Jaccard"], range: ["#2d6a4f", "#0284c7"]},
+    marks: [
+      Plot.barY(wtSensRows, {fx: "scheme", x: "metric", y: "val", fill: "metric", rx: 3, tip: true}),
+      Plot.ruleY([0])
+    ]
+  }), "module05-weight-sensitivity-check", "Stage A2: Equal-weight vs. single-domain-heavy perturbation across 3,770 mineral cells. High Spearman ρ masks Top-10% hotspot turnover (Jaccard = 0.33 under Climate-Heavy).")}</div>
+</div>`
+```
+
+## Play Along: You Are the Lead VVB Auditor - Tune the Conflict Weights
+
+Suppose you care more about **EO monoculture/drift** than **fire/canal contagion**, or more about **tenure/village conflict** than **satellites**. Drag the three domain sliders below to watch all **`8,910` Jambi cells** recompute live! Notice two deliberate safeguards built into the scoring math:
+1. **Mapped peatland (`5,140` cells, brown) never unlocks** regardless of your slider settings.
+2. **Non-compensatory red-line gate:** A severe single-domain violation can **never** be averaged down into green `P3_ROUTINE` (`0` leaks!).
+
+::: {.ctrl-panel}
+```{ojs}
+viewof wEO = Inputs.range([0, 100], {value: 33, step: 5, label: "EO Conflict weight (%)"})
+viewof wClim = Inputs.range([0, 100], {value: 33, step: 5, label: "Climate / Fire / Peat-Edge weight (%)"})
+viewof wSoc = Inputs.range([0, 100], {value: 34, step: 5, label: "Socio / Tenure / Livelihood weight (%)"})
+viewof showVvb = Inputs.toggle({label: "Overlay 30 VVB field-verification plots", value: true})
+```
+:::
+
+```{ojs}
+recomputed = {
+  const sum = Math.max(1, wEO + wClim + wSoc);
+  const we = wEO / sum, wc = wClim / sum, ws = wSoc / sum;
+  let nP1 = 0, nP2 = 0, nP3 = 0, nPeat = 0;
+  const rows = grid.map(r => {
+    const comp = Math.max(0, Math.min(1, we * r.eo_conflict_score + wc * r.climate_fire_conflict_score + ws * r.socio_safeguard_conflict_score));
+    let tier = "P3_ROUTINE";
+    if (r.peat_union_pct > 0) {
+      tier = "EXCLUDED_PEAT"; nPeat++;
+    } else if (comp >= 0.52 || (r.cross_domain_disagreement_flag && comp >= 0.44) || (r.single_domain_redline_flag && comp >= 0.42)) {
+      tier = "P1_CRITICAL"; nP1++;
+    } else if (comp >= 0.30 || r.single_domain_redline_flag || r.near_peat_edge_250m) {
+      tier = "P2_ELEVATED"; nP2++;
+    } else {
+      nP3++;
+    }
+    return {...r, _live_comp: comp, _live_tier: tier};
+  });
+  const nMin = Math.max(1, nP1 + nP2 + nP3);
+  return {rows, nP1, nP2, nP3, nPeat, p1Pct: (100 * nP1) / nMin, p2Pct: (100 * nP2) / nMin, p3Pct: (100 * nP3) / nMin};
+}
+
+html`<div class="kpi-row">
+  <div class="kpi kpi-fail"><div class="v">${fmt.int(recomputed.nP1)} (${fmt.pct1(recomputed.p1Pct)})</div><div class="l">live P1 Critical mineral cells</div></div>
+  <div class="kpi kpi-warn"><div class="v">${fmt.int(recomputed.nP2)} (${fmt.pct1(recomputed.p2Pct)})</div><div class="l">live P2 Elevated mineral cells</div></div>
+  <div class="kpi"><div class="v">${fmt.int(recomputed.nP3)} (${fmt.pct1(recomputed.p3Pct)})</div><div class="l">live P3 Routine mineral cells</div></div>
+  <div class="kpi"><div class="v">${fmt.int(recomputed.nPeat)}</div><div class="l">Excluded Peatland cells (invariant)</div></div>
+</div>`
+```
+
+```{ojs}
+m05Map = {
+  const tierColors = {
+    EXCLUDED_PEAT: "#6b4f3b",
+    P1_CRITICAL: "#b91c1c",
+    P2_ELEVATED: "#f59e0b",
+    P3_ROUTINE: "#2d6a4f"
+  };
+  return drawGridZoomMap({
+    d3,
+    gridMeta,
+    rows: recomputed.rows,
+    colorOf: (r) => tierColors[r._live_tier] || "#cbd5e1",
+    describe: (r) =>
+      `${r.desa_name || "AOI"} • ${r.cell_id} | Live Tier: ${r._live_tier} (Score=${fmt.d2(r._live_comp)}) | EO=${fmt.d2(r.eo_conflict_score)} Clim=${fmt.d2(r.climate_fire_conflict_score)} Socio=${fmt.d2(r.socio_safeguard_conflict_score)} | Redline=${r.single_domain_redline_flag ? "YES" : "no"} | Driver=${r.primary_conflict_driver}`,
+    overlays: [
+      {data: kecamatan, stroke: "#475569", strokeWidth: 0.7, strokeOpacity: 0.6},
+      {data: peatland, stroke: "#3e2723", strokeWidth: 1.5, dash: "4,2"},
+      {data: parcels, stroke: "#000000", strokeWidth: 2.0, labelProp: "unit_id"}
+    ],
+    points: showVvb
+      ? vvbSamples.map(p => ({
+          lon: p.lon,
+          lat: p.lat,
+          fill: p.priority_tier === "P1_CRITICAL" ? "#0ea5e9" : p.priority_tier === "P2_ELEVATED" ? "#facc15" : "#ffffff",
+          stroke: "#0f172a",
+          r: 4.5
+        }))
+      : [],
+    legend: [
+      {color: "#b91c1c", label: "P1 Critical"},
+      {color: "#f59e0b", label: "P2 Elevated"},
+      {color: "#2d6a4f", label: "P3 Routine"},
+      {color: "#6b4f3b", label: "Excluded Peat"},
+      {color: "#0ea5e9", border: "#0f172a", label: "VVB P1 Plot"},
+      {color: "#facc15", border: "#0f172a", label: "VVB P2 Plot"},
+      {color: "#ffffff", border: "#0f172a", label: "VVB P3 Probability Plot"}
+    ],
+    width: Math.min(width, 720),
+    filename: `module05-triangulation-w${wEO}-${wClim}-${wSoc}`
+  });
+}
+```
+
+## Domain Risk Profiles & VVB Plot Allocation
+
+Compare how risk scores distribute across the `3,770` mineral-soil cells for each orthogonal domain (left), alongside how the 30 VVB plots are allocated across priority tiers and sampling roles (right):
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+domainDistChart = {
+  const min = grid.filter(r => r.peat_union_pct <= 0);
+  const rows = [
+    ...min.map(r => ({domain: "EO Drift & Monoculture", score: r.eo_conflict_score})),
+    ...min.map(r => ({domain: "Climate, Fire & Peat-Edge", score: r.climate_fire_conflict_score})),
+    ...min.map(r => ({domain: "Socio, Tenure & Livelihood", score: r.socio_safeguard_conflict_score})),
+    ...min.map(r => ({domain: "Composite Conflict Index", score: r.composite_risk_score}))
+  ];
+  return withDownload(Plot.plot({
+    width: Math.min(width, 390), height: 240, marginLeft: 165, marginRight: 15,
+    x: {label: "Conflict Score [0–1]", domain: [0, 1], grid: true},
+    y: {label: null, domain: ["EO Drift & Monoculture", "Climate, Fire & Peat-Edge", "Socio, Tenure & Livelihood", "Composite Conflict Index"]},
+    marks: [
+      Plot.boxX(rows, {x: "score", y: "domain", fill: "#2d6a4f", fillOpacity: 0.35, stroke: "#1b4332"})
+    ]
+  }), "module05-domain-score-boxplots", "Distribution of orthogonal domain conflict scores across 3,770 mineral-soil cells.");
+}
+```
+:::
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+vvbAllocChart = {
+  const grouped = Array.from(
+    d3.rollup(vvbSamples, v => v.length, d => d.priority_tier, d => d.sampling_design_role),
+    ([tier, m]) => Array.from(m, ([role, count]) => ({tier, role, count}))
+  ).flat();
+  return withDownload(Plot.plot({
+    width: Math.min(width, 390), height: 240, marginLeft: 95, marginRight: 20,
+    x: {label: "Scheduled VVB Plots (n = 30)", grid: true, tickFormat: "d"},
+    y: {label: null, domain: ["P1_CRITICAL", "P2_ELEVATED", "P3_ROUTINE"]},
+    color: {legend: true},
+    marks: [
+      Plot.barX(grouped, {x: "count", y: "tier", fill: "role", rx: 3, tip: true})
+    ]
+  }), "module05-vvb-plot-allocation", "30 spaced plots blending purposive P1/P2/peat-edge forensics with probability-sampled P3 controls.");
+}
+```
+:::
+
+:::
+
+## Integrated Uncertainty Budget vs. Hypothetical Field Calibration Targets
+
+**Three Separate Verra Ledgers:** VM0047 Section 8.5 statistical deductions (plotted below) are kept **strictly separate** from AFOLU NPRT v4.2/v5.0 permanence buffer withholding (`null` until Verra Project Hub scoring) and VMD0054 leakage deductions (`null` until ground household surveys):
+
+```{ojs}
+ubRows = m05m.integrated_uncertainty_budget.hypothetical_calibration_sensitivity
+withDownload(Plot.plot({
+  width: Math.min(width, 820), height: 270, marginLeft: 260, marginRight: 95,
+  x: {label: "VM0047 Sec 8.5 Deduction (%) - lower is better", grid: true, domain: [0, 100]},
+  y: {label: null, domain: ubRows.map(d => d.scenario), lineWidth: 28},
+  color: {legend: true, domain: ["observed_screening_proxy", "hypothetical_sensitivity_only"], range: ["#b91c1c", "#2d6a4f"]},
+  marks: [
+    Plot.barX(ubRows, {x: "vm0047_sec85_deduction_pct", y: "scenario", fill: "status_tag", rx: 4, tip: true, channels: {"Combined U%": "combined_rel_uncertainty_pct", Multiplier: "conservative_multiplier"}}),
+    Plot.text(ubRows, {x: "vm0047_sec85_deduction_pct", y: "scenario", text: d => `${fmt.d1(d.vm0047_sec85_deduction_pct)}% (×${fmt.d2(d.conservative_multiplier)})`, dx: 6, textAnchor: "start", fill: "currentColor", fontSize: 11})
+  ]
+}), "module05-uncertainty-waterfall", "Red: observed uncalibrated screening proxy (0× credit); Green: hypothetical post-field-calibration targets.")
+```
+
+## The 30-Plot VVB Field-Verification Battle Plan
+
+Notice how the plan blends **purposive forensic targeting** (`P1_CRITICAL`, `P2_ELEVATED`, and `22` mineral–peat edge soil-auger plots) with **probability-sampled routine verification** (`P3_ROUTINE`, carrying explicit inclusion probabilities so auditors remain unbiased across quiet areas). Filter by tier below to inspect each plot's village (`Desa`) and tailored field protocol:
+
+::: {.source-note}
+**NOTE (`screening_proxy`):** Village names (`Desa`) and `PODES-*` / `Logistics` cues in the VVB field protocol table come from village-level **BPS PODES 2024** disseminated aggregates joined via 50 m sub-grid area-majority mode; they guide auditor scoping and mobilization only and never replace household FPIC or BPN title verification.
+:::
+
+```{ojs}
+viewof tierFilter = Inputs.select(["All tiers", "P1_CRITICAL", "P2_ELEVATED", "P3_ROUTINE"], {value: "All tiers", label: "Filter VVB tier"})
+```
+
+```{ojs}
+Inputs.table(
+  vvbSamples.filter(d => tierFilter === "All tiers" || d.priority_tier === tierFilter),
+  {
+    columns: ["sample_id", "priority_tier", "sampling_design_role", "desa_name", "parcel_id", "kh_code", "composite_risk_score", "recommended_field_protocol"],
+    header: {
+      sample_id: "Plot ID", priority_tier: "Tier", sampling_design_role: "Design Role",
+      desa_name: "Village (Desa)", parcel_id: "Parcel", kh_code: "KH", composite_risk_score: "Risk", recommended_field_protocol: "VVB Field Protocol"
+    },
+    layout: "auto",
+    rows: 15
+  }
+)
+```
+
+## Unified VVB Finding Register (Modules 01–04 Rollup)
+
+```{ojs}
+viewof fType = Inputs.radio(["All", "CAR", "CL"], {value: "All", label: "Finding type"})
+```
+
+```{ojs}
+Inputs.table(
+  reg.findings.filter(f => fType === "All" || f.finding_type === fType),
+  {
+    columns: ["finding_type", "module_id", "check_id", "attack_vector", "interpretation"],
+    header: {finding_type: "Type", module_id: "Module", check_id: "Check ID", attack_vector: "Attack Vector", interpretation: "VVB Finding"},
+    layout: "auto",
+    rows: 15
+  }
+)
+```
+
+## VCS-v5-dMRV-Lineage: Portable Provenance Manifest
+
+```{ojs}
+html`<ul>
+  <li><strong>Git Commit SHA:</strong> <code>${man.git_commit_sha}</code> (<code>git_dirty = ${man.git_dirty}</code>)</li>
+  <li><strong>Project Config SHA-256:</strong> <code>${man.config_lineage.project_config_sha256.slice(0, 16)}…</code> (<code>${man.config_lineage.project_config_path}</code>)</li>
+  <li><strong>Data Manifest SHA-256:</strong> <code>${man.config_lineage.data_manifest_sha256.slice(0, 16)}…</code> (verified: <code>${man.config_lineage.data_manifest_verified}</code>, <code>0</code> errors across <code>17</code> layers)</li>
+</ul>`
+```
+
+## Module 05 Automated VVB Stress-Test Ledger (6 Checks)
+
+```{ojs}
+Inputs.table(
+  m05.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Vector: c.attack_vector, Finding: c.interpretation})),
+  {layout: "auto", rows: 8}
+)
+```
+
+---
+
+**Want to inspect or reproduce the Python engine behind every chapter?** Explore the step-by-step algorithm walkthroughs in [**Notebooks: Python Pipeline Overview →**](notebooks/index.qmd).

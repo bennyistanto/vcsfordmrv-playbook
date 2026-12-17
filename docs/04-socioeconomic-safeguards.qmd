@@ -1,0 +1,379 @@
+---
+title: "Chapter 04: People, Maps & Blind Spots - Tenure, PODES & MAUP"
+subtitle: "Why global-only data misses 3 out of 4 Indonesian legal conflicts, how district averages hide parcel hotspots, and what 29 real Jambi villages reveal in BPS PODES 2024"
+sidebar: cases
+---
+
+```{ojs}
+import {fmt, withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+summary = FileAttachment("data/summary.json").json()
+socio = FileAttachment("data/socio_adapters.json").json()
+grid = FileAttachment("data/grid_250m.csv").csv({typed: true})
+gridMeta = FileAttachment("data/grid_meta.json").json()
+parcels = FileAttachment("data/parcels.geojson").json()
+khGeo = FileAttachment("data/kawasan_hutan.geojson").json()
+kecamatan = FileAttachment("data/admin_kecamatan.geojson").json()
+podesVillages = FileAttachment("data/podes_villages.csv").csv({typed: true})
+
+m04 = summary.modules["04_socioeconomic_safeguards"]
+m04m = m04.claim.metrics
+podesSum = m04m.podes_2024_aoi_summary
+```
+
+::: {.story-hook}
+**The Scene:** Satellite pixels don't sign land leases, collect firewood, or hold customary *adat* rights: **people do**. A global dMRV script downloading OpenStreetMap roads and WorldPop grids [@worldpop] sees our four Jambi parcels as quiet rural lowlands (`~65` residents total) with **zero flagged legal conflicts**.  
+**The Twist:** Plug in Indonesia's national layers (**KLHK *Kawasan Hutan 2025*** [@klhk_kh2025], **PRIMS concessions** [@brgm_prims], **KLHK 2024 land cover**, and **BPS PODES 2024 village census** [@bps_podes2024]) for **VMD0054** [@verra_vmd0054] screening and the picture flips overnight: **3 out of 4 parcels** overlap state production forest (`HP`), `SK Pelepasan KH` gazettement conflicts, or concessions; **23,021 people** live inside the `5 km` surrounding frontier; **12 of 29 core villages** still lack an official Regent/Governor village boundary decree; and aggregating statistics to the *Kabupaten* (district) level erases peak parcel risks by **`61.4%`** (the **MAUP** ecological fallacy [@openshaw1984_maup]).
+:::
+
+```{ojs}
+html`<div class="kpi-row">
+  <div class="kpi kpi-fail"><div class="v">${m04m.global_fallback_comparison.conflicts_hidden_vs_national} / ${m04m.parcel_count}</div><div class="l">parcel legal/tenure conflicts INVISIBLE to global fallback</div></div>
+  <div class="kpi"><div class="v">${fmt.d1(m04m.total_parcel_estimated_population)}</div><div class="l">mass-conserving WorldPop 2024 residents across parcels (${fmt.d1(m04m.portfolio_population_density_km2)}/km²)</div></div>
+  <div class="kpi kpi-warn"><div class="v">${fmt.int(m04m.surrounding_frontier_nominal.estimated_population_exposed)}</div><div class="l">residents inside 5 km surrounding-frontier proxy ring</div></div>
+  <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m04m.maup_audit_headlines.max_peak_attenuation_district_pct)}</div><div class="l">district-level MAUP peak-risk attenuation (ecological fallacy)</div></div>
+  <div class="kpi kpi-warn"><div class="v">${m04.claim.compliance_level}</div><div class="l">Module 04 compliance level (ground VMD0054 &amp; FPIC required)</div></div>
+</div>`
+```
+
+## The Twin-Track Debate: Global Desk Study vs. Indonesian Reality
+
+::: {.twin-grid}
+
+::: {.claim-box}
+[Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
+
+"We ran an open global socio-economic screen (OSM roads + WorldPop 2024 mass-conserving density) plus Indonesia's official KLHK *Kawasan Hutan 2025*, KLHK 2024 land cover, PRIMS concessions, and 29-village **BPS PODES 2024** census, validating both outputs against `socio_adapter_schema.json`."
+:::
+
+::: {.redteam-box}
+[Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
+
+"Four safeguard blockers emerge immediately: **(1) Global Blind Spots** (global-only tools miss `3/4` parcel tenure/concession conflicts; **(2) VMD0054 Livelihood Displacement**) `2/4` parcels contain `≥ 25%` active agriculture/plantation/settlement cover (up to `100%`), triggering mandatory household **foregone-production** surveys; **(3) MAUP Fallacy** (reporting district-level averages hides parcel peaks by up to `61.4%`; and **(4) Unclosed Ground Pillars**) even with BPS PODES 2024 loaded, GIS still lacks **BRWA / *SK Hutan Adat***, **BPN cadastral titles (`SHM`/`HGU`/`HGB`)**, and documented **household FPIC**."
+:::
+
+:::
+
+::: {.callout-note}
+## Compliance Scope & Ethical Safeguard Guardrails (`forensic_signal`)
+* **VMD0054 Foregone-Production Scope:** Official Verra **VMD0054 (v1.0/v1.1)** quantifies activity-shifting and market leakage from ground-surveyed **foregone production** (\(FP_{j,t}\)) inside the project area, NOT fixed GIS concentric buffer radii. The `2 / 5 / 10 km` external rings serve as a surrounding-frontier spatial forensic proxy (and v2 **VMD0055** REDD+ leakage-belt hook).
+* **Indonesian Legal Precision:** Distinguishes `APL` (requiring **BPN** `SHM`/`HGU`/`HGB`; village/camat `SKT` is weaker), `HP`/`HPT` (`PBPH` / *Perhutanan Sosial* + Kemenhut/KLH `SRN PPI`), `HPK` (high NPRT conversion risk), `HL` (*PBPH Jasa Lingkungan* / `HD`/`HKm`), and `HK`/`TAHURA` (strict UU 5/1990 restrictions).
+* **GIS Cannot Prove FPIC:** `tenure_conflict_flag = "none_detected_in_layer"` NEVER proves clear BPN title, absence of customary (*adat* / **BRWA** / *SK Hutan Adat*) claims, or Free, Prior, and Informed Consent (**FPIC**). Raw WDPA is excluded for open licensing (`GlobalFallbackSocioAdapter` emits `null`, never false `0.0`). Zero PII is stored.
+:::
+
+## Intermediate Stage A: Landscape Forest-Estate Zoning & Parcel Exposure Profile
+
+Before flipping between the Indonesia and Global adapters, inspect two intermediate governance diagnostics computed at native vector resolution: **(1) Legal Zoning Across the Full `54,143 ha` Jambi AOI (`KLHK Kawasan Hutan 2025`)** and **(2) Per-Parcel Overlap Across Concessions, Active Livelihoods (`VMD0054`), and Peatland**:
+
+```{ojs}
+khEstateRows = Array.from(
+  d3.rollup(grid, v => Math.round(v.length * 6.25), d => d.kh_code || "OTHER"),
+  ([kh, ha]) => ({kh, ha})
+).sort((a, b) => b.ha - a.ha)
+
+parcelExpRows = m04m.parcel_table.flatMap(p => [
+  {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Concession Overlap", pct: p.concession_overlap_pct || 0},
+  {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Active Livelihood (KLHK)", pct: p.klhk_livelihood_displacement_pct || 0},
+  {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Peatland Overlap", pct: p.peatland_overlap_pct || 0}
+])
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 70, marginRight: 62,
+    x: {label: "Area Across Jambi AOI (ha)", grid: true},
+    y: {label: null, domain: khEstateRows.map(d => d.kh)},
+    marks: [
+      Plot.barX(khEstateRows, {x: "ha", y: "kh", fill: d => d.kh === "APL" ? "#2d6a4f" : (d.kh === "HL" ? "#1d4ed8" : "#d97706"), rx: 4, tip: true}),
+      Plot.text(khEstateRows, {x: "ha", y: "kh", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 9.5})
+    ]
+  }), "module04-kh2025-zoning", "Stage A1: KLHK Kawasan Hutan 2025 legal zoning across the full Jambi AOI (APL non-forest estate vs. HP/HL/HPT state forest).")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 48,
+    fx: {label: null},
+    x: {axis: null},
+    y: {label: "Share of Parcel Area (%)", domain: [0, 108], grid: true},
+    color: {legend: true, domain: ["Concession Overlap", "Active Livelihood (KLHK)", "Peatland Overlap"], range: ["#ea580c", "#0284c7", "#6b4f3b"]},
+    marks: [
+      Plot.barY(parcelExpRows, {fx: "parcel", x: "risk", y: "pct", fill: "risk", rx: 3, tip: true}),
+      Plot.ruleY([0])
+    ]
+  }), "module04-parcel-exposure-bars", "Stage A2: Per-parcel concession, active agriculture/livelihood (VMD0054 trigger), and peatland overlaps missed by global GIS.")}</div>
+</div>`
+```
+
+## Play Along 1: See What a Global-Only dMRV Platform Misses
+
+Toggle between the **Indonesia Hybrid Adapter** and the **Global Fallback Only** below. Watch the table and the map change instantaneously, when you flip to Global Fallback, every state forest (`HP`), `SK Pelepasan` gazettement conflict (crimson), and PRIMS concession (orange) **vanishes into pale blue**, giving a dangerously false sense of security!
+
+::: {.ctrl-panel}
+```{ojs}
+viewof adapterPick = Inputs.radio(
+  new Map([
+    ["Indonesia Hybrid Adapter (KLHK 2025 + PRIMS + PODES + OSM + WorldPop)", "indonesia"],
+    ["Global Fallback Only (OSM + WorldPop; blind to national tenure)", "global_fallback"]
+  ]),
+  {value: "indonesia", label: "Active socio adapter"}
+)
+```
+:::
+
+```{ojs}
+activeAdapter = socio[adapterPick]
+Inputs.table(
+  activeAdapter.records,
+  {
+    columns: ["unit_id", "forest_estate_class", "protected_area_overlap_pct", "concession_overlap_pct", "tenure_conflict_flag", "population_density_km2", "dist_to_road_m", "leakage_pressure_index"],
+    header: {
+      unit_id: "Parcel", forest_estate_class: "Kawasan Hutan", protected_area_overlap_pct: "Protected %",
+      concession_overlap_pct: "Concession %", tenure_conflict_flag: "Tenure Flag",
+      population_density_km2: "Pop/km²", dist_to_road_m: "Road (m)", leakage_pressure_index: "LPI [0–1]"
+    },
+    layout: "auto"
+  }
+)
+```
+
+```{ojs}
+socioMap = drawGridZoomMap({
+  d3,
+  gridMeta,
+  rows: grid,
+  colorOf: (r) => {
+    if (adapterPick === "global_fallback") {
+      return d3.color(d3.interpolateBlues(Math.max(0, Math.min(1, r.leakage_pressure_index)))).formatHex();
+    }
+    if (r.sk_overlap_pct > 0) return "#991b1b";
+    if (r.kh_code === "HL" || r.kh_code === "TAHURA") return "#1d4ed8";
+    if (r.kh_code === "HP" || r.kh_code === "HPT" || r.kh_code === "HPK") return "#f59e0b";
+    if (r.concession_pct > 0) return "#ea580c";
+    return "#b7e4c7";
+  },
+  describe: (r) =>
+    adapterPick === "global_fallback"
+      ? `${r.cell_id} [GLOBAL ONLY - TENURE BLIND] | Pop: ${fmt.d1(r.pop_dens_km2)}/km² | Road: ${r.dist_to_road_m} m | LPI: ${fmt.d2(r.leakage_pressure_index)}`
+      : `${r.desa_name || "AOI"} • ${r.cell_id} [INDONESIA ADAPTER] | KH: ${r.kh_code} | SK Overlap: ${r.sk_overlap_pct}% | Concession: ${r.concession_pct}% | Livelihood: ${r.livelihood_pct}% | Pop: ${fmt.d1(r.pop_dens_km2)}/km²`,
+  overlays: [
+    {data: kecamatan, stroke: "#475569", strokeWidth: 0.7, strokeOpacity: 0.55},
+    ...(adapterPick === "indonesia" ? [{data: khGeo, stroke: "#1e293b", strokeWidth: 1.3, dash: "5,3"}] : []),
+    {data: parcels, stroke: "#000000", strokeWidth: 2.2, labelProp: "unit_id"}
+  ],
+  legend: adapterPick === "global_fallback"
+    ? [{color: "#eff3ff", label: "Low Global LPI"}, {color: "#08519c", label: "High Global LPI (Blind to HP / SK / Concessions!)"}]
+    : [
+        {color: "#991b1b", label: "KLHK SK Pelepasan Conflict"},
+        {color: "#1d4ed8", label: "HL Protection Forest"},
+        {color: "#f59e0b", label: "HP Production Forest"},
+        {color: "#ea580c", label: "APL + PRIMS Concession"},
+        {color: "#b7e4c7", label: "APL (No Mapped Concession)"}
+      ],
+  width: Math.min(width, 720),
+  filename: `module04-adapter-${adapterPick}`
+})
+```
+
+## Play Along 2: Surrounding-Frontier Pressure (`2 / 5 / 10 km`) & The MAUP Ecological Fallacy
+
+Even if displaced farmers don't clear untouched primary forest (only **`0.1%`** natural forest remains in the `5 km` belt), nearly **half (`43.8%`) of the receiving ecosystem outside our parcels is drained tropical peatland**, meaning activity-shifting leakage onto adjacent peat could trigger massive off-site emissions!
+
+```{ojs}
+beltRows = socio.leakage_and_maup.surrounding_frontier_sensitivity.by_radius
+withDownload(Plot.plot({
+  width: Math.min(width, 820), height: 300, marginLeft: 65,
+  fx: {label: "External surrounding-frontier proxy radius", domain: beltRows.map(d => `${d.radius_m / 1000} km`)},
+  x: {axis: null, padding: 0.15},
+  y: {label: "Share of external belt (%)", grid: true, domain: [0, 100]},
+  color: {legend: true, domain: ["Anthropogenic Frontier %", "Active Ag/Plantation/Settlement %", "Concession Share %", "Receiving Peatland %", "Receiving Natural Forest %"], range: ["#b91c1c", "#f59e0b", "#7c3aed", "#6b4f3b", "#15803d"]},
+  marks: [
+    Plot.barY(beltRows.flatMap(d => [
+      {r: `${d.radius_m / 1000} km`, m: "Anthropogenic Frontier %", v: d.anthropogenic_frontier_pct},
+      {r: `${d.radius_m / 1000} km`, m: "Active Ag/Plantation/Settlement %", v: d.ag_plantation_livelihood_pct},
+      {r: `${d.radius_m / 1000} km`, m: "Concession Share %", v: d.concession_share_pct},
+      {r: `${d.radius_m / 1000} km`, m: "Receiving Peatland %", v: d.receiving_peatland_pct},
+      {r: `${d.radius_m / 1000} km`, m: "Receiving Natural Forest %", v: d.receiving_natural_forest_pct}
+    ]), {x: "m", fx: "r", y: "v", fill: "m", tip: true})
+  ]
+}), "module04-surrounding-frontier-radii", "Tracks both anthropogenic pressure AND receiving natural forest/peatland carbon stocks.")
+```
+
+### How Coarse District Averaging Hides Parcel Hotspots (MAUP)
+
+::: {.plain-box}
+[Plain English: What Is MAUP?]{.track-pill .track-pill-plain}
+The **Modifiable Areal Unit Problem (MAUP)** happens whenever a report substitutes a wide *Kecamatan* (subdistrict) or *Kabupaten* (district) average for what is actually happening inside a small parcel. Pick a metric below to watch a `100%` parcel peak shrink down to `38%–55%` when averaged across the surrounding district!
+:::
+
+```{ojs}
+viewof maupMetric = Inputs.select(
+  new Map([
+    ["Concession Overlap (%)", "concession_overlap_pct"],
+    ["Active Livelihood Displacement (%)", "klhk_livelihood_displacement_pct"],
+    ["State Production Forest (%)", "state_production_forest_overlap_pct"],
+    ["Population Density (persons/km²)", "population_density_km2"],
+    ["Leakage Pressure Index [0–1]", "leakage_pressure_index"]
+  ]),
+  {value: "concession_overlap_pct", label: "Safeguard metric"}
+)
+```
+
+```{ojs}
+maupChart = {
+  const m = socio.leakage_and_maup.maup_aggregation_audit;
+  const sub = m.parcel_vs_subdistrict[maupMetric];
+  const dist = m.parcel_vs_district[maupMetric];
+  const bars = [
+    {scale: "1. Parcel Peak (Native)", val: sub.parcel_max, c: "#b91c1c"},
+    {scale: "2. Kecamatan (Subdistrict)", val: sub.coarse_assigned_max, c: "#d97706"},
+    {scale: "3. Kabupaten (District)", val: dist.coarse_assigned_max, c: "#2d6a4f"}
+  ];
+  return withDownload(Plot.plot({
+    width: Math.min(width, 720), height: 240, marginLeft: 180, marginRight: 58,
+    x: {label: maupMetric, grid: true},
+    y: {label: null, domain: bars.map(d => d.scale)},
+    marks: [
+      Plot.barX(bars, {x: "val", y: "scale", fill: "c", rx: 4, tip: true}),
+      Plot.text(bars, {x: "val", y: "scale", text: d => fmt.d2(d.val), dx: 6, textAnchor: "start", fill: "currentColor", fontWeight: 600})
+    ]
+  }), `module04-maup-${maupMetric}`, `Subdistrict peak attenuation: ${fmt.pct1(sub.peak_attenuation_pct)} | District attenuation: ${fmt.pct1(dist.peak_attenuation_pct)}`);
+}
+```
+
+## Play Along 3: Inside 29 Real Jambi Villages (BPS PODES 2024)
+
+Joining official **BPS PODES 2024 (Desa)** village aggregates 1:1 to **BIG Desa 2026** polygons (`98 / 98` villages matched at `100%` across the 10 km buffer, `29` inside the core AOI, including **Desa Londerang**, **Kumpeh**, **Kumpeh Ulu**, **Taman Rajo**, and **Maro Sebo**) brings real community voices into our spatial audit:
+
+* **Boundary & Customary Risk:** `12/29` villages lack a Regent/Governor boundary decree (`r302`), `2/29` self-report *Hutan Adat* (`r309b=3`), `28/29` have active *Lembaga Adat* (`r809c`), and `0/7` forest-edge villages have a Social Forestry permit (`r309e`).
+* **Ground Proof for Chapters 3 & 4:** `4/29` villages explicitly report active agricultural land clearing by burning (`r517=1`), `6/29` collect fuelwood straight from the forest estate (`r503c=2`), and **`23/29` (`79.3%`) experienced floods in 2023–2024** (`r601bk2=1`)!
+* **Field Audit Logistics & Equity:** `1,114` poverty certificates (`SKTM`) and `790` 2023 Q1 `BLT` households anchor pro-poor benefit sharing; `28/29` villages have 4G/5G coverage (`r1005d`), while `7/29` face seasonal or year-round 4WD road restrictions (`r1001b2`).
+
+```{ojs}
+html`<div class="kpi-row">
+  <div class="kpi kpi-warn"><div class="v">${podesSum.lacking_official_village_map} / ${podesSum.core_aoi_village_count}</div><div class="l">core villages lack an official Regent/Governor village map (<code>r302</code>)</div></div>
+  <div class="kpi kpi-fail"><div class="v">${podesSum.reporting_hutan_adat} | ${podesSum.with_lembaga_adat}</div><div class="l">villages self-reporting <em>Hutan Adat</em> (<code>r309b</code>) | active <em>Lembaga Adat</em> (<code>r809c</code>)</div></div>
+  <div class="kpi kpi-warn"><div class="v">${podesSum.reporting_agri_burning_practice} | ${podesSum.collecting_fuelwood_from_forest}</div><div class="l">villages reporting ag-burning (<code>r517</code>) | forest fuelwood harvest (<code>r503c</code>)</div></div>
+  <div class="kpi kpi-fail"><div class="v">${podesSum.flood_affected_2023_2024} / ${podesSum.core_aoi_village_count}</div><div class="l">villages flood-affected in 2023–2024 (<code>r601bk2</code>); ${podesSum.proklim_villages} <em>Proklim</em> partners</div></div>
+  <div class="kpi"><div class="v">${fmt.int(podesSum.total_sktm_poverty_letters_2023)} | ${fmt.int(podesSum.total_blt_poor_households_2023)}</div><div class="l">poverty letters (<code>SKTM</code>) | 2023 Q1 <code>BLT</code> households across ${podesSum.core_aoi_village_count} villages</div></div>
+</div>`
+```
+
+::: {.callout-warning}
+## NOTE (`screening_proxy` - Village Aggregates ≠ Household FPIC)
+BPS PODES 2024 provides non-PII village-level (*desa*) administrative census indicators. It is a **screening proxy** that sharpens FPIC scoping, VMD0054 fuelwood/burning diagnostics, and VVB mobilization logistics (`r1001b2` 4WD road access, `r1005d` 4G/5G sync), but **never** replaces household-level FPIC documentation, BRWA customary boundary verification, or BPN cadastral land titles (`SHM`/`HGU`/`HGB`).
+:::
+
+```{ojs}
+podesBarChart = {
+  const n = podesSum.core_aoi_village_count;
+  const rows = [
+    {ind: "Active Lembaga Adat (r809c)", cnt: podesSum.with_lembaga_adat, cat: "Governance & FPIC"},
+    {ind: "Agriculture Primary Livelihood (r403a)", cnt: podesSum.primary_livelihood_agriculture, cat: "Livelihoods & Leakage"},
+    {ind: "Flood-Affected 2023–2024 (r601bk2)", cnt: podesSum.flood_affected_2023_2024, cat: "Hazards & Logistics"},
+    {ind: "Missing Official Village Map (r302)", cnt: podesSum.lacking_official_village_map, cat: "Governance & FPIC"},
+    {ind: "4WD Road Access Restricted (r1001b2)", cnt: podesSum.road_4wd_restricted_or_impassable, cat: "Hazards & Logistics"},
+    {ind: "Forest-Estate Fuelwood Harvest (r503c)", cnt: podesSum.collecting_fuelwood_from_forest, cat: "Livelihoods & Leakage"},
+    {ind: "Proklim Climate Villages (r605b)", cnt: podesSum.proklim_villages, cat: "Governance & FPIC"},
+    {ind: "Active Agricultural Burning (r517)", cnt: podesSum.reporting_agri_burning_practice, cat: "Livelihoods & Leakage"},
+    {ind: "Self-Reported Hutan Adat (r309b=3)", cnt: podesSum.reporting_hutan_adat, cat: "Governance & FPIC"},
+    {ind: "Karhutla Fire 2023–2024 (r601ik2)", cnt: podesSum.karhutla_affected_2023_2024, cat: "Hazards & Logistics"},
+    {ind: "Recent Mass Social Conflict (r1301a)", cnt: podesSum.reporting_mass_conflict_past_yr, cat: "Governance & FPIC"}
+  ];
+  return withDownload(Plot.plot({
+    width: Math.min(width, 780), height: 320, marginLeft: 230, marginRight: 60,
+    x: {label: `Number of Core Jambi Villages (out of ${n})`, domain: [0, n], grid: true},
+    y: {label: null, domain: rows.map(d => d.ind)},
+    color: {legend: true, domain: ["Governance & FPIC", "Livelihoods & Leakage", "Hazards & Logistics"], range: ["#7c3aed", "#d97706", "#1d4ed8"]},
+    marks: [
+      Plot.barX(rows, {x: "cnt", y: "ind", fill: "cat", rx: 3, tip: true}),
+      Plot.text(rows, {x: "cnt", y: "ind", text: d => `${d.cnt}/${n}`, dx: 5, textAnchor: "start", fill: "currentColor", fontWeight: 600, fontSize: 10.5})
+    ]
+  }), "module04-podes-29-villages-profile", "Summary of BPS PODES 2024 village safeguard, livelihood, and hazard flags across the 29 core Jambi villages.");
+}
+```
+
+Switch the village indicator below to map it across Jambi, then search any village name in the table underneath:
+
+```{ojs}
+viewof podesLayer = Inputs.select(
+  new Map([
+    ["Missing Official Village Map (r302 = Tidak Ada)", "no_map"],
+    ["Self-Reported Hutan Adat (r309b = 3)", "hutan_adat"],
+    ["Active Agricultural Burning Practice (r517 = Ada)", "agri_burn"],
+    ["Forest-Estate Fuelwood Collection (r503c = 2)", "fuelwood"],
+    ["Flood-Affected in 2023–2024 (r601bk2 = Ada)", "flood"],
+    ["4WD Road Access Restricted / Impassable (r1001b2)", "road_4wd"],
+    ["Poverty Certificates Issued in 2023 (SKTM r710)", "sktm"]
+  ]),
+  {value: "no_map", label: "PODES 2024 village layer"}
+)
+```
+
+```{ojs}
+podesMap = drawGridZoomMap({
+  d3,
+  gridMeta,
+  rows: grid,
+  colorOf: (d) => {
+    if (!d.podes_matched) return "#cbd5e1";
+    if (podesLayer === "no_map") return d.podes_has_official_map ? "#d8f3dc" : "#d97706";
+    if (podesLayer === "hutan_adat") return d.podes_hutan_adat ? "#9333ea" : "#e5e7eb";
+    if (podesLayer === "agri_burn") return d.podes_agri_burning ? "#b91c1c" : "#e5e7eb";
+    if (podesLayer === "fuelwood") return d.podes_fuelwood_forest ? "#ea580c" : "#e5e7eb";
+    if (podesLayer === "flood") return d.podes_flood_2023_24 ? "#1d4ed8" : "#e5e7eb";
+    if (podesLayer === "road_4wd") return d.podes_road_4wd_restricted ? "#991b1b" : "#b7e4c7";
+    return d3.color(d3.interpolateYlOrRd(Math.min(1, (d.podes_sktm_letters || 0) / 120))).formatHex();
+  },
+  describe: (d) => `${d.desa_name || "Unmatched"} (${d.cell_id}) | Map:${d.podes_has_official_map ? "Yes" : "No"} | HutanAdat:${d.podes_hutan_adat ? "Yes" : "No"} | Burn:${d.podes_agri_burning ? "Yes" : "No"} | Fuel:${d.podes_fuelwood_forest ? "Yes" : "No"} | Flood:${d.podes_flood_2023_24 ? "Yes" : "No"} | SKTM:${d.podes_sktm_letters ?? 0}`,
+  overlays: [
+    {data: kecamatan, stroke: "#64748b", strokeWidth: 0.9, dash: "4,3"},
+    {data: parcels, stroke: "#111827", strokeWidth: 2.0, labelProp: "unit_id"}
+  ],
+  legend: podesLayer === "sktm"
+    ? [
+        {color: "#ffffcc", label: "0 SKTM letters"},
+        {color: "#fd8d3c", label: "~60 SKTM letters"},
+        {color: "#800026", label: "≥120 SKTM letters"}
+      ]
+    : [
+        {color: podesLayer === "no_map" ? "#d97706" : podesLayer === "hutan_adat" ? "#9333ea" : podesLayer === "agri_burn" ? "#b91c1c" : podesLayer === "fuelwood" ? "#ea580c" : podesLayer === "flood" ? "#1d4ed8" : "#991b1b", label: "Reported in PODES 2024"},
+        {color: podesLayer === "no_map" ? "#d8f3dc" : podesLayer === "road_4wd" ? "#b7e4c7" : "#e5e7eb", label: "Not reported in PODES 2024 (verify in field)"}
+      ],
+  width: Math.min(width, 720),
+  filename: `module04-podes-${podesLayer}`
+})
+```
+
+```{ojs}
+viewof desaSearch = Inputs.search(podesVillages, {placeholder: "Filter 29 core Jambi villages (e.g. Londerang, Kumpeh, plantation, customary)..."})
+```
+
+```{ojs}
+Inputs.table(desaSearch, {
+  columns: [
+    "desa_name", "kec_name", "has_official_village_map", "forest_tenure_status",
+    "agri_subsector", "agri_burning_practice", "fuelwood_from_forest_estate",
+    "flood_occurred_2023_2024", "road_4wd_status", "sktm_poverty_letters_2023", "blt_poor_households_2023"
+  ],
+  header: {
+    desa_name: "Desa", kec_name: "Kecamatan", has_official_village_map: "Map Decree",
+    forest_tenure_status: "Forest Tenure", agri_subsector: "Main Subsector",
+    agri_burning_practice: "Ag Burn", fuelwood_from_forest_estate: "Forest Fuel",
+    flood_occurred_2023_2024: "Flood 23–24", road_4wd_status: "4WD Access",
+    sktm_poverty_letters_2023: "SKTM", blt_poor_households_2023: "BLT HH"
+  },
+  layout: "auto",
+  rows: 12
+})
+```
+
+## Module 04 Automated VVB Stress-Test Ledger (7 Checks)
+
+```{ojs}
+Inputs.table(
+  m04.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Vector: c.attack_vector, Finding: c.interpretation})),
+  {layout: "auto", rows: 9}
+)
+```
+
+---
+
+**Final Chapter:** Now we bring Chapters 1, 2, 3, and 4 together onto one single `250 m` X-Ray grid to uncover cross-domain contradictions and hand the field auditor an exact **30-plot VVB battle plan**. Continue to [**Chapter 05: The VVB Verdict →**](05-audit-package.qmd), or inspect the Python adapter & PODES code in [**Notebook 04 →**](notebooks/04-socio-code.qmd).

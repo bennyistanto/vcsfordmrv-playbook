@@ -1,0 +1,496 @@
+/* vcsfordmrv-playbook interactive documentation styles (xdssat + drywet-explorer pattern) */
+
+.navbar-logo {
+  max-height: 34px;
+  width: auto;
+  margin-right: 0.35rem;
+}
+
+.hero-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0.25rem 0 1.15rem 0;
+}
+
+.hero-brand img {
+  max-width: 340px;
+  width: 100%;
+  height: auto;
+}
+
+body.quarto-light .logo-dark { display: none; }
+body.quarto-dark .logo-light { display: none; }
+
+.dl-wrap {
+  margin: 0.5rem 0 1.25rem 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.dl-bar {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dl-bar button {
+  font-size: 0.78rem;
+  padding: 0.12rem 0.55rem;
+}
+
+.dl-note {
+  font-size: 0.8rem;
+  opacity: 0.78;
+  margin-left: 0.3rem;
+}
+
+.dl-chart {
+  background: #ffffff;
+  color: #1f2421;
+  border-radius: 8px;
+  padding: 8px;
+  display: inline-block;
+  max-width: 100%;
+  border: 1px solid rgba(127, 127, 127, 0.2);
+}
+
+.kpi-row,
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.4rem 0;
+}
+
+.kpi,
+.kpi-card {
+  border: 1px solid rgba(127, 127, 127, 0.32);
+  border-top: 3px solid #2d6a4f;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  background: rgba(127, 127, 127, 0.03);
+}
+
+.kpi-card.warn {
+  border-top-color: #d97706;
+}
+
+.kpi-card.danger {
+  border-top-color: #b91c1c;
+}
+
+.kpi .v,
+.kpi-card .kpi-val {
+  font-size: clamp(1.02rem, 1.45vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.kpi .l,
+.kpi-card .kpi-lbl {
+  font-size: 0.78rem;
+  opacity: 0.82;
+  margin-top: 0.25rem;
+  line-height: 1.3;
+}
+
+.track-card {
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  background: rgba(127, 127, 127, 0.04);
+  overflow-wrap: anywhere;
+}
+
+.track-card h3 {
+  font-size: 1.08rem;
+  overflow-wrap: anywhere;
+}
+
+.gap-box {
+  border-left: 4px solid #d97706;
+  padding: 0.55rem 0.95rem;
+  margin: 0.9rem 0;
+  background: rgba(217, 119, 6, 0.08);
+  border-radius: 0 6px 6px 0;
+}
+
+.source-note {
+  font-size: 0.82rem;
+  opacity: 0.82;
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.ctrl-panel {
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin: 0.75rem 0 1rem 0;
+  background: rgba(127, 127, 127, 0.05);
+}
+
+/* Zoomable 250 m canvas + SVG map stage (drywet-explorer pattern) */
+.zoom-map-shell {
+  margin: 0.6rem 0 1.2rem 0;
+  max-width: 100%;
+}
+
+.zoom-map-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  background: #f8faf9;
+  cursor: grab;
+  touch-action: none;
+}
+
+.zoom-map-frame:active {
+  cursor: grabbing;
+}
+
+.map-buttons {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  z-index: 10;
+}
+
+.map-buttons button {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1b2420;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.map-buttons button:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #2d6a4f;
+}
+
+.map-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.map-hover-bar {
+  font-size: 0.82rem;
+  padding: 0.4rem 0.65rem;
+  margin-top: 0.3rem;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.09);
+  min-height: 2rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.map-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.map-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.map-legend-box {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.badge-pass { background: #15803d; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; }
+.badge-warn { background: #d97706; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; }
+.badge-fail { background: #b91c1c; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; }
+
+/* Signature VCS for dMRV storytelling & Twin-Track visual components */
+.story-hook {
+  border-left: 4px solid #2d6a4f;
+  background: linear-gradient(90deg, rgba(45, 106, 79, 0.08), rgba(217, 119, 6, 0.04));
+  border-radius: 0 10px 10px 0;
+  padding: 1rem 1.2rem;
+  margin: 0.9rem 0 1.4rem 0;
+  font-size: 1.03rem;
+  line-height: 1.55;
+}
+
+.story-hook strong {
+  color: inherit;
+}
+
+.twin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem 0;
+}
+
+.claim-box,
+.redteam-box {
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.claim-box {
+  border-top: 4px solid #2d6a4f;
+  background: rgba(45, 106, 79, 0.06);
+}
+
+.redteam-box {
+  border-top: 4px solid #b91c1c;
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.track-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 0.5rem;
+}
+
+.track-pill-claim { background: #2d6a4f; color: #fff; }
+.track-pill-redteam { background: #b91c1c; color: #fff; }
+.track-pill-plain { background: #0369a1; color: #fff; }
+
+.plain-box {
+  border: 1px solid rgba(3, 105, 161, 0.3);
+  border-left: 4px solid #0369a1;
+  background: rgba(3, 105, 161, 0.06);
+  border-radius: 0 8px 8px 0;
+  padding: 0.85rem 1.05rem;
+  margin: 0.9rem 0 1.3rem 0;
+}
+
+.journey-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.5rem 0;
+}
+
+.journey-card {
+  display: block;
+  text-decoration: none !important;
+  color: inherit !important;
+  border: 1px solid rgba(127, 127, 127, 0.3);
+  border-top: 4px solid #2d6a4f;
+  border-radius: 10px;
+  padding: 0.8rem 0.9rem;
+  background: rgba(127, 127, 127, 0.04);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.journey-card:hover {
+  transform: translateY(-2px);
+  border-color: #d97706;
+}
+
+.journey-card.jc-fail { border-top-color: #b91c1c; }
+.journey-card.jc-warn { border-top-color: #d97706; }
+
+.journey-step {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.journey-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+  margin: 0.2rem 0 0.3rem 0;
+}
+
+.journey-finding {
+  font-size: 0.8rem;
+  opacity: 0.86;
+  line-height: 1.38;
+}
+
+.algo-step {
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  border-left: 4px solid #d97706;
+  border-radius: 0 8px 8px 0;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0 0.6rem 0;
+  background: rgba(217, 119, 6, 0.05);
+}
+
+.algo-step .step-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b45309;
+}
+
+.cell-output-display .mermaid {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 14px 10px;
+  border: 1px solid rgba(127, 127, 127, 0.22);
+  margin: 0.75rem 0 1.25rem 0;
+  text-align: center;
+}
+
+mjx-container[display="true"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+/* Responsive executed Jupyter notebook figures & pandas DataFrames */
+.cell-output-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.cell-output-display img,
+.cell-output-display img.figure-img,
+.cell-output-display svg {
+  display: block;
+  max-width: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0.4rem auto;
+  border-radius: 6px;
+}
+
+.cell-output-display .mermaid svg,
+.mermaid-js svg {
+  max-height: 580px !important;
+  max-width: 100% !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.cell-output-display table.dataframe {
+  display: block;
+  overflow-x: auto;
+  font-size: 0.84rem;
+}
+
+/* Keep long env vars & file paths in Markdown tables inside the page margin */
+main table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: auto;
+}
+
+main table td,
+main table th {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+main table td code,
+main table th code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  font-size: 0.82em;
+}
+
+/* Full-width Global Multi-AOI Hub landing page layout */
+body.fullcontent main.content {
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.ext-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 0.9rem 0 1.4rem 0;
+}
+
+.ext-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  border-top: 4px solid #2d6a4f;
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  background: rgba(127, 127, 127, 0.035);
+}
+
+.ext-card h4 {
+  margin: 0.3rem 0 0.25rem 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.ext-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #2d6a4f;
+}
+
+body.quarto-dark .ext-badge {
+  color: #52b788;
+}
+
+.ext-std {
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-bottom: 0.55rem;
+}
+
+.ext-card p {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  flex: 1 1 auto;
+  margin-bottom: 0.75rem;
+}
+
+.ext-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(127, 127, 127, 0.18);
+}
+
+/* Keep wide multi-column diagnostic Markdown/OJS tables safely inside main.content */
+main.content table.table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: 0.84rem;
+}
+
+/* Always show per-page View source / Report an issue links in center footer on desktop too */
+.nav-footer-center .toc-actions {
+  display: block !important;
+}

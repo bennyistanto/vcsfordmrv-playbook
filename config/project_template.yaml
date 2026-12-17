@@ -1,0 +1,61 @@
+# vcsfordmrv-playbook — Project Configuration Template (v1 Pilot: Jambi, Indonesia)
+# Zero hardcoded local paths: all data assets resolve via config/catalog.yaml (bundled `data/` first).
+
+project:
+  id: "IDN-JAMBI-ARR-PILOT-01"
+  name: "Muaro Jambi / Batanghari Mineral-Upland to Peat-Edge ARR dMRV Pilot"
+  methodology:
+    anchor: "VM0047"
+    approach: "area_based"
+    leakage_module: "VMD0054"
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+    v2_expansion_target: "VM0048_VMD0055"
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Jambi"
+    regencies: ["Muaro Jambi", "Batanghari"]
+    jurisdictional_program: "World Bank BioCarbon Fund ISFL (J-SLMP)"
+    ecosystem_scope: "mineral_soil_upland_with_peatland_screening_gate"
+
+aoi:
+  name: "muaro_jambi_batanghari_londerang_edge"
+  # ~22 x 22 km (~49,000 ha) straddling Batanghari River mineral uplands (west/south)
+  # and KHG Batanghari-Mendahara / HLG Londerang peatland edge (east/north).
+  bbox_wgs84: [103.68, -1.54, 103.90, -1.34]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32748"  # UTM Zone 48S (Jambi, Sumatra)
+  leakage_belt_buffer_m: 5000
+  control_pool_outer_buffer_m: 10000
+  # VVB proximity WARN threshold (meters) for ST-01-PEAT-EDGE; hard exclusion uses mapped peat overlap (> 0%).
+  peatland_edge_warn_buffer_m: 250
+
+time_windows:
+  eligibility_history_start: "2014-01-01"
+  eligibility_history_end: "2023-12-31"
+  project_start_date: "2024-01-01"
+  monitoring_period_start: "2024-01-01"
+  monitoring_period_end: "2025-12-31"
+  climate_historical_start: "2000-01-01"
+  climate_historical_end: "2025-12-31"
+  nprt_longevity_years: 40
+  nprt_future_horizon_end: 2065
+
+data_mode:
+  # Default `bundled_first` reads clipped layers directly from tracked `data/` (no .env required).
+  # Maintainers clipping a new AOI can override via `local_first` or `cloud_fallback`.
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalog.yaml"
+  data_dir: "data"
+  outputs_dir: "outputs"
+
+stress_test:
+  enable_adversarial_twin_track: true
+  max_covariate_smd: 0.10
+  # Playbook stress-test warning trigger (%); does NOT replace official VM0047 ex-ante (>=10%)
+  # or ex-post (90% CI half-width) conservativeness deduction formulas implemented in Module 02/05.
+  uncertainty_deduction_threshold_pct: 15.0
+  uncertainty_confidence_level: 0.90
+  el_nino_replay_years: [2015, 2019, 2023]
+  ssp_scenarios: ["ssp245", "ssp585"]

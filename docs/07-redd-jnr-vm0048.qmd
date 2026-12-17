@@ -1,0 +1,369 @@
+---
+title: "Extension B: Jurisdictional & Nested REDD+ (JNR & VM0048) - East Kalimantan"
+subtitle: "Berau, East Kalimantan FCPF Corridor - Verra VCS v5 VM0048 / VMD0055 / VT0007 Shadow Risk Allocation, JNR v4.1 Scenario 2 Nesting & Indonesia SRN PPI (Perpres No. 110/2025)"
+sidebar: cases
+---
+
+```{ojs}
+import {withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+jnrData = FileAttachment("data/kaltim_jnr_vm0048/jnr_summary.json").json()
+jnrGrid = FileAttachment("data/kaltim_jnr_vm0048/jnr_grid_250m.json").json()
+jnrParcels = FileAttachment("data/kaltim_jnr_vm0048/jnr_parcels.geojson").json()
+pbphConcessions = FileAttachment("data/kaltim_jnr_vm0048/pbph_concessions.geojson").json()
+kaltimKab = FileAttachment("data/kaltim_jnr_vm0048/kaltim_kabkota.geojson").json()
+
+m07 = jnrData.twin_track.claim.metrics
+aoi = m07.aoi_summary
+model = m07.shadow_vt0007_model
+nesting = m07.jnr_nesting_reconciliation
+podes = m07.podes_village_safeguards
+parcels = m07.parcels
+checks = jnrData.twin_track.stress_test.checks
+```
+
+::: {.story-hook}
+**Why Verra rewrote REDD+ from the ground up:** For over a decade, project-level REDD+ allowed developers to draw their own historical reference regions: frequently inflating deforestation baselines on remote, low-threat interior forests. Under **Verra VCS v5 `VM0048` + `VMD0055` + `VT0007`** [@verra_vm0048], projects can **no longer invent their own baselines**: Activity Data is allocated top-down from a jurisdiction-wide risk map and reconciled under **JNR** [@verra_jnr].  
+To test this architecture in real life, we move north of the equator (`EPSG:32650`, UTM 50N) to **Berau, East Kalimantan**; heart of Indonesia's landmark **World Bank FCPF Carbon Fund jurisdictional ER-P** [@fcpf_kaltim] and national **`SRN PPI`** registry under **Perpres No. 110/2025** (which revoked and replaced Perpres No. 98/2021, overseen by `KLH` and `Kemenhut`) [@goi_perpres110_2025].
+:::
+
+::: {.callout-important}
+**Verra Methodological Honesty (`screening_proxy`):**
+
+* **Shadow `VT0007` Simulator ≠ Official Verra Allocation:** Official jurisdiction-wide 30 m `VT0007` risk rasters and sample-based Activity Data allocations are published by Verra or the approved JNR jurisdiction. Our locally calibrated L2-logistic simulator (`2014–2019` calibration → `2020–2023` out-of-sample validation on pixel-counted JRC TMF disturbance, not Olofsson sample-based AD) is strictly a **`screening_proxy`** for pre-feasibility baseline-inflation auditing.
+* **Deforestation vs. Degradation EF Separation (`VMD0055` AUD Scope):** `VMD0055 v1.1` covers **Avoiding Unplanned Deforestation (AUD)** only. Across Berau Lesan, 9-year JRC TMF disturbance (`535.0 ha = 59.4 ha/yr`) comprises **`35.8 ha` (`4.0 ha/yr`) pure clear-cut deforestation** (`550 tCO₂e/ha`) and **`499.2 ha` (`55.5 ha/yr`) canopy degradation** (`110 tCO₂e/ha` screening degradation EF → blended EF = **`139.4 tCO₂e/ha`**). Clear-cut EFs are NEVER applied to degradation!
+* **Who Sells Credits in Indonesia (`PBPH` Company vs. Provincial RBP):** Under Indonesia's NEK framework (**Perpres No. 110/2025** & **PermenLHK No. 7/2023**), provincial governments do **not** sell commercial carbon credits directly; provinces host the jurisdictional FREL and receive public Results-Based Payments (`RBP`) via **BPDLH**. Commercial VCU trading under `JNR v4.1 Scenario 2` must be executed by an authorized license holder (such as a **`PBPH`** concession company, **`Perhutanan Sosial`** group, or **`KPH`**) nested inside the provincial FREL, contributing fiscal revenue (`PNBP`) and benefit-sharing back to the province and local villages.
+* **Leakage & Effectiveness Transparency:** `VMD0055` has **no `15%` default leakage rate** (unmitigated displacement defaults to **`100%` DLF** unless backed by jurisdictional/project leakage evidence), and screening ceilings assume an upper-bound `100%` project effectiveness.
+:::
+
+## 1. Where Are We? Berau, East Kalimantan (`PBPH` Concessions Inside the FCPF ER-P)
+
+Our `54,139 ha` (`bbox = [117.28, 1.50, 117.50, 1.70]`) northern-hemisphere pilot sits inside **Berau Regency, East Kalimantan**, where the provincial government hosts the **World Bank FCPF Carbon Fund jurisdictional ER-P** (public RBP via BPDLH) while commercial nested REDD+ projects operate inside authorized **`PBPH` forest concessions** (`8` anonymized concession footprints including `4` `HPH`/`PBPH-HA` natural forest concessions inside this AOI). The window covers **`48,180 ha` (`89%`)** of lowland Dipterocarp forest straddling `HL`, `HPT`, `HP`, `HPK`, and `APL` alongside **`7` matched BPS PODES 2024 villages** (`100%` join).
+
+```{ojs}
+html`<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-val">${Math.round(aoi.forest_2023_ha).toLocaleString()} ha</div>
+    <div class="kpi-lbl">2023 Standing Dipterocarp Forest (89.0% of Berau AOI)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-val">AUC ${model.oos_roc_auc_2020_2023.toFixed(3)} • ${model.oos_top20_capture_lift_x}×</div>
+    <div class="kpi-lbl">Out-of-Sample 2020–23 Risk Skill (${model.oos_top20_capture_pct}% capture in top 20%)</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-val">+125.9% Inflation</div>
+    <div class="kpi-lbl">Legacy Uniform Baseline vs. VT0007 on Deep Interior HL (REDD-03)</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-val">${nesting.nested_share_of_aoi_frel_pct}% of FREL Cap</div>
+    <div class="kpi-lbl">4 Nested Strata (${nesting.sum_nested_parcels_vt0007_ad_ha_yr} / ${nesting.jurisdictional_aoi_frel_ad_ha_yr} ha/yr) • SRN PPI Gate</div>
+  </div>
+</div>`
+```
+
+```{ojs}
+function rewindRing(ring) { return ring.slice().reverse(); }
+function rewindFeature(f) {
+  if (d3.geoArea(f) <= 2 * Math.PI) return f;
+  const g = f.geometry;
+  if (g.type === "Polygon") return {...f, geometry: {...g, coordinates: g.coordinates.map(rewindRing)}};
+  if (g.type === "MultiPolygon") return {...f, geometry: {...g, coordinates: g.coordinates.map(p => p.map(rewindRing))}};
+  return f;
+}
+kaltimFixed = ({...kaltimKab, features: kaltimKab.features.map(rewindFeature)})
+
+berauBoxGeo = ({
+  type: "Feature",
+  properties: {name: "Berau FCPF AOI"},
+  geometry: {type: "Polygon", coordinates: [[
+    [117.28, 1.50], [117.28, 1.70], [117.50, 1.70], [117.50, 1.50], [117.28, 1.50]
+  ]]}
+})
+
+khRows = Object.entries(jnrData.kh_area_ha || {}).map(([k, v]) => ({code: k, ha: v})).sort((a, b) => b.ha - a.ha)
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 400, height: 330,
+    projection: {type: "mercator", domain: kaltimFixed},
+    marks: [
+      Plot.geo(kaltimFixed, {
+        fill: d => /berau/i.test(d.properties.name) ? "#bbf7d0" : "#f1f5f9",
+        stroke: "#64748b", strokeWidth: 0.9, tip: true,
+        title: d => d.properties.name
+      }),
+      Plot.geo(berauBoxGeo, {fill: "rgba(185,28,28,0.28)", stroke: "#b91c1c", strokeWidth: 2.8}),
+      Plot.text([{lon: 117.39, lat: 2.22, t: "Berau AOI\n(East Kalimantan)"}], {
+        x: "lon", y: "lat", text: "t", fill: "#991b1b", fontWeight: 700, fontSize: 10.5
+      })
+    ]
+  }), "kaltim-regency-locator", "Kalimantan Timur (all 10 official regencies/cities under the FCPF ER-P provincial umbrella) highlighting Berau Regency and our red nested PBPH AOI.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 400, height: 330, marginLeft: 65, marginRight: 75,
+    x: {label: "Area Inside Berau AOI (ha, EPSG:6933)", grid: true},
+    y: {label: null, domain: khRows.map(d => d.code)},
+    marks: [
+      Plot.barX(khRows, {x: "ha", y: "code", fill: d => d.code === "HL" ? "#15803d" : (d.code === "HPT" ? "#22c55e" : (d.code === "HP" ? "#f59e0b" : "#94a3b8")), rx: 3, tip: true}),
+      Plot.text(khRows, {x: "ha", y: "code", text: d => `${Math.round(d.ha).toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "kaltim-kh-composition", "KLHK Kawasan Hutan 2025 breakdown inside the 54,139 ha Berau AOI.")}</div>
+</div>`
+```
+
+---
+
+## 2. Intermediate Stage A: Clear-Cut AUD vs. Canopy Degradation Forensics (`2014` to `2023`)
+
+A common remote-sensing mistake in selective-logging landscapes like Berau is sampling one center pixel per `250 m` cell (which missed 98% of Berau's 30 m disturbance!) or multiplying canopy degradation by a full clear-cut emission factor (`550 tCO₂e/ha`). Aggregating all native `30 m` JRC TMF pixels reveals that **`93%` of Berau's 9-year disturbance (`499.2 ha` of `535.0 ha`) is canopy degradation**, while only **`35.8 ha` (`4.0 ha/yr`) is pure clear-cut deforestation**:
+
+```{ojs}
+ktPureDeforHa = aoi.observed_pure_defor_2014_2023_ha
+ktDegHa = Math.max(0, aoi.observed_disturbance_deg_plus_defor_2014_2023_ha - ktPureDeforHa)
+ktDistRows = [
+  {cat: "Degradation (110 t/ha)", ha: Math.round(ktDegHa), c: "#f59e0b"},
+  {cat: "Clear-Cut AUD (550 t/ha)", ha: Math.round(ktPureDeforHa), c: "#b91c1c"}
+]
+ktFrelRows = [
+  {pool: "Degradation (93%)", tco2e: Math.round(nesting.jurisdictional_aoi_degradation_tco2e_yr), c: "#f59e0b"},
+  {pool: "AUD Clear-Cut (7%)", tco2e: Math.round(nesting.jurisdictional_aoi_aud_defor_tco2e_yr), c: "#b91c1c"}
+]
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 205, marginLeft: 148, marginRight: 65,
+    x: {label: "9-Year Observed Area (ha, 30 m JRC TMF)", grid: true},
+    y: {label: null, domain: ktDistRows.map(d => d.cat)},
+    marks: [
+      Plot.barX(ktDistRows, {x: "ha", y: "cat", fill: "c", rx: 4, tip: true}),
+      Plot.text(ktDistRows, {x: "ha", y: "cat", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "kaltim-clearcut-vs-deg", "Unlike Jambi (77% clear-cut), 93% of Berau's disturbance is canopy degradation inside HPT selective-logging zones.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 205, marginLeft: 135, marginRight: 75,
+    x: {label: "Annual AOI FREL Emissions (tCO₂e/yr)", grid: true},
+    y: {label: null, domain: ktFrelRows.map(d => d.pool)},
+    marks: [
+      Plot.barX(ktFrelRows, {x: "tco2e", y: "pool", fill: "c", rx: 4, tip: true}),
+      Plot.text(ktFrelRows, {x: "tco2e", y: "pool", text: d => `${d.tco2e.toLocaleString()} t/yr`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    ]
+  }), "kaltim-frel-decomposition", "Separating clear-cut AUD (550 t/ha) from degradation (110 t/ha) lowers Berau's blended EF to 139.4 tCO₂e/ha (8,289 tCO₂e/yr AOI FREL).")}</div>
+</div>`
+```
+
+---
+
+## 3. Intermediate Stage B: Inside the Shadow `VT0007` Risk Model & 40-Year CMIP6 Longevity
+
+```{ojs}
+md`Calibrated on \`2014\` to \`2019\` disturbance (**${model.train_defor_cells_2014_2019}** cells across **${model.train_forest_cells}** forest cells; in-sample \`AUC = ${model.insample_roc_auc_2014_2019.toFixed(3)}\`) and tested out-of-sample on \`2020\` to \`2023\` (**${model.val_defor_cells_2020_2023}** events; **out-of-sample \`AUC = ${model.oos_roc_auc_2020_2023.toFixed(3)}\`**, **\`${model.oos_top20_capture_lift_x}×\`** top-20% capture lift), the model exposes **what physically drives disturbance in Berau** (almost entirely proximity to existing forest edges, \`β = -0.51\`) alongside **40-year CMIP6 extreme-heat risk (\`HD35\`)**:`
+```
+
+```{ojs}
+ktCoefLabels = ({
+  dist_edge_2014_m: "Distance to 2014 Forest Edge",
+  elev_m: "GEM-15 Elevation (m)",
+  slope_deg: "Terrain Slope (deg)",
+  log1p_pop_dens: "Population Density (log)",
+  is_apl_or_hp: "Inside APL / HP / HPK"
+})
+ktCoefRows = Object.entries(model.coefficients)
+  .filter(([k]) => k !== "intercept")
+  .map(([k, v]) => ({feat: ktCoefLabels[k] || k, beta: v, dir: v >= 0 ? "Increases Risk (+)" : "Protects Forest (-)"}))
+  .sort((a, b) => Math.abs(b.beta) - Math.abs(a.beta))
+
+ktHd35 = (jnrData.cmip6_rows || [])
+  .filter(r => r.variable === "hd35" && r.statistic === "median" && ["1995-2014", "2020-2039", "2040-2059", "2060-2079"].includes(r.period))
+  .map(r => ({period: r.period, scenario: r.scenario === "historical" ? "Historical" : r.scenario.toUpperCase(), days: r.value}))
+
+html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 155, marginRight: 45,
+    x: {label: "Standardized Logistic Coefficient (β)", grid: true},
+    y: {label: null, domain: ktCoefRows.map(d => d.feat)},
+    color: {legend: true, domain: ["Increases Risk (+)", "Protects Forest (-)"], range: ["#b91c1c", "#15803d"]},
+    marks: [
+      Plot.barX(ktCoefRows, {x: "beta", y: "feat", fill: "dir", rx: 3, tip: true}),
+      Plot.ruleX([0], {stroke: "#334155", strokeWidth: 1.4})
+    ]
+  }), "kaltim-risk-drivers", "Distance to existing forest edges (-0.51) dominates Berau disturbance, explaining why deep HL interior (REDD-03, 3.7 km from edges) carries minimal risk.")}</div>
+  <div>${withDownload(Plot.plot({
+    width: 390, height: 245, marginLeft: 50,
+    x: {label: "CMIP6 Horizon (World Bank CCKP)", domain: ["1995-2014", "2020-2039", "2040-2059", "2060-2079"]},
+    y: {label: "Extreme Heat Days >35°C (days/yr)", grid: true},
+    color: {legend: true, domain: ["Historical", "SSP245", "SSP585"], range: ["#64748b", "#d97706", "#b91c1c"]},
+    marks: [
+      Plot.line(ktHd35, {x: "period", y: "days", stroke: "scenario", strokeWidth: 2.4}),
+      Plot.dot(ktHd35, {x: "period", y: "days", fill: "scenario", r: 4, tip: true}),
+      Plot.ruleY([0])
+    ]
+  }), "kaltim-cmip6-hd35", "40-year CMIP6 extreme heat trajectory across Berau under SSP2-4.5 vs. SSP5-8.5 (AFOLU NPRT v5 longevity check).")}</div>
+</div>`
+```
+
+---
+
+## 4. Interactive `250 m` Shadow `VT0007` Risk & `PBPH` Concession Map
+
+Inspect all **`8,633` AOI-clipped `250 m` cells** (`EPSG:32650`, aggregated from native `30 m` JRC TMF pixels!) overlaid with our **4 Berau diagnostic strata (`REDD-01`–`REDD-04`)**. Toggle between the **Shadow `VT0007` Risk Stratum**, **Continuous Risk Probability**, **Distance to Forest Edge**, **GEM-15 Terrain Elevation**, and **KLHK `Kawasan Hutan 2025`**:
+
+```{ojs}
+viewof jnrLayer = Inputs.select([
+  "Shadow VT0007 Risk Stratum",
+  "Continuous Deforestation Risk Probability",
+  "Distance to 2014 Forest Edge (m)",
+  "GEM-15 Elevation (m, EGM2008)",
+  "KLHK Kawasan Hutan 2025"
+], {label: "Inspect 250 m Berau Layer:"})
+```
+
+```{ojs}
+tierPal = ({
+  "Non_Forest_2023": "#e2e8f0",
+  "Low_Risk_Interior_Forest": "#15803d",
+  "Moderate_Risk_Transition": "#84cc16",
+  "High_Risk_VT0007_Frontier": "#f59e0b",
+  "Deforested_2014_2023": "#b91c1c"
+})
+khPal = ({"HL": "#15803d", "HPT": "#4ade80", "HP": "#f59e0b", "HPK": "#fb7185", "APL": "#cbd5e1", "OTHER": "#94a3b8"})
+elevRamp = d3.interpolateRgbBasis(["#1e4e79", "#2e8b99", "#52b788", "#b5e48c", "#e9d8a6", "#bc6c25"])
+
+colorOfJnr = (r) => {
+  if (jnrLayer === "Shadow VT0007 Risk Stratum") return tierPal[r.redd_risk_tier] || "#cbd5e1";
+  if (jnrLayer === "Continuous Deforestation Risk Probability") return r.forest_2023 ? d3.color(d3.interpolateYlOrRd(Math.min(1, r.vt0007_risk_prob / 0.28))).formatHex() : "#e2e8f0";
+  if (jnrLayer === "Distance to 2014 Forest Edge (m)") return d3.color(d3.interpolateViridis(Math.min(1, r.dist_edge_2014_m / 4500))).formatHex();
+  if (jnrLayer === "GEM-15 Elevation (m, EGM2008)") return r.elev_m == null ? "#e2e8f0" : d3.color(elevRamp(Math.max(0, Math.min(1, (r.elev_m - 20) / 450)))).formatHex();
+  return khPal[r.kh_code] || "#cbd5e1";
+}
+
+drawGridZoomMap({
+  d3,
+  gridMeta: jnrGrid.meta,
+  rows: jnrGrid.rows,
+  colorOf: colorOfJnr,
+  describe: r => `${r.redd_risk_tier} | Risk p=${r.vt0007_risk_prob} | VT0007 AD=${r.vt0007_ad_ha_yr} ha/yr | Edge Dist=${r.dist_edge_2014_m} m | KH=${r.kh_code} | Elev=${r.elev_m ?? "-"} m | Slope=${r.slope_deg}°`,
+  overlays: [
+    {data: pbphConcessions, stroke: "#7e22ce", strokeWidth: 1.5, dash: "5,3", fill: "none"},
+    {data: jnrParcels, stroke: "#0f172a", strokeWidth: 2.2, fill: "none", labelProp: "unit_id"}
+  ],
+  legend: [
+    {color: "#7e22ce", label: "PBPH Concession Boundary (Anonymized, 8 polygons)"},
+    {color: "#0f172a", label: "Diagnostic Nested Project Strata (REDD-01..04)"}
+  ],
+  filename: "kaltim-berau-vt0007-map"
+})
+```
+
+---
+
+## 5. Intermediate Stage C: Stratum Audit Table, Legacy Baseline Inflation & `PBPH` Nesting Sandbox
+
+Inspect all four Berau diagnostic strata side by side before running the credit-allocation sandbox. Notice how **`KALTIM-REDD-03`** (`100%` intact `HL`, `3,737 m` from forest edges, `0.0 ha` observed disturbance over 9 years!) drops from `1.67 ha/yr` (uniform) down to `0.74 ha/yr` (`VT0007`): exposing **`+125.9%` baseline inflation** under legacy REDD+ rules!
+
+```{ojs}
+html`<table class="table table-sm" style="font-size:0.83rem;">
+  <thead>
+    <tr>
+      <th>Stratum</th>
+      <th>Dominant KH</th>
+      <th>2023 Forest</th>
+      <th>Edge Dist.</th>
+      <th>9-Yr Disturb. (Clear-Cut)</th>
+      <th>Mean Risk p</th>
+      <th>VT0007 AD</th>
+      <th>Uniform AD</th>
+      <th>Inflation</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${parcels.map(p => html`<tr>
+      <td><strong>${p.parcel_id}</strong></td>
+      <td><code>${p.dominant_kh_code}</code></td>
+      <td>${p.forest_2023_pct}%</td>
+      <td>${Math.round(p.mean_dist_edge_m).toLocaleString()} m</td>
+      <td>${p.observed_disturbance_2014_2023_ha} ha (${p.observed_pure_defor_2014_2023_ha} ha)</td>
+      <td>${p.mean_vt0007_risk_prob.toFixed(3)}</td>
+      <td><strong>${p.vt0007_allocated_ad_ha_yr}</strong></td>
+      <td>${p.naive_uniform_ad_ha_yr}</td>
+      <td><strong>${p.naive_vs_vt0007_inflation_pct > 0 ? "+" : ""}${p.naive_vs_vt0007_inflation_pct}%</strong></td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
+
+Watch what happens when you compare a **legacy uniform landscape baseline** against **top-down `VT0007` risk-weighted allocation** across our 4 Berau strata:
+
+* **`KALTIM-REDD-03` (`100%` intact `HL` interior, far from forest edges):** A legacy uniform baseline awards **`1.67 ha/yr`**, whereas `VT0007` risk weighting drops it to **`0.74 ha/yr`**, exposing **`+125.9%` baseline inflation**!
+* **`KALTIM-REDD-01` & `04` (closer to active forest edges in `HPT`):** `VT0007` legitimately allocates **`1.98`–`2.03 ha/yr`** (higher than uniform `1.64 ha/yr`) because frontier threat is empirically concentrated there!
+
+Test how **emission-factor choice** (Blended Berau Screening EF `140 tCO₂e/ha` vs. Pure Clear-Cut AUD `550 tCO₂e/ha`), **JNR Jurisdictional Buffer Pool (%)**, and **Illustrative Leakage Deduction (%)** (noting `VMD0055` unmitigated DLF defaults to **`100%`**!) reshape the upper-bound `100%`-effectiveness nested baseline:
+
+```{ojs}
+viewof simEf = Inputs.range([110, 600], {value: 140, step: 10, label: "Blended Emission Factor EF (tCO₂e/ha - 110 = degradation, 140 = Berau blend, 550 = clear-cut)"})
+viewof simJnrBuf = Inputs.range([10, 35], {value: 20, step: 5, label: "JNR Jurisdictional Buffer Pool (%)"})
+viewof simLeak = Inputs.range([0, 100], {value: 15, step: 5, label: "Illustrative Leakage Assumption (% - VMD0055 unmitigated DLF = 100%!)"})
+viewof simProvShare = Inputs.range([0, 50], {value: 20, step: 5, label: "Company-to-Province & Community Contribution (PNBP + BSP, %)"})
+```
+
+```{ojs}
+adBars = parcels.flatMap(p => [
+  {parcel: p.parcel_id.replace("KALTIM-", ""), method: "Legacy Uniform Baseline (ha/yr)", ad: p.naive_uniform_ad_ha_yr},
+  {parcel: p.parcel_id.replace("KALTIM-", ""), method: "VT0007 Risk-Weighted Allocation (ha/yr)", ad: p.vt0007_allocated_ad_ha_yr}
+])
+
+netNested = nesting.sum_nested_parcels_vt0007_ad_ha_yr * simEf * (1 - simJnrBuf/100) * (1 - simLeak/100)
+provContrib = netNested * (simProvShare / 100)
+companyRetained = netNested - provContrib
+frelGross = nesting.jurisdictional_aoi_frel_ad_ha_yr * simEf
+
+html`<div style="padding:10px 14px;border-radius:8px;background:rgba(45,106,79,0.08);border-left:4px solid #2d6a4f;margin-bottom:10px;font-size:0.92rem;">
+  <strong>Live JNR v4.1 Scenario 2 Nesting (PBPH Company Collaborating Under Provincial ER-P):</strong> Across the 4 nested strata (${nesting.sum_nested_parcels_vt0007_ad_ha_yr} ha/yr = <strong>${nesting.nested_share_of_aoi_frel_pct}%</strong> of the ${nesting.jurisdictional_aoi_frel_ad_ha_yr} ha/yr FREL cap), EF = <strong>${simEf} tCO₂e/ha</strong>, JNR buffer = <strong>${simJnrBuf}%</strong>, and illustrative leakage = <strong>${simLeak}%</strong> yield <strong>${Math.round(netNested).toLocaleString()} tCO₂e/yr</strong> net screening ceiling (100% effectiveness upper bound). Splitting <strong>${simProvShare}%</strong> toward provincial/community benefit-sharing allocates <strong>${Math.round(companyRetained).toLocaleString()} tCO₂e/yr</strong> retained by the <strong>PBPH concession company</strong> and <strong>${Math.round(provContrib).toLocaleString()} tCO₂e/yr</strong> equivalent contribution to the <strong>province &amp; villages</strong> (vs. <strong>${Math.round(frelGross).toLocaleString()} tCO₂e/yr</strong> gross AOI FREL).
+</div>`
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 280, marginLeft: 55,
+  fx: {label: null},
+  x: {axis: null},
+  y: {label: "Allocated Baseline Activity Data (ha/yr)", grid: true},
+  color: {legend: true, domain: ["Legacy Uniform Baseline (ha/yr)", "VT0007 Risk-Weighted Allocation (ha/yr)"], range: ["#94a3b8", "#2d6a4f"]},
+  marks: [
+    Plot.barY(adBars, {fx: "parcel", x: "method", y: "ad", fill: "method", rx: 3, tip: true}),
+    Plot.ruleY([0])
+  ]
+}), "kaltim-vt0007-vs-uniform", "Notice REDD-03 (deep HL interior): Legacy uniform baseline inflates allocation by +125.9% over VT0007 risk weighting.")
+```
+
+---
+
+## 6. Adversarial Twin-Track Verdict: Three-Party JNR Nesting, `SRN PPI` & Six Stress-Tests
+
+::: {.twin-grid}
+::: {.claim-box}
+#### Track A - Shadow `VT0007` & JNR Screening (`screening_proxy`)
+* **Out-of-Sample Disturbance Skill (`2020–2023`):** `ROC-AUC = 0.6955`, capturing **`45.1%`** of real 2020–2023 Berau forest disturbance inside the top 20% risk stratum (**`2.25×`** random).
+* **Exact Mass Conservation & Separate EFs:** Sum of pixel-allocated `VT0007` Activity Data equals `59.44 ha/yr` (`0.0000 ha` conservation error); separating clear-cut AUD (`4.0 ha/yr @ 550`) from canopy degradation (`55.5 ha/yr @ 110`) sets the blended EF at **`139.4 tCO₂e/ha`** (`8,289 tCO₂e/yr` AOI FREL; `10.14%` nested).
+* **Berau Village Reality (PODES 2024):** `7/7` villages matched (`7/7` report *Tanah Kas Desa / Ulayat*, `2/7` Social Forestry, `239` SKTM poverty letters).
+:::
+::: {.redteam-box}
+#### Track B - Red-Team Stress-Test (`FAIL_NEEDS_MITIGATION`)
+* **4 FAIL / 2 WARN / 0 PASS** across `ST-07-*`:
+  1. **`ST-07-OFFICIAL-VT0007-DATA-REQUIRED` (FAIL):** Shadow AOI model cannot replace Verra's official jurisdiction-wide `VT0007` raster or sample-based Olofsson AD.
+  2. **`ST-07-BASELINE-INFLATION-GAP` (FAIL):** Exposes `+125.9%` baseline inflation on remote `HL` interior `REDD-03` under legacy uniform rules.
+  3. **`ST-07-PLANNED-VS-UNPLANNED-ELIGIBILITY` (FAIL):** `REDD-01` & `REDD-04` sit inside **`HPT` Limited Production Forest**, requiring PBPH selective-logging registry verification so planned timber harvesting is never claimed as unplanned `VMD0055` AUD!
+  4. **`ST-07-JNR-NESTING-AND-SRN-PPI-GATE` (FAIL):** East Kalimantan runs an active FCPF Carbon Fund ER-P, NO international VCU issuance may proceed without written provincial nesting (`JNR v4.1 Scenario 2`) and **`KLH`/`Kemenhut` `SRN PPI` authorization** under **Perpres No. 110/2025** (superseding Perpres 98/2021).
+:::
+:::
+
+```{ojs}
+Inputs.table(checks.map(c => ({
+  Check: c.check_id,
+  Status: c.status,
+  "VVB Red-Team Finding": c.interpretation
+})), {layout: "auto"})
+```
+
+**Run every line of Python live:** [Notebook 07 - East Kalimantan JNR & VM0048 Shadow Risk Walkthrough](notebooks/07-redd-jnr-code.qmd).
+
+## References
+::: {#refs}
+:::

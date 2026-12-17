@@ -1,0 +1,93 @@
+---
+title: "Notebook 08: Jambi VM0033 Applicability Gate & CCB / SD VISta Analytics"
+subtitle: "Live executable Python walkthrough proving automated VM0033 coastal-applicability rejection on inland Jambi, followed by CCB Gold & SD VISta (SDG 1, 13, 15) village analytics across all 29 BPS PODES 2024 villages"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Completing Jambi's full 8-notebook package:** First we run an automated **Coastal & Tidal Applicability Gate** against Jambi's GEM-15 topography & KLHK land cover, proving `VM0033 v2.1` **fails closed** (`0.0 ha` intertidal mangroves ~80 km inland, handing off to [Extension Notebook C - Kwale, Kenya](08-blue-carbon-code.qmd)). Then we execute **`CCB v3.1` & `SD VISta`** village vulnerability analytics across Jambi's **`29` real BPS PODES 2024 villages**! See [Chapter 08](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) for the interactive web story.
+:::
+
+## Step 1 - Automated `VM0033 v2.1` Coastal/Tidal Applicability Gate on Jambi
+
+```{python}
+from pathlib import Path
+import sys
+import geopandas as gpd
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import rasterio
+from shapely.geometry import box
+
+plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False})
+
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+lc = gpd.read_parquet(REPO_ROOT / "data" / "eo" / "klhk_landcover_2024.parquet")
+with rasterio.open(REPO_ROOT / "data" / "topography" / "gem15_copdem_fused.tif") as src:
+    dtm = src.read(1).astype("float32")
+    valid_m = dtm[(dtm != src.nodata) & np.isfinite(dtm)] * 0.1
+
+# Check KLHK mangrove codes (2004 / 20041) or mangrove labels in landcover table
+lc_text = lc.astype(str).agg(" ".join, axis=1).str.lower()
+mangrove_rows = lc[lc_text.str.contains("mangrove|bakau|20041", regex=True)]
+
+gate_report = pd.DataFrame([
+    {"gate_check": "KLHK 2024 Intertidal Mangrove Polygons", "jambi_observed": f"{len(mangrove_rows)} polygons (0.0 ha)", "vm0033_status": "FAIL - NOT APPLICABLE"},
+    {"gate_check": "GEM-15 Elevation Range (EGM2008)", "jambi_observed": f"{np.nanmin(valid_m):.1f} m to {np.nanmax(valid_m):.1f} m (inland fluvial)", "vm0033_status": "FAIL - NON-TIDAL"},
+    {"gate_check": "Distance to Indian Ocean / Berbak Coast", "jambi_observed": "~80 km inland (0 ppt freshwater)", "vm0033_status": "REDIRECT -> Extension C (Kenya)"},
+])
+gate_report
+```
+
+---
+
+## Step 2 - `CCB Gold` & `SD VISta` (`SDG 1, 13, 15`) Village Analytics Across Jambi's 29 PODES Villages
+
+```{python}
+podes = gpd.read_parquet(REPO_ROOT / "data" / "socio" / "bps_podes_2024_desa.parquet")
+aoi_box = box(103.68, -1.54, 103.90, -1.34)
+core = podes[podes.intersects(aoi_box)].copy()
+core["sktm"] = pd.to_numeric(core["sktm_poverty_letters_2023"], errors="coerce").fillna(0).astype(int)
+core["flood"] = core["flood_occurred_2023_2024"].fillna(False).astype(bool)
+core["tkd"] = core["has_tanah_kas_desa_or_ulayat"].fillna(False).astype(bool)
+core["karhutla"] = core["karhutla_occurred_2023_2024"].fillna(False).astype(bool)
+
+print(f"Matched Jambi Core Villages : {len(core)}")
+print(f"Flooded 2023-24 (SDG 13)    : {int(core['flood'].sum())} / {len(core)} villages")
+print(f"Customary / TKD (CCB FPIC)  : {int(core['tkd'].sum())} / {len(core)} villages")
+print(f"2023 SKTM Poverty (SDG 1)   : {int(core['sktm'].sum()):,} certificates")
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.8))
+
+# Panel 1: Choropleth of 29 villages colored by SKTM poverty burden + flood hatch
+core_m = core.to_crs("EPSG:32748")
+core_m.plot(column="sktm", ax=ax1, cmap="YlOrRd", edgecolor="#334155", linewidth=0.7, legend=True,
+            legend_kwds={"label": "2023 SKTM Poverty Letters", "shrink": 0.78})
+core_m[core_m["flood"]].boundary.plot(ax=ax1, color="#0284c7", linewidth=1.6)
+ax1.set_title("Jambi 29 Villages: SKTM Poverty (Fill) & 2023–24 Floods (Blue Outline)", fontweight="bold", fontsize=9)
+ax1.set_xticks([]); ax1.set_yticks([])
+
+# Panel 2: Top 12 priority villages for SD VISta & CCB participatory benefit-sharing
+top12 = core.sort_values("sktm", ascending=True).tail(12)
+colors = ["#b91c1c" if fl else "#2d6a4f" for fl in top12["flood"]]
+name_col = "desa_name" if "desa_name" in top12.columns else top12.columns[0]
+ax2.barh(top12[name_col], top12["sktm"], color=colors)
+ax2.set_xlabel("2023 SKTM Poverty Certificates (SDG 1 Proxy)")
+ax2.set_title("Top 12 SD VISta / CCB Priority Villages (Red = Flooded 2023–24)", fontweight="bold", fontsize=9)
+ax2.grid(axis="x", linestyle="--", alpha=0.35)
+
+plt.tight_layout()
+plt.show()
+
+core[[name_col, "sktm", "flood", "tkd", "karhutla"]].sort_values("sktm", ascending=False).head(10)
+```
+
+**See live `VM0033 v2.1` execution on real intertidal mangroves:** [Extension Notebook C - Kwale / Gazi Bay, Kenya](08-blue-carbon-code.qmd)

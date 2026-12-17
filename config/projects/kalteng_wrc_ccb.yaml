@@ -1,0 +1,92 @@
+# Case Study 2 — Central Kalimantan, Indonesia: Tropical Peatland Rewetting (WRC) + CCB Standards
+# Verra VCS v5 + VM0007 (REDD+ MF — WRC / RWE: BL-PEAT & M-PEAT) + IPCC 2013 Wetlands Supplement + CCB v3.1
+# Note: VM0036 applies strictly to temperate peatlands; tropical peatland rewetting under VCS uses VM0007 (WRC-RWE).
+
+project:
+  id: "IDN-KALTENG-WRC-PILOT-02"
+  name: "Pulang Pisau (Ex-Mega Rice Project Block C) Tropical Peatland Rewetting & CCB dMRV Pilot"
+  methodology:
+    anchor: "VM0007_WRC_RWE"
+    approach: "rewetting_drained_tropical_peatland"
+    cobenefit_standard: "CCB_v3.1"
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+    statutory_reference: "GoI_PP57_2016_minus_40cm_WTD"
+    temperate_counterpart_note: "VM0036 covers temperate peatlands only; tropical peatland RWE anchors on VM0007 (BL-PEAT / M-PEAT)."
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Kalimantan Tengah"
+    regencies: ["Pulang Pisau", "Palangka Raya"]
+    khg_units:
+      - "KHG Sungai Kahayan - Sungai Sebangau"
+      - "KHG Sungai Kahayan - Sungai Kapuas"
+      - "KHG Sungai Katingan - Sungai Sebangau"
+    ecosystem_scope: "drained_tropical_peat_dome_canal_rewetting_and_ccb_safeguards"
+
+aoi:
+  name: "pulang_pisau_jabiren_block_c_peat"
+  # ~24.5 x 22.1 km (~54,200 ha) straddling Ex-Mega Rice Project Block C (Jabiren Raya, Garung,
+  # Henda, Gohong, Sakakajang, Simpur) from Sebangau National Park across deep 5-7 m peat dome to Kahayan River.
+  bbox_wgs84: [114.06, -2.62, 114.28, -2.42]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32750"  # UTM Zone 50S (Central Kalimantan)
+  leakage_belt_buffer_m: 5000
+  control_pool_outer_buffer_m: 5000
+  peatland_edge_warn_buffer_m: 250
+
+time_windows:
+  eligibility_history_start: "2014-01-01"
+  eligibility_history_end: "2023-12-31"
+  project_start_date: "2024-01-01"
+  monitoring_period_start: "2024-01-01"
+  monitoring_period_end: "2025-12-31"
+  climate_historical_start: "2000-01-01"
+  climate_historical_end: "2025-12-31"
+  nprt_longevity_years: 40
+  nprt_future_horizon_end: 2065
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalogs/kalteng_wrc_ccb.yaml"
+  data_dir: "data/aois/kalteng_wrc_ccb"
+  outputs_dir: "outputs/kalteng_wrc_ccb"
+
+wrc_parameters:
+  # GoI PP 57/2016 Pasal 23:
+  # - Fungsi Lindung (TN/HL/TAHURA & deep peat >=3 m, Pasal 23 ayat 2): ZERO artificial drainage permitted.
+  # - Fungsi Budidaya (APL/concessions, Pasal 23 ayat 3): -0.40 m groundwater-table (WTD) damage ceiling.
+  pp57_budidaya_wtd_threshold_m: -0.40
+  # Canal hydrological drainage influence radius (m) for screening drainage intensity
+  canal_drainage_radius_m: 500.0
+  # Effective hydraulic rewetting radius around a single canal block (sekat kanal, R1.2 KSE) for screening only
+  canal_block_influence_radius_m: 750.0
+  # Hooijer et al. (2010) screening slope: tCO2/ha/yr per 1.0 m of WTD lift (CO2-only screening proxy)
+  hooijer_co2_slope_tco2_per_ha_yr_per_m: 91.0
+  # IPCC (2014) 2013 Wetlands Supplement Tables 2.1-2.4 & 3.1-3.3 (Tropical organic soils; Table 2.5 N2O omitted conservatively)
+  # Table 2.1 Forest land / cleared forest (shrubland), drained: 5.3 tCO2-C/ha/yr * 44/12 = 19.43 tCO2/ha/yr
+  ipcc_drained_co2_shrub_tco2_ha_yr: 19.43
+  # Table 2.1 Grassland, drained (sensitivity): 9.6 tCO2-C/ha/yr * 44/12 = 35.20 tCO2/ha/yr
+  ipcc_drained_co2_grassland_tco2_ha_yr: 35.20
+  # Table 2.1 Cropland / drained plantation (upper sensitivity): 14.0 tCO2-C/ha/yr * 44/12 = 51.33 tCO2/ha/yr
+  ipcc_drained_co2_cropland_tco2_ha_yr: 51.33
+  # Table 3.1 Rewetted tropical organic soil CO2: 0.0 tC/ha/yr (empirical data gap in IPCC 2014)
+  ipcc_rewetted_co2_tco2_ha_yr: 0.0
+  # Table 2.4 Tropical ditch CH4: 2,259 kg CH4/ha_ditch/yr * Frac_ditch(0.02) * AR5 GWP100(28) / 1000 = 1.27 tCO2e/ha/yr
+  ipcc_drained_ch4_ditch_tco2e_ha_yr: 1.27
+  # Table 2.3 Drained tropical land-surface CH4: 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr
+  ipcc_drained_ch4_land_tco2e_ha_yr: 0.14
+  # Table 3.3 Rewetted tropical organic soil CH4: 41 kg CH4-C/ha/yr * (16/12) * 28 / 1000 = 1.53 tCO2e/ha/yr (year-round wet)
+  ipcc_rewetted_ch4_tco2e_ha_yr: 1.53
+  # Tables 2.2 (0.82) minus 3.2 (0.57) DOC export reduction: 0.25 tC/ha/yr * 44/12 = 0.92 tCO2/ha/yr
+  ipcc_doc_delta_tco2_ha_yr: 0.92
+  # IPCC Wetlands Tables 2.6 & 2.7: ~25 cm burn (~250 t dm/ha) => CO2 (~426) + CH4 (~145) = ~571 tCO2e/ha
+  fire_burn_depth_cm: 25.0
+  fire_single_event_tco2e_per_ha: 571.0
+
+stress_test:
+  enable_adversarial_twin_track: true
+  el_nino_replay_years: [2015, 2019, 2023]
+  ssp_scenarios: ["ssp245", "ssp585"]
+  max_unblocked_canal_share_pct: 50.0
+  min_gwl_stations_per_10k_ha: 1.0

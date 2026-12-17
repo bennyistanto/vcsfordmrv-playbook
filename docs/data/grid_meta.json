@@ -1,0 +1,19 @@
+{
+  "crs_native": "EPSG:32748",
+  "crs_export": "EPSG:4326",
+  "cell_size_m": 250.0,
+  "nominal_utm_cell_area_ha": 6.25,
+  "area_note": "Nominal UTM cell area (~0.03% conformal distortion vs EPSG:6933 at Jambi); non-accounting forensic grid.",
+  "sub_factor": 5,
+  "nx": 99,
+  "ny": 90,
+  "total_cells": 8910,
+  "origin_x_utm": 353000.0,
+  "top_y_utm": 9852000.0,
+  "bounds_wgs84": [
+    103.67859,
+    -1.542278,
+    103.90114,
+    -1.338642
+  ]
+}

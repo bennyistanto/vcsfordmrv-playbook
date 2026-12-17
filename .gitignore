@@ -151,7 +151,9 @@ activemq-data/
 
 # Environments
 .env
+.env.*
 .envrc
+!.env.example
 .venv
 env/
 venv/
@@ -221,3 +223,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# vcsfordmrv-playbook: raw staging caches, rendered outputs, and scratch files
+# Note: clipped pilot AOI data in `data/` and frozen notebook outputs in `docs/_freeze/`
+# ARE tracked in git so modules run offline and GitHub Actions builds the site without Python.
+# Raw unclipped downloads must go under `data/raw/` or `data/staging/` (git-ignored).
+data/raw/
+data/staging/
+temp/
+outputs/
+_site/
+.quarto/
+*_files/
+**/*.quarto_ipynb
+docs/_freeze/site_libs/
+docs/_freeze/**/libs/
+# Internal local workspace notes and tooling (kept local, excluded from public repo)
+.agents/
+AGENTS.md
+HANDOFF.md
+!.env.example
+
+

@@ -1,0 +1,339 @@
+---
+title: "Scientific Methods, Equations & Step-by-Step Solvers"
+subtitle: "From physical principles to exact mathematical formulations and worked numerical workflows across all eight dMRV modules (VM0047, VM0007, VM0048/VT0007, VM0033, VMD0054, NPRT v5)"
+sidebar: guide
+---
+
+```{ojs}
+import {withDownload} from "../assets/js/dl.js"
+```
+
+::: {.story-hook}
+**Every equation in carbon accounting encodes a real physical or statistical failure mode.**  
+This reference documents the complete scientific workflow behind **Modules 01 through 08**. Each section follows the same rigorous structure: **(1) Conceptual problem**, **(2) Governing equations**, **(3) Step-by-step numerical solver**, and **(4) Worked evidence & Verra audit limit** from our live Jambi, Kalimantan, and Kenya runs.
+:::
+
+---
+
+## 1. Equal-Area Geometry, Topology Repair & Vertical Datum Harmonization (`Modules 01 & 02`)
+
+### Concept & Problem
+Geospatial carbon claims fail at validation for two surprisingly elementary reasons: measuring hectares in geographic degrees (`EPSG:4326`), where east-west scale shrinks by \(\cos(\phi)\) with latitude, and subtracting or mosaicking two elevation models referenced to different vertical datums (`EGM96` vs. `EGM2008`), which injects meter-scale artificial cliffs along riverbanks and coastlines.
+
+### Governing Equations
+
+1. **Equal-Area Polygon Calculation:** Every legal boundary area \(A_p\) (ha) and intersection overlap fraction \(f_{\text{ov}}\) is computed after projecting validated geometries into **NSIDC EASE-Grid 2.0 Global (`EPSG:6933`)**, while Euclidean edge distances (peat buffers, forest-edge distances, canal proximity) are solved in the local conformal **UTM zone** (`EPSG:32748` Jambi, `EPSG:32750` Central Kalimantan, `EPSG:32650` East Kalimantan, `EPSG:32737` Kenya):
+   \[
+   A_p = \frac{1}{10{,}000} \iint_{\Omega_p^{\text{(6933)}}} dA, \qquad f_{\text{peat},p} = 100\% \times \frac{A\!\left(\Omega_p^{\text{(6933)}} \cap (\Omega_{\text{PRIMS}} \cup \Omega_{\text{KLHK}})\right)}{A_p}
+   \]
+
+2. **Vertical Datum Offset Estimation (GEM-15 + COPDEM GLO-30):** Let \(z_{\text{GEM15}}(x)\) and \(z_{\text{COP}}(x)\) be elevation values over the set \(\mathcal{V}\) of valid, low-slope (\(\theta(x) \le 5^\circ\)), non-water mineral pixels shared by both DEMs. The robust datum shift \(\Delta z\) and harmonized void-filled elevation \(z_{\text{fused}}(x)\) are:
+   \[
+   \Delta z = \operatorname{median}_{x \in \mathcal{V}}\!\left(z_{\text{GEM15}}(x) - z_{\text{COP}}(x)\right), \qquad z_{\text{fused}}(x) = \begin{cases} z_{\text{GEM15}}(x), & x \in \text{valid GEM-15} \\ z_{\text{COP}}(x) + \Delta z, & x \in \text{void / water} \end{cases}
+   \]
+
+### How to Solve It (Step-by-Step)
+1. **Repair topology first:** Pass every candidate polygon through `shapely.validation.make_valid()`, drop degenerate lines/points (`area == 0`), and verify zero self-intersections before exporting submission boundaries in `EPSG:4326`.
+2. **Project for the math, not the display:** Compute all hectare tables in `EPSG:6933` and all metric distance rasters (`scipy.ndimage.distance_transform_edt`) in the local UTM zone.
+3. **Harmonize DEMs before differencing:** Compute \(\Delta z\) over flat land, add \(\Delta z\) to the secondary DEM, record both datum tags (`EGM2008`) and \(\Delta z\) inside GeoTIFF metadata, and compute canopy height proxy \(\text{nDSM} = z_{\text{DSM}} - z_{\text{DTM}}\) strictly from same-sensor stereo pairs (`GEM-15`) [@gem15].
+
+**Worked Jambi Result:** Across Muaro Jambi, \(\Delta z = +1.1872\,\text{m}\) aligns COPDEM GLO-30 to GEM-15 `EGM2008`. The `EPSG:6933` Peatland Screening Gate immediately isolates `JAMBI-ARR-04` (`100%` overlap on KHG Londerang peat) and flags all mineral cells within \(\le 250\,\text{m}\) for physical soil-auger verification.
+
+---
+
+## 2. Linear-Power Radar Fusion & `VM0047` Dynamic Control Matching (`Module 02`)
+
+### Concept & Problem
+Humid tropical forests sit under persistent cloud cover, and optical greenness (`NDVI`/`EVI`) saturates over dense canopies and confuses lush weeds or oil palm with native woody regrowth. **Sentinel-1 C-band SAR** penetrates clouds and senses physical woody structure, *but* radar backscatter is stored in logarithmic decibels (`dB`). Averaging `dB` values directly computes a geometric mean instead of an arithmetic power mean (Jensen's inequality), systematically underestimating biomass in mixed forest/water pixels by up to **`-3.6 dB`**.
+
+### Governing Equations
+
+1. **Linear-Power Backscatter Aggregation & Dual-Pol RVI:** For scaled Sentinel-1 pixels (\(\sigma_{\text{dB}} = 0.01 \times \text{raw}\)), convert every pixel to linear intensity \(\gamma_i = 10^{\sigma_{\text{dB},i}/10}\) *before* spatial reprojection, temporal compositing, or `250 m` grid averaging, then convert back to decibels and compute the dual-polarization **Radar Vegetation Index (`RVI`)**:
+   \[
+   \bar{\sigma}_{\text{dB}} = 10 \log_{10}\!\left(\frac{1}{n}\sum_{i=1}^{n} 10^{\sigma_{\text{dB},i}/10}\right), \qquad \text{RVI} = \frac{4\,\gamma_{\text{VH}}}{\gamma_{\text{VV}} + \gamma_{\text{VH}}}
+   \]
+
+2. **VM0047 Mahalanobis Control Matching & Covariate Balance (`SMD`):** Each treated ARR plot \(i\) with baseline covariate vector \(\mathbf{x}_i = [\text{SI}_{t_0},\,\text{elev},\,\text{slope},\,\sigma_{\text{VH},t_0}]^\top\) is matched to \(k\) external non-project control plots minimizing Mahalanobis distance using pooled covariance \(\mathbf{\Sigma}\):
+   \[
+   d_M(\mathbf{x}_i, \mathbf{x}_j) = \sqrt{(\mathbf{x}_i - \mathbf{x}_j)^\top \mathbf{\Sigma}^{-1} (\mathbf{x}_i - \mathbf{x}_j)}, \qquad \text{SMD}_m = \frac{\bar{x}_{m,\text{treat}} - \bar{x}_{m,\text{ctrl}}}{\sqrt{\tfrac{1}{2}\!\left(s_{m,\text{treat}}^2 + s_{m,\text{ctrl}}^2\right)}}
+   \]
+
+3. **Kish Effective Sample Size (`ESS`) & Reuse-Adjusted Standard Error:** When matching with replacement, control plot \(j\) receives weight \(w_j\) equal to how many times it is reused. Ignoring donor reuse artificially shrinks standard errors. Under **Kish (1965)**, the effective control sample size and reuse-adjusted paired net change \(\Delta\text{SI}_{\text{net}}\) standard error are:
+   \[
+   \text{ESS} = \frac{\left(\sum_{j} w_j\right)^2}{\sum_{j} w_j^2}, \qquad \widehat{\text{SE}}_{\text{reuse}} = \sqrt{\frac{s_{\text{treat}}^2}{n_{\text{treat}}} + \frac{s_{\text{ctrl}}^2}{\text{ESS}}}, \qquad \text{CI}_{90\%} = \Delta\text{SI}_{\text{net}} \pm 1.645 \cdot \widehat{\text{SE}}_{\text{reuse}}
+   \]
+
+```{ojs}
+sarBiasData = d3.range(0, 105, 5).map(fForest => {
+  const f = fForest / 100;
+  const naiveDb = f * (-10) + (1 - f) * (-22);
+  const linAvg = f * Math.pow(10, -10 / 10) + (1 - f) * Math.pow(10, -22 / 10);
+  const trueDb = 10 * Math.log10(linAvg);
+  return [
+    {fForest, method: "Exact Linear-Power Average (Used Here)", db: trueDb},
+    {fForest, method: "Biased Naive dB Average (Error up to -3.6 dB)", db: naiveDb}
+  ];
+}).flat()
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 255, marginLeft: 55,
+  x: {label: "Forest Fraction Inside Mixed 250 m Cell (%)", grid: true},
+  y: {label: "Aggregated Sentinel-1 VH Backscatter (dB)", grid: true},
+  color: {legend: true, domain: ["Exact Linear-Power Average (Used Here)", "Biased Naive dB Average (Error up to -3.6 dB)"], range: ["#2d6a4f", "#b91c1c"]},
+  marks: [
+    Plot.lineY(sarBiasData, {x: "fForest", y: "db", stroke: "method", strokeWidth: 2.5, tip: true})
+  ]
+}), "methods-sar-linear-vs-db-bias", "Mixing open water (-22 dB) and woody forest (-10 dB): naive dB averaging systematically underestimates woody backscatter by up to -3.6 dB.")
+```
+
+### How to Solve It (Step-by-Step)
+1. Decode integer COGs (`0.0001` optical reflectance, `0.01 dB` SAR) and mask clouds/nodata (`-9999`) before any arithmetic.
+2. Transform SAR bands into linear power, aggregate or reproject with bilinear/average resampling, compute `RVI`, and convert back to `dB` only for storage/plotting.
+3. Exclude peatland, project buffer zones, and monocultures from the external control pool; standardize covariates; solve \(k\)-nearest Mahalanobis matches (`k = 3`); verify \(|\text{SMD}_m| \le 0.25\) on every covariate (target \(\le 0.10\)).
+4. Count control reuse frequencies \(w_j\), compute `Kish ESS`, and check whether optical (`ΔEVI`) and structural (`ΔRVI`) directions agree.
+
+**Worked Jambi Result:** Across `40` matched Jambi plots (`max reuse = 5×`), post-match `|SMD|` exceeded `0.25` and `ΔEVI > 0` contradicted `ΔRVI < 0`, producing \(\Delta\text{SI}_{\text{net}} = +0.025 \pm 0.038\) (`90% CI` crosses zero -> fails statistical significance) [@verra_vm0047].
+
+---
+
+## 3. Olofsson et al. (2014) Area Estimation & `VM0047` Section 8.5 Uncertainty (`Modules 02 & 05`)
+
+### Concept & Problem
+Every satellite land-cover map contains commission and omission errors. Reporting raw pixel counts treats a biased map as ground truth, which Verra VCS v5 explicitly rejects. **Olofsson et al. (2014)** [@olofsson2014] turns a stratified random reference sample into an unbiased estimator of true class area, complete with exact standard errors and `90%` confidence intervals.
+
+### Governing Equations
+
+1. **Stratified Confusion Matrix Proportions & Unbiased Area:** Let \(A_{\text{tot}}\) be total mapped area, \(W_i = A_{m,i} / A_{\text{tot}}\) the mapped area weight of stratum \(i\), \(n_{ij}\) the reference sample count mapped as class \(i\) and verified as true class \(j\), and \(n_{i\cdot} = \sum_j n_{ij}\). The estimated cell proportion \(\hat{p}_{ij}\), unbiased class proportion \(\hat{p}_{\cdot j}\), unbiased area \(\hat{A}_j\), and standard error \(\hat{S}(\hat{A}_j)\) are:
+   \[
+   \hat{p}_{ij} = W_i \frac{n_{ij}}{n_{i\cdot}}, \qquad \hat{p}_{\cdot j} = \sum_{i} \hat{p}_{ij}, \qquad \hat{A}_j = A_{\text{tot}}\,\hat{p}_{\cdot j}
+   \]
+   \[
+   \hat{S}(\hat{p}_{\cdot j}) = \sqrt{\sum_{i} W_i^2 \frac{\frac{n_{ij}}{n_{i\cdot}}\!\left(1 - \frac{n_{ij}}{n_{i\cdot}}\right)}{n_{i\cdot} - 1}}, \qquad \hat{A}_j \pm 1.645 \cdot A_{\text{tot}}\,\hat{S}(\hat{p}_{\cdot j})
+   \]
+
+2. **User's, Producer's, and Overall Accuracy:**
+   \[
+   \hat{U}_i = \frac{\hat{p}_{ii}}{\hat{p}_{i\cdot}}, \qquad \hat{P}_j = \frac{\hat{p}_{jj}}{\hat{p}_{\cdot j}}, \qquad \hat{O} = \sum_{i} \hat{p}_{ii}
+   \]
+
+3. **Quadrature Uncertainty Propagation & `VM0047` Section 8.5 Deduction:** Relative `90%` uncertainties from area (\(U_{\text{area}}\)), net stock/SI change (\(U_{\text{SI}}\)), and allometric calibration (\(U_{\text{cal}}\)) combine in quadrature; anything exceeding the `10%` allowance is deducted from gross removals:
+   \[
+   U_{\text{comb}} = \sqrt{U_{\text{area}}^2 + U_{\text{SI}}^2 + U_{\text{cal}}^2}, \qquad D_{\text{VM0047}} = \min\!\left(100\%,\;\max\!\left(0\%,\; U_{\text{comb}} - 10\%\right)\right)
+   \]
+
+### How to Solve It (Step-by-Step)
+1. Partition the AOI into mutually exclusive map strata and compute exact `EPSG:6933` weights \(W_i\) (\(\sum W_i = 1\)).
+2. Draw an **independent** stratified random reference sample (minimum `n_i >= 50` per rare change stratum) and interpret each point using high-resolution imagery or field plots blind to the map label.
+3. Build the sample count matrix \(n_{ij}\), compute \(\hat{p}_{ij}\), \(\hat{A}_j\), and relative half-width \(U_{\text{area}} = 100\% \times 1.645 \cdot \hat{S}(\hat{A}_j) / \hat{A}_j\).
+4. Combine \(U_{\text{area}}\), \(U_{\text{SI}}\), and \(U_{\text{cal}}\) in quadrature; if \(U_{\text{comb}} \ge 100\%\) or the net signal CI crosses zero, enforce **`D = 100%` (`0.0×` conservative multiplier)**.
+
+**Worked Calibration Target:** If field calibration achieves \(U_{\text{area}} = 10\%\), \(U_{\text{SI}} = 12\%\), and \(U_{\text{cal}} = 8\%\), then \(U_{\text{comb}} = \sqrt{10^2 + 12^2 + 8^2} = 17.55\%\), giving \(D_{\text{VM0047}} = 7.55\%\) and a `0.924×` conservative multiplier. Until ground allometric plots arrive in Jambi, \(U_{\text{comb}} > 100\%\) locks credits at `0.0×`.
+
+---
+
+## 4. Climate & Fire Forensics: `VPD`, Pre-Monitoring Gamma `SPI`, & `MECE` Conservation (`Module 03`)
+
+### Concept & Problem
+Under Verra **AFOLU NPRT v4.2 / v5.0** [@verra_nprt], wildfire liability hinges on whether burns occurred during extreme natural drought or normal weather (signaling avoidable anthropogenic clearing). Two classic coding errors invalidate climate forensics: feeding **Kelvin** (`~300 K`) into Magnus-Tetens equations expecting **Celsius**, and fitting Gamma rainfall distributions across the monitoring period itself (leaking future drought anomalies into historical baselines).
+
+### Governing Equations
+
+1. **Magnus-Tetens Vapor Pressure Deficit (`VPD`, kPa):** Given ERA5-Land 2 m air temperature \(T\) and dewpoint \(T_d\) strictly verified in \(^\circ\text{C}\) (\(-80 < T < 80\)):
+   \[
+   e_s(T) = 0.6108 \exp\!\left(\frac{17.27\,T}{T + 237.3}\right), \qquad \text{VPD} = \max\!\left(0,\; e_s(T) - e_s(T_d)\right)
+   \]
+
+2. **Pre-Monitoring Gamma-MLE Standardized Precipitation Index (`SPI-k`):** For each calendar month \(m \in \{1,\dots,12\}\), aggregate rolling \(k\)-month CHIRPS rainfall \(X_{t,k} = \sum_{s=0}^{k-1} P_{t-s}\) and fit shape \(\hat{\alpha}_m\) and scale \(\hat{\beta}_m\) via Maximum Likelihood **strictly on pre-monitoring reference years** (`2000–2023`, never including `2024–2025`). Apply **Stagge et al. (2015)** [@stagge2015] zero-precipitation adjustment \(q_{0,m} = P(X = 0)\) and transform via the standard normal quantile \(\Phi^{-1}\):
+   \[
+   H_m(x) = q_{0,m} + (1 - q_{0,m})\,G(x;\,\hat{\alpha}_m, \hat{\beta}_m), \qquad \text{SPI}_{k,t} = \Phi^{-1}\!\left(\operatorname{clip}(H_m(X_{t,k}),\,10^{-4},\,1 - 10^{-4})\right)
+   \]
+
+3. **MECE 4-Way Fire Conservation Identity:** Partition every month's MODIS `MCD64A1` burned hectares \(B_t\) into four **Mutually Exclusive, Collectively Exhaustive** climate buckets so zero burned area is dropped or double-counted:
+   \[
+   B_{\text{drought}} + B_{\text{transitional}} + B_{\text{non\_drought}} + B_{\text{indeterminate}} \equiv \sum_{t} B_t
+   \]
+
+```{ojs}
+vpdCurves = [20, 22, 24].flatMap(td =>
+  d3.range(24, 38.5, 0.5).map(t => {
+    const es = 0.6108 * Math.exp((17.27 * t) / (t + 237.3));
+    const ea = 0.6108 * Math.exp((17.27 * td) / (td + 237.3));
+    return {t, td: `Dewpoint Td = ${td} °C`, vpd: Math.max(0, es - ea)};
+  })
+)
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 255, marginLeft: 55,
+  x: {label: "Air Temperature T (°C)", grid: true},
+  y: {label: "Vapor Pressure Deficit - VPD (kPa)", grid: true},
+  color: {legend: true, range: ["#b91c1c", "#d97706", "#2d6a4f"]},
+  marks: [
+    Plot.lineY(vpdCurves, {x: "t", y: "vpd", stroke: "td", strokeWidth: 2.4, tip: true})
+  ]
+}), "methods-magnus-tetens-vpd", "Exponential rise in atmospheric drying demand (VPD) as tropical air temperatures climb past 35 °C under CMIP6 SSP5-8.5.")
+```
+
+### How to Solve It (Step-by-Step)
+1. Convert ERA5-Land `K -> °C` (`T_c = T_k - 273.15`), assert Celsius bounds, and compute monthly `VPD` and pre-monitoring `VPD` z-scores.
+2. Fit monthly Gamma-MLE parameters solely on `year <= 2023`, evaluate `SPI-3` and `SPI-12` across all `312` months (`2000–2025`), and assert MECE burned-area conservation error `< 1e-6 ha`.
+3. Cross-check `500 m` MODIS `MCD64A1` against national `PRIMS` burn-scar polygons (`2015–2019`) to quantify smoke under-detection (`4.94×` in Jambi) and extract `World Bank CCKP CMIP6` (`median`, `p10`, `p90`) through `2079` [@cckp_cmip6].
+
+---
+
+## 5. Mass-Conserving Demographics, `MAUP`, & Three-Ledger Accounting (`Modules 04 & 05`)
+
+### Concept & Problem
+Settlement-constrained global population rasters (`WorldPop R2025A`) mask uninhabited forest pixels as `NoData`. If a naive script averages only populated pixels, forest population density inflates by **`5×` to `69×`**. Separately, reporting socio-economic risks at coarse district (*Kabupaten*) averages hides intense parcel-level conflicts (**Modifiable Areal Unit Problem, `MAUP`** [@openshaw1984_maup]).
+
+### Governing Equations
+
+1. **Mass-Conserving Population Density:** Unmask uninhabited land pixels inside the AOI to `0.0` (never dropping them as `NoData`), sum exact pixel headcounts \(P_k\) inside polygon \(\Omega\), and divide by exact `EPSG:6933` area in \(\text{km}^2\):
+   \[
+   \rho_{\Omega} = \frac{\sum_{k \in \Omega} P_k}{A_{\Omega}^{\text{(6933)}} / 10^6} \quad \left[\text{persons km}^{-2}\right]
+   \]
+
+2. **MAUP Peak-Attenuation Metric:** Compare the maximum native parcel intensity against the maximum value assigned after aggregating to coarse administrative polygons \(g\) (*Kecamatan* or *Kabupaten*):
+   \[
+   \Delta_{\text{MAUP}} = 100\% \times \left(1 - \frac{\max_{g} \bar{y}_g}{\max_{p} y_p}\right)
+   \]
+
+3. **Strictly Separated Three-Ledger Verra Accounting:** Statistical uncertainty (`VM0047 Sec. 8.5`), permanence buffer (`AFOLU NPRT`), and leakage (`VMD0054` foregone production \(FP_{j,t}\)) are **never** blended into a single ad-hoc discount factor:
+   \[
+   \text{VCU}_{\text{net}} = \underbrace{\Delta C_{\text{gross}} \cdot \left(1 - D_{\text{VM0047}}\right)}_{\text{Ledger 1: Precision}} - \underbrace{L_{\text{VMD0054}}(FP_{j,t})}_{\text{Ledger 3: Leakage}} - \underbrace{B_{\text{NPRT}}\!\left(\text{Project Hub}\right)}_{\text{Ledger 2: Buffer Pool}}
+   \]
+
+**Worked Jambi Result:** `MAUP` peak attenuation reaches **`61.4%`** at the *Kabupaten* scale, and stripping national Indonesian layers (`GlobalFallback`) hides **`3 / 4`** parcel legal/concession conflicts.
+
+---
+
+## 6. Two-Tier `50 m -> 250 m` Triangulation & Non-Compensatory Red-Line Gating (`Module 05`)
+
+### Concept & Problem
+When an auditor has budget for `30` field plots across `54,143 ha`, simple random sampling wastes visits on quiet zones while naive weighted averages allow a severe single-domain violation (such as `100%` deep peat or an `SK` gazettement conflict) to be averaged down into "Low Priority."
+
+### Governing Equations
+
+1. **Sub-Grid Fractional Overlay (`5 × 5 = 25` sub-cells):** Every `250 m` (`6.25 ha`) canonical cell \(c\) is divided into `25` internal `50 m` sub-cells. Continuous vectors (peat, burn scars, concessions) become exact area percentages (`0–100%`), categorical village IDs (`PODES`) take area-majority mode, and SAR averages in linear power.
+2. **Orthogonal Composite Score & Non-Compensatory Red-Line Gate:** Given orthogonal domain scores \(s_{\text{EO}}, s_{\text{Clim}}, s_{\text{Soc}} \in [0, 1]\) with weights \(w_1 + w_2 + w_3 = 1\):
+   \[
+   S_c = w_1 s_{\text{EO},c} + w_2 s_{\text{Clim},c} + w_3 s_{\text{Soc},c}
+   \]
+   \[
+   \text{Tier}_c = \begin{cases}
+   \text{EXCLUDED\_PEAT}, & f_{\text{peat},c} > 0 \\
+   \text{P1\_CRITICAL}, & S_c \ge 0.52 \;\lor\; (\text{contradiction}_c \land S_c \ge 0.44) \;\lor\; (\text{redline}_c \land S_c \ge 0.42) \\
+   \text{P2\_ELEVATED}, & S_c \ge 0.30 \;\lor\; \text{redline}_c \;\lor\; d_{\text{peat},c} \le 250\,\text{m} \\
+   \text{P3\_ROUTINE}, & \text{otherwise (strictly 0 red-line leaks!)}
+   \end{cases}
+   \]
+
+3. **Weight-Perturbation Stability (`ST-05-WEIGHT-SENSITIVITY`):** Perturb equal weights (`33/33/34`) against EO-heavy, Climate-heavy, and Socio-heavy schemes (`60/20/20`) and measure both Spearman rank correlation \(\rho_s\) and Top-10% hotspot Jaccard overlap \(J_{10} = |T_A \cap T_B| / |T_A \cup T_B|\).
+
+**Worked Jambi Result:** Zero red-line cells leak into `P3_ROUTINE`, and the `30`-plot spaced (`>= 500 m`) VVB plan captures `P1_CRITICAL` hotspots **`1.92×` faster** than simple random sampling while preserving explicit inclusion probabilities \(\pi_c\) on routine probability plots.
+
+---
+
+## 7. Tropical Peatland Rewetting (`VM0007` WRC-RWE) & Fire Payback (`Module 06`)
+
+### Concept & Problem
+Drained tropical peat domes oxidize continuously into atmospheric \(\text{CO}_2\) and become hyper-flammable during El Niño droughts. Under Verra **`VM0007` (`VMD0042 BL-PEAT` / `VMD0046 M-PEAT`)** [@verra_vm0007_wrc], raising water-table depth (`WTD`) cuts \(\text{CO}_2\) oxidation *but* slightly increases anaerobic \(\text{CH}_4\) emissions, and a single `25 cm` peat fire can erase decades of rewetting gains.
+
+### Governing Equations
+
+1. **Exact Hydrological Rewetting Intersection (Excluding `SBO` Boreholes):** Separate built **`R1.2 KSE`** (*Sekat Kanal*) canal blocks from **`R1.1 SBO`** (*Sumur Bor*) fire boreholes, and solve the exact `EPSG:6933` drained and block-covered areas:
+   \[
+   A_{\text{drained}} = A\!\left(\Omega_{\text{peat}} \cap B_{500\text{m}}(\text{canals})\right), \qquad A_{\text{rewet}} = A\!\left(A_{\text{drained}} \cap B_{750\text{m}}(\text{KSE})\right)
+   \]
+
+2. **Hooijer et al. (2010) Linear WTD Model vs. IPCC (2014) Tier-1 Net Balance:** For an assumed water-table lift \(\Delta\text{WTD}\) (m) under Hooijer [@hooijer2010] (`91 tCO₂/ha/yr per m WTD`) versus **IPCC (2014) Wetlands Supplement** Tables `2.1`, `2.2`, `2.3`, and `3.1` [@ipcc2014_wetlands] (with rewetted \(\text{CH}_4\) penalty \(\Delta E_{\text{CH}_4} = E_{\text{CH}_4,\text{drained}} - E_{\text{CH}_4,\text{rewet}} = 1.41 - 1.53 = -0.12\,\text{tCO}_2\text{e/ha/yr}\)):
+   \[
+   E_{\text{net}}^{\text{Hooijer}} = A_{\text{rewet}} \cdot \left(91\,\Delta\text{WTD} + \Delta E_{\text{CH}_4}\right), \qquad E_{\text{net}}^{\text{IPCC}} = A_{\text{rewet}} \cdot \left(\text{EF}_{\text{CO}_2} + \text{EF}_{\text{DOC}} + \Delta E_{\text{CH}_4}\right)
+   \]
+
+3. **Single-Fire Carbon Reversal Payback:** For a `25 cm` peat burn releasing \(E_{\text{fire}} \approx 571\,\text{tCO}_2\text{e/ha}\) (IPCC Table `2.6` / `2.7` screening proxy), the number of rewetting years erased by one fire is:
+   \[
+   T_{\text{payback}} = \frac{E_{\text{fire}}}{E_{\text{net}} / A_{\text{rewet}}} \quad \left[\text{years}\right]
+   \]
+
+```{ojs}
+wrcCurves = d3.range(0.05, 0.75, 0.05).flatMap(lift => [
+  {lift: +lift.toFixed(2), model: "Hooijer Linear WTD (91 × ΔWTD - 0.12 CH₄)", rate: +(91 * lift - 0.12).toFixed(2)},
+  {lift: +lift.toFixed(2), model: "IPCC Tier-1 Shrub/Sec. Forest (20.23 t/ha/yr)", rate: 20.23},
+  {lift: +lift.toFixed(2), model: "IPCC Tier-1 Plantation/Crop (52.10 t/ha/yr)", rate: 52.10}
+])
+
+withDownload(Plot.plot({
+  width: Math.min(width, 760), height: 255, marginLeft: 55,
+  x: {label: "Sustained Water-Table Lift ΔWTD (m)", grid: true},
+  y: {label: "Net Avoided Emissions (tCO₂e/ha/yr)", domain: [0, 68], grid: true},
+  color: {legend: true, domain: ["Hooijer Linear WTD (91 × ΔWTD - 0.12 CH₄)", "IPCC Tier-1 Shrub/Sec. Forest (20.23 t/ha/yr)", "IPCC Tier-1 Plantation/Crop (52.10 t/ha/yr)"], range: ["#0284c7", "#2d6a4f", "#d97706"]},
+  marks: [
+    Plot.lineY(wrcCurves, {x: "lift", y: "rate", stroke: "model", strokeWidth: 2.4, tip: true}),
+    Plot.ruleX([0.35], {stroke: "#b91c1c", strokeDasharray: "4,3", strokeWidth: 1.5}),
+    Plot.text([{x: 0.36, y: 62, t: "PP 57/2016 target (ΔWTD = 0.35 m -> 31.73 t/ha/yr)"}], {x: "x", y: "y", text: "t", textAnchor: "start", fill: "#b91c1c", fontSize: 9.5, fontWeight: 700})
+  ]
+}), "methods-peat-hooijer-vs-ipcc", "Why peatland emission factors diverge sharply: at ΔWTD = 0.35 m, Hooijer (31.73 tCO₂e/ha/yr) exceeds IPCC shrubland (20.23) by +56.8%, making continuous dipwell WTD logs mandatory.")
+```
+
+**Worked Pulang Pisau & Jambi Result:** Excluding `1,025` `SBO` fire boreholes leaves `4,269 ha` (`24.1%`) near built `KSE` blocks in Pulang Pisau (`135,444 tCO₂e/yr` Hooijer vs. `86,355 tCO₂e/yr` IPCC, `+56.8%` divergence; `18.0 yr` to `28.2 yr` fire payback), while Jambi's Londerang peat dome has `0` built `KSE` blocks (`100%` unblocked greenfield gap).
+
+---
+
+## 8. Jurisdictional & Nested REDD+ (`JNR v4.1` & `VM0048 / VT0007`) (`Module 07`)
+
+### Concept & Problem
+Legacy REDD+ projects picked their own reference regions and inflated baselines. Under Verra **`VM0048` / `VMD0055` / `VT0007`** and **`JNR v4.1`** [@verra_vm0048; @verra_jnr], a jurisdiction fixes a single historical Forest Reference Emission Level (`FREL`) and allocates Activity Data (`AD`) downward to nested projects using an empirically validated spatial deforestation risk map.
+
+### Governing Equations
+
+1. **Out-of-Sample `VT0007` Logistic Risk Model:** Train an L2-regularized logistic regression strictly on early disturbance (`2014–2019`, \(y_c \in \{0, 1\}\)) using standardized covariates \(\mathbf{z}_c = [\text{dist\_edge},\,\text{elev},\,\text{slope},\,\ln(1+\rho_{\text{pop}}),\,\mathbb{I}_{\text{APL/HP}}]^\top\), and validate blindly out-of-sample on `2020–2023` (`ROC-AUC` and Top-20% capture lift):
+   \[
+   \hat{p}_c = \frac{1}{1 + \exp\!\left(-(\hat{\beta}_0 + \hat{\boldsymbol{\beta}}^\top \mathbf{z}_c)\right)}, \qquad \min_{\beta_0, \boldsymbol{\beta}} \sum_{c \in \mathcal{F}_{2014}} \ln\!\left(1 + e^{-(2y_c - 1)(\beta_0 + \boldsymbol{\beta}^\top \mathbf{z}_c)}\right) + \frac{\lambda}{2}\|\boldsymbol{\beta}\|_2^2
+   \]
+
+2. **Exact Sum-Conserving Risk Allocation:** Allocate the jurisdictional historical Activity Data \(\text{FREL}_{\text{AD}}\) (ha/yr) across every remaining `2023` forest cell \(c \in \mathcal{F}_{2023}\) proportional to \(\hat{p}_c\) so nested parcels can **never** sum above the provincial cap:
+   \[
+   \text{AD}_c = \text{FREL}_{\text{AD}} \cdot \frac{\hat{p}_c}{\sum_{k \in \mathcal{F}_{2023}} \hat{p}_k}, \qquad \sum_{c \in \mathcal{F}_{2023}} \text{AD}_c \equiv \text{FREL}_{\text{AD}}
+   \]
+
+3. **Clear-Cut AUD vs. Degradation FREL Decomposition & `PBPH` Governance Split:** Avoid applying a clear-cut emission factor (`550 tCO₂e/ha`) to selective-logging degradation (`110 tCO₂e/ha`):
+   \[
+   \text{EF}_{\text{blend}} = f_{\text{AUD}} \cdot 550 + (1 - f_{\text{AUD}}) \cdot 110, \qquad \text{VCU}_{\text{company}} = (1 - \alpha_{\text{prov}}) \cdot \text{AD}_{\text{nested}}\,\text{EF}_{\text{blend}}(1 - b_{\text{JNR}})(1 - \ell_{\text{VMD0055}})
+   \]
+   where \(\alpha_{\text{prov}}\) is the **PBPH company-to-province & community contribution** (`PNBP` + Benefit-Sharing Plan under Indonesia **Perpres No. 110/2025** & **PermenLHK No. 7/2023** [@goi_perpres110_2025]).
+
+**Worked Berau vs. Jambi Contrast:** In Berau (93% canopy degradation), decomposing AUD vs. degradation lowers \(\text{EF}_{\text{blend}}\) to **`139.4 tCO₂e/ha`** (`OOS AUC = 0.808`), while in Jambi (77% clear-cut AUD), \(\text{EF}_{\text{blend}} = 449.0\,\text{tCO}_2\text{e/ha}\) (`OOS AUC = 0.761`).
+
+---
+
+## 9. Coastal Blue Carbon (`VM0033 v2.1`), Salinity `CH₄` Cliff & SLR Squeeze (`Module 08`)
+
+### Concept & Problem
+`70%–85%` of tropical mangrove carbon sits belowground in anaerobic intertidal sediments. Under Verra **`VM0033 v2.1`** [@verra_vm0033], crediting applies **strictly to tidal wetland restoration**, existing intact mangroves are non-additional baseline stock, imported **allochthonous** mineral sediment carbon must be deducted, and freshwater inflow crossing the **`18 ppt` salinity threshold** triggers a **`17.6×` methane (`CH₄`) jump**.
+
+### Governing Equations
+
+1. **Optical Mangrove Discrimination (`CMRI`):**
+   \[
+   \text{CMRI} = \text{NDVI} - \text{NDWI} = \frac{\text{NIR} - \text{Red}}{\text{NIR} + \text{Red}} - \frac{\text{Green} - \text{NIR}}{\text{Green} + \text{NIR}}
+   \]
+
+2. **Restoration-Only Net Removals (Unclamped, Net Sources Stay Negative):** Using **IPCC (2014) Ch. 4** Tables `4.2`, `4.4`, `4.12`, and `4.14` [@ipcc2014_wetlands] (`S_soil = 5.94 tCO₂/ha/yr`, `G_AGB = 16.37` Wet or `5.46` Dry `tCO₂/ha/yr`, `E_CH4 = 0.308` saline `>18 ppt` or `5.42` brackish `<18 ppt` `tCO₂e/ha/yr`, illustrative allochthonous deduction \(f_{\text{alloch}} = 0.25\)):
+   \[
+   R_{\text{net}} = A_{\text{rest}} \cdot \left[ S_{\text{soil}}\,(1 - f_{\text{alloch}}) + G_{\text{AGB}}(\text{climate}) - E_{\text{CH}_4}(\text{salinity}) \right]
+   \]
+
+3. **Automated Gate-0 Biome Applicability & Coastal Squeeze Ratio:** Inland sites with `0 ha` tidal mangroves and fluvial elevation `> 2 m` (like Muaro Jambi, `~80 km` inland) fail closed at Gate 0. On coastal corridors, `GEM-15` identifies the share of the landward mangrove buffer blocked by terrain slope \(\ge 5^\circ\) or built-up settlements under `+0.48 m` 2065 sea-level rise:
+   \[
+   \text{Squeeze \%} = 100\% \times \frac{A\!\left(\Omega_{\text{landward\_buf}} \cap (\{\theta \ge 5^\circ\} \cup \Omega_{\text{built}})\right)}{A(\Omega_{\text{landward\_buf}})}
+   \]
+
+**Worked Kwale, Kenya Result:** Over `398 ha` restorable intertidal flats (`1,730 ha` intact mangroves excluded as baseline stock), Tropical Wet saline removals (`8,157 tCO₂e/yr`) drop **`-24.9%`** under brackish salinity (`6,125 tCO₂e/yr`) and fall to `1,787 tCO₂e/yr` under Tropical Dry brackish conditions, while **`68.9%`** of the landward margin faces coastal squeeze by `2065`.
+
+---
+
+*For the dataset-by-dataset tradeoff archive, see [METHODOLOGY_TRADEOFFS.md](https://github.com/bennyistanto/vcsfordmrv-playbook/blob/main/METHODOLOGY_TRADEOFFS.md) or step directly into the executable Python walkthroughs in [Notebooks](../notebooks/index.qmd).*
+
+## References
+::: {#refs}
+:::

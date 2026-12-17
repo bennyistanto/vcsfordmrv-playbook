@@ -1,0 +1,349 @@
+---
+title: "Four Pilot Landscapes (Indonesia & Kenya)"
+subtitle: "How the exact same Verra VCS v5 Core Engine runs across four real-world landscapes on two continents: anchored by our ~22 × 22 km Jambi Flagship crucible"
+sidebar: guide
+---
+
+```{ojs}
+import {fmt, withDownload} from "../assets/js/dl.js"
+
+summary = FileAttachment("../data/summary.json").json()
+jambiPhaseB = FileAttachment("../data/jambi_phase_b_benchmark.json").json()
+wrcKalteng = FileAttachment("../data/kalteng_wrc_ccb/wrc_summary.json").json()
+jnrKaltim = FileAttachment("../data/kaltim_jnr_vm0048/jnr_summary.json").json()
+grid = FileAttachment("../data/grid_250m.csv").csv({typed: true})
+monthly = FileAttachment("../data/climate_monthly.csv").csv({typed: true})
+jambiKab = FileAttachment("../data/jambi_kabkota.geojson").json()
+sumatraProv = FileAttachment("../data/sumatra_provinces.geojson").json()
+parcels = FileAttachment("../data/parcels.geojson").json()
+podes = FileAttachment("../data/podes_villages.csv").csv({typed: true})
+
+aoiBox = summary.aoi.bbox_wgs84
+// D3 spherical projections expect clockwise exterior rings; auto-rewind any RFC 7946 CCW GeoJSON
+rewindForD3 = (fc) => {
+  const revRing = (ring) => [...ring].reverse();
+  const fixPoly = (coords) => coords.map(revRing);
+  const fixFeat = (f) => {
+    if (d3.geoArea(f) <= 2 * Math.PI) return f;
+    const g = f.geometry;
+    if (g.type === "Polygon") return {...f, geometry: {...g, coordinates: fixPoly(g.coordinates)}};
+    if (g.type === "MultiPolygon") return {...f, geometry: {...g, coordinates: g.coordinates.map(fixPoly)}};
+    return f;
+  };
+  return fc.type === "FeatureCollection"
+    ? {...fc, features: fc.features.map(fixFeat)}
+    : fixFeat(fc);
+}
+sumatraD3 = rewindForD3(sumatraProv)
+jambiD3 = rewindForD3(jambiKab)
+aoiFeature = rewindForD3({
+  type: "Feature",
+  properties: {name: "Jambi Pilot AOI (54,143 ha)"},
+  geometry: {
+    type: "Polygon",
+    coordinates: [[
+      [aoiBox[0], aoiBox[1]],
+      [aoiBox[0], aoiBox[3]],
+      [aoiBox[2], aoiBox[3]],
+      [aoiBox[2], aoiBox[1]],
+      [aoiBox[0], aoiBox[1]]
+    ]]
+  }
+})
+```
+
+::: {.story-hook}
+**One Engine, Four Real Landscapes Across Two Continents:**  
+Most carbon tutorials hardcode one simple polygon where everything passes cleanly. **VCS for dMRV** proves cross-ecosystem and cross-continent portability across **four distinct `~20 × 20 km` real-world pilots (`211,483 ha` total)**, each isolated in its own SHA-256-verified data bundle (`≤ 35 MB`) and local UTM zone!
+:::
+
+| Pilot Landscape | Country & UTM Zone | Area & Bundle | Verra Standard(s) | Core Stress-Test Crucible |
+| :--- | :--- | :---: | :--- | :--- |
+| **Flagship: Muaro Jambi / Batanghari** | Sumatra, Indonesia (`EPSG:32748`) | `54,143 ha` (`25.0 MB`, `17` layers) | Full 8-Chapter Suite (`VM0047`, `VM0007 WRC`, `JNR + VM0048`, `CCB / SD VISta`) | Mineral ARR vs. `57.7%` peat (`1,983 km` canals), `49` concessions (BioCF-ISFL `PBPH` nesting), `29` PODES villages → [Start Ch 01](../01-boundaries-and-eligibility.qmd) |
+| **Extension A: Pulang Pisau (Block C)** | Central Kalimantan (`EPSG:32750`) | `54,109 ha` (`22.5 MB`, `15` layers) | `VM0007` WRC-RWE + `CCB v3.1` + GoI PP `57/2016` | Deep peat (`45% ≥3 m`), `607 km` Ex-Mega Rice canals, `128` KSE vs. `1,025` SBO boreholes → [Extension A](../06-peatland-rewetting-ccb.qmd) |
+| **Extension B: Berau (Lesan Corridor)** | East Kalimantan (`EPSG:32650`, North!) | `54,139 ha` (`29.4 MB`, `12` layers) | `JNR v4.1` + `VM0048` / `VT0007` + Perpres `110/2025` | Nested `PBPH` company concessions (`8` polygons) under East Kalimantan FCPF ER-P, `+125.9%` baseline inflation → [Extension B](../07-redd-jnr-vm0048.qmd) |
+| **Extension C: Kwale / Gazi & Funzi Bay** | Coastal Kenya (`EPSG:32737`, Africa!) | `49,092 ha` (`17.3 MB`, `7` open global layers) | `VM0033 v2.1` + `CCB Gold` + `SD VISta` | 100% open global portability, brackish `<18 ppt` CH₄ cliff, `68.9%` 2065 SLR squeeze → [Extension C](../08-blue-carbon-kenya.qmd) |
+
+---
+
+## Deep-Dive: Why Jambi, Sumatra Is Our Flagship 8-Chapter Crucible
+
+We chose our **`54,143 ha` (~24.5 × 22.1 km)** Jambi upland-to-peat transition straddling the **Batanghari River** and the western rim of **KHG Batanghari–Mendahara / Londerang** (`103.68°–103.90° E`, `1.54°–1.34° S`) as our full 8-chapter Flagship because **every major Verra VCS v5 failure mode collides here in one compact window**: mineral uplands vs. deep tropical peat, oil palm/rubber monocultures, El Niño fire scars, drained peat canals, **`49` real PRIMS/KLHK concession footprints** (enabling `PBPH`-anchored JNR nesting under Jambi's BioCF-ISFL ER-P), state *Kawasan Hutan* overlaps, and **29 real villages** from BPS PODES 2024 [@bps_podes2024; @klhk_kh2025; @brgm_prims].
+
+```{ojs}
+html`<div class="kpi-row">
+  <div class="kpi"><div class="v">54,143 ha</div><div class="l">total AOI footprint (24.5 × 22.1 km; 8,910 cells at 250 m)</div></div>
+  <div class="kpi kpi-warn"><div class="v">42.3% / 57.7%</div><div class="l">mineral-soil upland vs. mapped tropical peatland (PRIMS ∪ KLHK)</div></div>
+  <div class="kpi"><div class="v">${podes.length} villages</div><div class="l">core Jambi <em>desa</em> matched 1:1 in BPS PODES 2024</div></div>
+  <div class="kpi"><div class="v">2–35 m</div><div class="l">GEM-15 elevation range from Batanghari River to upland ridges</div></div>
+  <div class="kpi"><div class="v">4 parcels</div><div class="l">synthetic diagnostic test blocks (<code>ARR-01</code> to <code>ARR-04</code>, 1,107.5 ha)</div></div>
+</div>`
+```
+
+## Where Is the Pilot AOI? (Sumatra & Jambi Province Locator Maps)
+
+The **red rectangle** on the Jambi Province map below marks the exact study boundary across eastern **Muaro Jambi** and southern **Tanjung Jabung Timur**, just east of **Kota Jambi** along the lower Batanghari River corridor. Hover any province or regency to inspect its name:
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-5}
+```{ojs}
+withDownload(Plot.plot({
+  width: Math.min(width, 340),
+  height: 360,
+  projection: {type: "mercator", domain: sumatraD3, inset: 8},
+  marks: [
+    Plot.geo(sumatraD3, {
+      fill: d => d.properties.is_jambi ? "#2d6a4f" : "#e2e8f0",
+      stroke: "#64748b",
+      strokeWidth: 0.7,
+      title: d => d.properties.provinsi
+    }),
+    Plot.geo(aoiFeature, {fill: "rgba(220, 38, 38, 0.45)", stroke: "#dc2626", strokeWidth: 2.2}),
+    Plot.dot([{lon: 103.79, lat: -1.44}], {x: "lon", y: "lat", r: 5.5, fill: "none", stroke: "#dc2626", strokeWidth: 2}),
+    Plot.text([{lon: 102.5, lat: -1.75, label: "JAMBI"}], {
+      x: "lon", y: "lat", text: "label", fill: "#ffffff", fontWeight: 700, fontSize: 10
+    })
+  ]
+}), "aoi-sumatra-context", "Sumatra context: Jambi Province highlighted in emerald with red AOI marker.")
+```
+:::
+
+::: {.g-col-12 .g-col-md-7}
+```{ojs}
+withDownload(Plot.plot({
+  width: Math.min(width, 480),
+  height: 360,
+  projection: {type: "mercator", domain: jambiD3, inset: 10},
+  marks: [
+    Plot.geo(jambiD3, {
+      fill: d => d.properties.is_aoi_regency ? "#b7e4c7" : "#f1f5f9",
+      stroke: "#475569",
+      strokeWidth: 0.9,
+      tip: true,
+      title: d => `${d.properties.kabupaten}${d.properties.is_aoi_regency ? " (Contains Pilot AOI)" : ""}`
+    }),
+    Plot.geo(aoiFeature, {
+      fill: "rgba(220, 38, 38, 0.25)",
+      stroke: "#dc2626",
+      strokeWidth: 2.8
+    }),
+    Plot.text([{lon: 103.55, lat: -1.16, label: "Pilot AOI (54,143 ha)"}], {
+      x: "lon", y: "lat", text: "label", fill: "#b91c1c", fontWeight: 700, fontSize: 11, stroke: "#ffffff", strokeWidth: 3, paintOrder: "stroke"
+    })
+  ]
+}), "aoi-jambi-province-locator", "Jambi Province (11 regencies/cities): red box marks the exact Muaro Jambi / Tanjung Jabung Timur AOI.")
+```
+:::
+
+:::
+
+## Landscape Fact-Sheet: Jambi by the Numbers
+
+### 1. Soil Gate & Legal Forest Estate (`Kawasan Hutan 2025`)
+
+Over half of the AOI (`57.7%`) sits on mapped tropical peatland (strictly excluded from mineral-soil VM0047 ARR [@verra_vm0047]), while the land-tenure mosaic splits cleanly between non-forest `APL` (mineral uplands & settled riverbanks) and state production forest `HP` [@klhk_kh2025]:
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+soilBreakdown = {
+  const cellHa = 6.25;
+  let peat = 0, edge = 0, upland = 0;
+  for (const r of grid) {
+    if (r.peat_union_pct > 0) peat += cellHa;
+    else if (r.near_peat_edge_250m) edge += cellHa;
+    else upland += cellHa;
+  }
+  const rows = [
+    {zone: "Mapped Peatland", ha: peat, c: "#6b4f3b"},
+    {zone: "Mineral Upland", ha: upland, c: "#2d6a4f"},
+    {zone: "Peat Edge (≤250 m)", ha: edge, c: "#d97706"}
+  ];
+  return withDownload(Plot.plot({
+    width: Math.min(width, 380), height: 220, marginLeft: 135, marginRight: 65,
+    x: {label: "Area (ha)", grid: true},
+    y: {label: null, domain: rows.map(d => d.zone)},
+    marks: [
+      Plot.barX(rows, {x: "ha", y: "zone", fill: "c", rx: 4, tip: true}),
+      Plot.text(rows, {x: "ha", y: "zone", text: d => `${fmt.int(d.ha)} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontWeight: 600, fontSize: 11})
+    ]
+  }), "aoi-mineral-vs-peat", "Peatland union (PRIMS BRGM ∪ KLHK SIMONTANA) covers 57.7% of the AOI.");
+}
+```
+:::
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+khBreakdown = {
+  const counts = d3.rollup(grid, v => v.length * 6.25, d => d.kh_code || "OTHER");
+  const palette = {APL: "#52b788", HP: "#f59e0b", HL: "#1d4ed8", HPK: "#dc2626", HPT: "#d97706", OTHER: "#94a3b8"};
+  const rows = Array.from(counts, ([code, ha]) => ({code, ha, c: palette[code] || "#94a3b8"}))
+    .sort((a, b) => b.ha - a.ha);
+  return withDownload(Plot.plot({
+    width: Math.min(width, 380), height: 220, marginLeft: 65, marginRight: 65,
+    x: {label: "Area (ha)", grid: true},
+    y: {label: null, domain: rows.map(d => d.code)},
+    marks: [
+      Plot.barX(rows, {x: "ha", y: "code", fill: "c", rx: 4, tip: true}),
+      Plot.text(rows, {x: "ha", y: "code", text: d => `${fmt.int(d.ha)} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontWeight: 600, fontSize: 11})
+    ]
+  }), "aoi-kawasan-hutan-mix", "KLHK Kawasan Hutan 2025 composition across the 8,910 cells.");
+}
+```
+:::
+
+:::
+
+### 2. Topography (GEM-15 Elevation) & 26-Year Equatorial Climate Normal
+
+Notice how tightly elevation separates the low-lying eastern peat dome (`3–8 m`) from the gently rolling western mineral uplands (`8–35 m`), while **CHIRPS + ERA5-Land (`2000–2025`)** reveal Jambi's sharp **June–September dry season**: the exact window when peat drainage canals turn El Niño droughts into severe fires [@gem15; @stagge2015]:
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+withDownload(Plot.plot({
+  width: Math.min(width, 380), height: 260, marginLeft: 48,
+  x: {label: "GEM-15 Elevation (m above EGM2008)", domain: [0, 36], grid: true},
+  y: {label: "250 m Cells", grid: true},
+  color: {legend: true, domain: ["Mineral Soil", "Mapped Peatland"], range: ["#2d6a4f", "#6b4f3b"]},
+  marks: [
+    Plot.rectY(
+      grid.filter(r => isFinite(r.gem15_elev_m)),
+      Plot.binX({y: "count"}, {
+        x: "gem15_elev_m",
+        fill: r => r.peat_union_pct > 0 ? "Mapped Peatland" : "Mineral Soil",
+        thresholds: 24,
+        tip: true
+      })
+    )
+  ]
+}), "aoi-elevation-histogram", "Datum-aligned 15 m GEM-15 + COPDEM elevation profile across mineral vs. peat soils.")
+```
+:::
+
+::: {.g-col-12 .g-col-md-6}
+```{ojs}
+climNormal = {
+  const mNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const byM = d3.range(1, 13).map(m => {
+    const sub = monthly.filter(r => r.month === m);
+    return {
+      m: mNames[m - 1],
+      pr: d3.mean(sub, r => r.chirps_precip_mm),
+      t: d3.mean(sub, r => r.era5_temp_2m_c)
+    };
+  });
+  return withDownload(Plot.plot({
+    width: Math.min(width, 380), height: 260, marginLeft: 50,
+    x: {label: "Calendar Month (2000–2025 mean)", domain: mNames},
+    y: {label: "Mean CHIRPS Rainfall (mm/month)", grid: true},
+    marks: [
+      Plot.barY(byM, {
+        x: "m", y: "pr",
+        fill: d => d.pr < 150 ? "#d97706" : "#2e8b99",
+        rx: 3, tip: true,
+        channels: {"Mean Temp (°C)": d => fmt.d1(d.t)}
+      }),
+      Plot.ruleY([150], {stroke: "#b91c1c", strokeDasharray: "4,3"})
+    ]
+  }), "aoi-monthly-climatology", "Amber bars (<150 mm/mo) mark Jambi's Jun–Sep dry fire window; hover for mean ERA5 temperature.");
+}
+```
+:::
+
+:::
+
+## What Are the 4 Labeled Squares (`ARR-01` to `ARR-04`) on Every Map?
+
+Throughout this playbook you will see **four black square outlines labeled `ARR-01` through `ARR-04`** (`~277 ha` each, `1,107.5 ha` total). They are **deliberate synthetic diagnostic test parcels** (not real commercial carbon projects) strategically positioned so a reader can witness **all four real-world Verra audit outcomes** inside a single Jambi landscape:
+
+```{ojs}
+pTable = summary.modules["04_socioeconomic_safeguards"].claim.metrics.parcel_table
+Inputs.table(pTable, {
+  columns: [
+    "unit_id", "area_ha", "peatland_overlap_pct", "forest_estate_class",
+    "concession_overlap_pct", "sk_pelepasan_overlap_pct",
+    "klhk_livelihood_displacement_pct", "podes_desa_names"
+  ],
+  header: {
+    unit_id: "Test Parcel", area_ha: "Area (ha)", peatland_overlap_pct: "Peat %",
+    forest_estate_class: "KH Class", concession_overlap_pct: "Concession %",
+    sk_pelepasan_overlap_pct: "SK Overlap %", klhk_livelihood_displacement_pct: "Active Ag/Settle %",
+    podes_desa_names: "Intersecting Villages (≥1%)"
+  },
+  layout: "auto"
+})
+```
+
+* **`ARR-01` (APL Settled Road Corridor):** Clean mineral soil on `APL`, zero peat, zero mapped concession, yet high road accessibility and smallholder mosaic requiring VMD0054 household livelihood verification.
+* **`ARR-02` (APL Concession Mosaic):** Clean mineral soil on `APL`, *but* `100%` PRIMS concession overlap, active plantation/agriculture cover, and overlaps a village reporting recent mass conflict (`P1 Critical`).
+* **`ARR-03` (HP State Production Forest & Peat Edge):** Sits inside state `HP` (requiring Kemenhut `PBPH` / *Perhutanan Sosial* consent) right along the northern mineral–peat edge (triggering mandatory `< 250 m` soil-auger plots!).
+* **`ARR-04` (HP + SK Pelepasan on Tropical Peat):** Sits `100%` on mapped tropical peatland; immediately gated out (`EXCLUDED_PEAT`) in Chapter 1 so belowground peat emissions are never misaccounted under mineral-soil VM0047.
+
+## Modularity Proven Two Ways: Same-AOI Cross-Test (Jambi) + Cross-AOI Transfer (Kalimantan & Kenya)
+
+Why do our **Applied Extensions (Phase B)** feature Central Kalimantan, East Kalimantan, and Coastal Kenya instead of running everything solely in Jambi? **To prove modularity in both dimensions:**
+
+1. **Same-AOI Multi-Standard Proof (Jambi Flagship):** Using **zero extra datasets** (just swapping the `--config` YAML on Jambi's existing `24.99 MB` `data/` bundle) both **Module 06 (`VM0007 WRC-RWE + CCB`)** and **Module 07 (`JNR + VM0048 / VT0007`)** execute cleanly on Jambi's `57.7%` Londerang peat dome and World Bank **BioCF-ISFL** jurisdictional corridor! *(Only Module 08 `VM0033` Coastal Blue Carbon cannot run on inland Muaro Jambi, because the site sits ~80 km inland with zero intertidal mangroves, making Kwale, Kenya essential to prove coastal biome & cross-continent transferability.)*
+2. **Cross-AOI & Cross-Continent Transfer Proof (Kalteng, Kaltim, Kenya):** Running the exact same Python modules across **different provinces, UTM zones (`32748` / `32750` / `32650` / `32737`), hemispheres, and continents** proves zero hardcoded geography, while showcasing real-world features Jambi's AOI lacks (built BRGM `KSE` vs. `SBO` blocks & `GWL` telemetry in Pulang Pisau; intact `89%` Dipterocarp FCPF forest in Berau; intertidal mangroves & `GlobalFallback` mode in Kenya).
+
+::: {.callout-note}
+**Indonesia JNR Institutional Design (`PBPH` Company vs. Provincial Government):** Under Perpres No. 110/2025 and PermenLHK No. 7/2023, provincial governments (Jambi BioCF-ISFL and East Kalimantan FCPF) host the jurisdictional FREL and receive public Results-Based Payments (`RBP`) via BPDLH, rather than selling commercial carbon credits directly. Commercial nested REDD+ projects in both [Chapter 07](../jambi-07-redd-jnr-biocf.qmd) (`49` anonymized concession polygons) and [Extension B](../07-redd-jnr-vm0048.qmd) (`8` anonymized `PBPH` concession polygons) therefore model an authorized **`PBPH` concession company** collaborating with the provincial ER-P and contributing fiscal/benefit-sharing revenue back to the province and local communities.
+:::
+
+```{ojs}
+jw = jambiPhaseB.jambi_wrc
+jj = jambiPhaseB.jambi_jnr
+jjm = jambiPhaseB.jambi_jnr_model
+jjn = jambiPhaseB.jambi_jnr_nesting
+kw = wrcKalteng.twin_track.claim.metrics.aoi_summary
+kj = jnrKaltim.twin_track.claim.metrics.aoi_summary
+kjm = jnrKaltim.twin_track.claim.metrics.shadow_vt0007_model
+kjn = jnrKaltim.twin_track.claim.metrics.jnr_nesting_reconciliation
+
+transferRows = [
+  {
+    mod: "Module 06 - VM0007 WRC + CCB",
+    jambi: `${fmt.int(jw.aoi_peat_area_ha)} ha peat (${jw.aoi_peat_union_pct}%) • ${jw.aoi_canal_length_km.toFixed(0)} km canals (${jw.aoi_canal_density_km_per_km2} km/km²) • ${fmt.int(jw.aoi_drained_peat_ha)} ha drained (100% unblocked greenfield gap; only ${jw.aoi_deep_peat_gt300cm_pct}% ≥3 m deep)`,
+    ext: `Central Kalimantan Block C (EPSG:32750): ${fmt.int(kw.aoi_peat_area_ha)} ha peat (${kw.aoi_peat_union_pct}%) • ${kw.aoi_canal_length_km.toFixed(0)} km canals • ${kw.kse_canal_blocks_total} KSE blocks vs. ${kw.sbo_boreholes_total} SBO boreholes • ${kw.gwl_stations_total} GWL stations • ${kw.aoi_deep_peat_gt300cm_pct}% ≥3 m deep`
+  },
+  {
+    mod: "Module 07 - JNR + VM0048 / VT0007",
+    jambi: `Jambi BioCF-ISFL (EPSG:32748, 49 concessions): OOS 2020–23 AUC = ${jjm.oos_roc_auc_2020_2023.toFixed(3)} (${jjm.oos_top20_capture_lift_x}× lift) • ${jj.jurisdictional_annual_ad_ha_yr} ha/yr disturbance (77% clear-cut AUD → blended EF ${jjn.blended_disturbance_ef_tco2e_ha} tCO₂e/ha) • PBPH company nested under province`,
+    ext: `East Kalimantan Berau FCPF (EPSG:32650, 8 PBPH polygons): OOS AUC = ${kjm.oos_roc_auc_2020_2023.toFixed(3)} (${kjm.oos_top20_capture_lift_x}× lift) • ${kj.jurisdictional_annual_ad_ha_yr} ha/yr (93% degradation → blended EF ${kjn.blended_disturbance_ef_tco2e_ha} tCO₂e/ha) • +125.9% HL inflation`
+  },
+  {
+    mod: "Module 08 - VM0033 Blue Carbon + SD VISta",
+    jambi: "Inapplicable - Muaro Jambi sits ~80 km inland (0 ha intertidal mangroves), proving why biome transfer requires a coastal AOI.",
+    ext: "Kwale / Gazi Bay, Kenya (EPSG:32737, Africa): 1,730 ha intact baseline mangroves + 398 ha restorable flats on 100% open global data (17.3 MB) • -24.9% brackish CH₄ haircut • 68.9% 2065 SLR squeeze"
+  }
+]
+
+html`<table class="table table-sm" style="font-size:0.86rem;">
+  <thead>
+    <tr>
+      <th style="width:22%;">Phase B Module</th>
+      <th style="width:39%;">Same-AOI Run: Jambi Flagship (Zero Extra Data)</th>
+      <th style="width:39%;">Transferability Extension AOI</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${transferRows.map(r => html`<tr>
+      <td><strong>${r.mod}</strong></td>
+      <td>${r.jambi}</td>
+      <td>${r.ext}</td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
+
+Reproduce the same-AOI Jambi cross-tests locally anytime with a single config swap:
+
+```bash
+# Same Jambi Flagship data/ bundle (24.99 MB), three different Verra standards:
+python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml --no-web-export
+python -m modules.07_redd_jnr_vm0048.run  --config config/projects/jambi_jnr_vm0048.yaml --no-web-export
+```

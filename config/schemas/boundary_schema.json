@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vcsfordmrv-playbook.org/schemas/boundary_schema.json",
+  "title": "VCS v5 Validated Boundary & Peatland Screening Gate Summary",
+  "type": "object",
+  "required": [
+    "project_id",
+    "submission_crs",
+    "equal_area_crs",
+    "compliance_level",
+    "verra_clauses",
+    "topology_validation",
+    "peatland_screening_gate",
+    "parcels"
+  ],
+  "properties": {
+    "project_id": { "type": "string", "minLength": 1 },
+    "submission_crs": { "type": "string", "const": "EPSG:4326" },
+    "equal_area_crs": { "type": "string", "minLength": 1 },
+    "compliance_level": {
+      "type": "string",
+      "enum": ["audit_ready", "screening_proxy", "forensic_signal"]
+    },
+    "verra_clauses": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "topology_validation": {
+      "type": "object",
+      "required": [
+        "all_valid",
+        "self_intersections_count",
+        "overlap_count",
+        "sliver_count",
+        "total_area_ha"
+      ],
+      "properties": {
+        "all_valid": { "type": "boolean" },
+        "self_intersections_count": { "type": "integer", "minimum": 0 },
+        "overlap_count": { "type": "integer", "minimum": 0 },
+        "sliver_count": { "type": "integer", "minimum": 0 },
+        "total_area_ha": { "type": "number", "minimum": 0 }
+      }
+    },
+    "peatland_screening_gate": {
+      "type": "object",
+      "required": [
+        "sources_checked",
+        "peat_overlap_detected",
+        "peat_overlap_area_ha",
+        "peat_overlap_pct",
+        "excluded_parcel_ids"
+      ],
+      "properties": {
+        "sources_checked": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "peat_overlap_detected": { "type": "boolean" },
+        "peat_overlap_area_ha": { "type": "number", "minimum": 0 },
+        "peat_overlap_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "excluded_parcel_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "parcels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["parcel_id", "role", "area_ha", "eligible_mineral_arr"],
+        "properties": {
+          "parcel_id": { "type": "string", "minLength": 1 },
+          "role": {
+            "type": "string",
+            "enum": ["project_area", "control_candidate", "leakage_belt", "excluded_peat"]
+          },
+          "area_ha": { "type": "number", "exclusiveMinimum": 0 },
+          "eligible_mineral_arr": { "type": "boolean" },
+          "exclusion_reason": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

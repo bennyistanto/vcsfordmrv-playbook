@@ -1,0 +1,27 @@
+/*-- scss:defaults --*/
+// Twin-Track Light Theme layered on Bootswatch "cosmo":
+// Forest emerald for Claim / biophysical integrity; VVB amber/crimson for Red-Team Stress-Tests.
+$vcs-emerald: #2d6a4f;
+$vcs-amber: #d97706;
+$vcs-crimson: #b91c1c;
+$vcs-ink: #1b2420;
+
+$primary: $vcs-emerald;
+$link-color: $vcs-emerald;
+$navbar-bg: #ffffff;
+$navbar-fg: $vcs-ink;
+$navbar-hl: $vcs-emerald;
+$body-color: $vcs-ink;
+$footer-bg: #f8faf8;
+
+/*-- scss:rules --*/
+.navbar { border-bottom: 3px solid $vcs-amber; }
+h1.title, h2 { color: $vcs-ink; }
+h2 { border-bottom: 2px solid rgba($vcs-amber, 0.45); padding-bottom: 0.22rem; margin-top: 1.8rem; }
+.callout-note { border-left-color: $vcs-emerald !important; }
+.callout-warning { border-left-color: $vcs-amber !important; }
+.callout-important { border-left-color: $vcs-crimson !important; }
+.track-card { border-top: 4px solid $vcs-amber; }
+.kpi .v { color: $vcs-emerald; }
+.kpi.kpi-warn .v { color: $vcs-amber; }
+.kpi.kpi-fail .v { color: $vcs-crimson; }

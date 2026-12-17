@@ -1,0 +1,137 @@
+{
+  "manifest_version": "1.1.0",
+  "generated_at_utc": "2026-12-16T16:22:08.890694+00:00",
+  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "aoi_id": "berau_lesan_talisayan_redd_frontier",
+  "bbox_wgs84": [
+    117.28,
+    1.5,
+    117.5,
+    1.7
+  ],
+  "size_budget_mb": 35.0,
+  "total_size_mb": 29.3895,
+  "status": "staged_ready",
+  "files": [
+    {
+      "dataset_id": "admin_boundaries",
+      "path": "data/aois/kaltim_jnr_vm0048/boundaries/admin_boundaries.parquet",
+      "size_mb": 0.0548,
+      "sha256": "23526a8cb4ea0c6adc9ba16c1f85e48bb7c42b0442659320892103c5267ced80",
+      "license": "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
+    },
+    {
+      "dataset_id": "climate_cmip6_cckp",
+      "path": "data/aois/kaltim_jnr_vm0048/climate/cmip6_cckp_nprt.parquet",
+      "size_mb": 0.0075,
+      "sha256": "2ba4e6b83354efb9c57fea3a926b211122c92dbc69f90e2892b2592499b7c05f",
+      "license": "CC BY 4.0 (World Bank CCKP)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25)"
+    },
+    {
+      "dataset_id": "climate_historical_fire",
+      "path": "data/aois/kaltim_jnr_vm0048/climate/historical_climate_fire.parquet",
+      "size_mb": 0.0256,
+      "sha256": "82b1dc8abb548e9431c0823f61ed6fed6a8b11ab08f0d060e3dcf752c2fb7e47",
+      "license": "Copernicus Open Access / NASA & UCSB Public Domain",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+    },
+    {
+      "dataset_id": "hansen_gfc_comparison",
+      "path": "data/aois/kaltim_jnr_vm0048/eo/hansen_gfc_comparison.tif",
+      "size_mb": 0.3567,
+      "sha256": "ab014cb1207960648efefd72aeb7a5749ced226a5b767ef2eeccd0be676bd94b",
+      "license": "CC BY 4.0 (UMD/GLAD)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:UMD/hansen/global_forest_change_2025_v1_13"
+    },
+    {
+      "dataset_id": "hls_optical_merged",
+      "path": "data/aois/kaltim_jnr_vm0048/eo/hls_l30_s30_composites.tif",
+      "size_mb": 11.9253,
+      "sha256": "527e416e94d98761b934e5597a30692247d9597e4ea99569238d799eb8986214",
+      "license": "NASA/USGS Public Domain",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(2023-2024)"
+    },
+    {
+      "dataset_id": "jrc_tmf",
+      "path": "data/aois/kaltim_jnr_vm0048/eo/jrc_tmf_annual.tif",
+      "size_mb": 0.2864,
+      "sha256": "65a40402d30819308e2d542a925b11f10c18639a7f4c01aeb50345d3823b2a31",
+      "license": "CC BY 4.0 (European Commission JRC)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+    },
+    {
+      "dataset_id": "klhk_landcover_2024",
+      "path": "data/aois/kaltim_jnr_vm0048/eo/klhk_landcover_2024.parquet",
+      "size_mb": 0.1256,
+      "sha256": "fc3d41cd27bc269eae070b0b6f0e0715c99469e82ad7edd5e712eac727c88f3f",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
+    },
+    {
+      "dataset_id": "sentinel1_sar_rtc",
+      "path": "data/aois/kaltim_jnr_vm0048/eo/sentinel1_rtc_composites.tif",
+      "size_mb": 4.5368,
+      "sha256": "40a9e36404464d5b880cebc1756f9e0e90837b63874e8645493506679a5e3689",
+      "license": "Copernicus Open Access",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+    },
+    {
+      "dataset_id": "bps_podes_2024_desa",
+      "path": "data/aois/kaltim_jnr_vm0048/socio/bps_podes_2024_desa.parquet",
+      "size_mb": 0.125,
+      "sha256": "cfbbff31e8ee0f0e93ed495960d3d3676581b53046e568bbb829e8c0246165ac",
+      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=11;buffer_5km)"
+    },
+    {
+      "dataset_id": "klhk_kawasan_hutan_2025",
+      "path": "data/aois/kaltim_jnr_vm0048/socio/kawasan_hutan_2025.parquet",
+      "size_mb": 0.2478,
+      "sha256": "80fe6806792e29805ea4f578a86ae1108ecd802c1dfb1d9917d731e34df593a7",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
+    },
+    {
+      "dataset_id": "worldpop_population_2024",
+      "path": "data/aois/kaltim_jnr_vm0048/socio/worldpop_2024.tif",
+      "size_mb": 0.0131,
+      "sha256": "26a8ffa6081f3b4ba1fb17ef1e42b4371caf80c9398be27f27601fa9433ef631",
+      "license": "CC BY 4.0 (WorldPop)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:WorldPop/GP/100m/R2025A/v1/pop(IDN,2024,settlement_constrained_unmasked0_mass_conserved)"
+    },
+    {
+      "dataset_id": "topography_gem15_copdem",
+      "path": "data/aois/kaltim_jnr_vm0048/topography/gem15_copdem_fused.tif",
+      "size_mb": 11.685,
+      "sha256": "c18e5a76702b598015e1f82378d2edf9bd15e0c8e6c14c81fc519f76d956a116",
+      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": "EGM2008_harmonized",
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=17.4591)"
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "manifest_version": "1.1.0",
+  "generated_at_utc": "2026-12-16T15:50:50.870227+00:00",
+  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "aoi_id": "pulang_pisau_jabiren_block_c_peat",
+  "bbox_wgs84": [
+    114.06,
+    -2.62,
+    114.28,
+    -2.42
+  ],
+  "size_budget_mb": 35.0,
+  "total_size_mb": 22.4478,
+  "status": "staged_ready",
+  "files": [
+    {
+      "dataset_id": "admin_boundaries",
+      "path": "data/aois/kalteng_wrc_ccb/boundaries/admin_boundaries.parquet",
+      "size_mb": 0.0335,
+      "sha256": "bf03f28b9d5bcff2c43de1e969f900de3dfbc7a8434b5680b6bb95e2d2f9e388",
+      "license": "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
+    },
+    {
+      "dataset_id": "climate_cmip6_cckp",
+      "path": "data/aois/kalteng_wrc_ccb/climate/cmip6_cckp_nprt.parquet",
+      "size_mb": 0.0076,
+      "sha256": "156a6e02fc8c5571114b4ae0b7bffe5ee62a23195ae2b4819652b24c33d39d59",
+      "license": "CC BY 4.0 (World Bank CCKP)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25)"
+    },
+    {
+      "dataset_id": "climate_historical_fire",
+      "path": "data/aois/kalteng_wrc_ccb/climate/historical_climate_fire.parquet",
+      "size_mb": 0.0263,
+      "sha256": "2179eaa83a983b7b96e892ae0f74fa560cb8573467d9710ee98b0dd664027950",
+      "license": "Copernicus Open Access / NASA & UCSB Public Domain",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+    },
+    {
+      "dataset_id": "hls_optical_merged",
+      "path": "data/aois/kalteng_wrc_ccb/eo/hls_l30_s30_composites.tif",
+      "size_mb": 11.5964,
+      "sha256": "c7ca47ae32901cb9d5e5c610db8b4dcf1c282949fc4b9cffaae6b772c2777958",
+      "license": "NASA/USGS Public Domain",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(2023-2024)"
+    },
+    {
+      "dataset_id": "jrc_tmf",
+      "path": "data/aois/kalteng_wrc_ccb/eo/jrc_tmf_annual.tif",
+      "size_mb": 0.4659,
+      "sha256": "81fe00368cae4507f747ea6d692f4222733cd2601054197fefcc15ad34b7442e",
+      "license": "CC BY 4.0 (European Commission JRC)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+    },
+    {
+      "dataset_id": "klhk_landcover_2024",
+      "path": "data/aois/kalteng_wrc_ccb/eo/klhk_landcover_2024.parquet",
+      "size_mb": 0.1092,
+      "sha256": "19f290f2abca9f2216bc1673f8c80232e0fdaa172bc697acfb2cf9197caccbf8",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
+    },
+    {
+      "dataset_id": "sentinel1_sar_rtc",
+      "path": "data/aois/kalteng_wrc_ccb/eo/sentinel1_rtc_composites.tif",
+      "size_mb": 4.3717,
+      "sha256": "fe70c890c5dcc572a99ae0733c02de5d8a3112f879fbe2e9a4bbe3136e0126a3",
+      "license": "Copernicus Open Access",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+    },
+    {
+      "dataset_id": "peat_rewetting_infra",
+      "path": "data/aois/kalteng_wrc_ccb/peatland/peat_rewetting_infra.parquet",
+      "size_mb": 0.0678,
+      "sha256": "55eea24b2eedfeb930f4df29c3aeb88158c5d63feb07c59cf4e1b6ccf0b20128",
+      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg)"
+    },
+    {
+      "dataset_id": "peatland_klhk_khg",
+      "path": "data/aois/kalteng_wrc_ccb/peatland/peatland_klhk_khg.parquet",
+      "size_mb": 0.0883,
+      "sha256": "47b4b55cbd71fb9a1a8930750a1dbd0b758392a815d900590974a04d1dd81bda",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_bbsdlp.geojson"
+    },
+    {
+      "dataset_id": "peatland_prims_brgm",
+      "path": "data/aois/kalteng_wrc_ccb/peatland/peatland_prims_brgm.parquet",
+      "size_mb": 0.0564,
+      "sha256": "2b609f1bac66a597df27b30907f2905e226ee0199f7abd97f9d57d698e90698c",
+      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_PEAT_DIR/prims_area_gambut.geojson"
+    },
+    {
+      "dataset_id": "bps_podes_2024_desa",
+      "path": "data/aois/kalteng_wrc_ccb/socio/bps_podes_2024_desa.parquet",
+      "size_mb": 0.0373,
+      "sha256": "241f691dd71da81f58d53cbea7b4c2b830425811f3d6065c5edfbe5f6e4e9947",
+      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=14;buffer_5km)"
+    },
+    {
+      "dataset_id": "klhk_kawasan_hutan_2025",
+      "path": "data/aois/kalteng_wrc_ccb/socio/kawasan_hutan_2025.parquet",
+      "size_mb": 0.138,
+      "sha256": "125fe68100190df81c25a8d4ea6cd56618f7c32099a518d795197a3083aa9790",
+      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
+    },
+    {
+      "dataset_id": "socio_safeguards_layers",
+      "path": "data/aois/kalteng_wrc_ccb/socio/socio_layers.parquet",
+      "size_mb": 0.16,
+      "sha256": "4c2c1ea01149d0090c2a4c51515c192455634747312f41e217d27dc3ff2eb6e1",
+      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:PRIMS_BRGM(kawasan_hutan,konsesi,burnscar_2015_2019,jaringan_kanal;buffer_10km)"
+    },
+    {
+      "dataset_id": "worldpop_population_2024",
+      "path": "data/aois/kalteng_wrc_ccb/socio/worldpop_2024.tif",
+      "size_mb": 0.0322,
+      "sha256": "70709a343483aabb270e9aa4ccbc4c17808a2004d0e6bfbe512e935c92bbadbd",
+      "license": "CC BY 4.0 (WorldPop)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:WorldPop/GP/100m/R2025A/v1/pop(IDN,2024,settlement_constrained_unmasked0_mass_conserved)"
+    },
+    {
+      "dataset_id": "topography_gem15_copdem",
+      "path": "data/aois/kalteng_wrc_ccb/topography/gem15_copdem_fused.tif",
+      "size_mb": 5.2572,
+      "sha256": "9a96db6dd6d9432b5dca2c169e3c419bbbe19676c22c6fdba5fd9e4cba6ece6c",
+      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": "EGM2008_harmonized",
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=1.9404)"
+    }
+  ]
+}

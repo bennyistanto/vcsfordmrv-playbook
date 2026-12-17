@@ -1,0 +1,138 @@
+---
+title: "Start Here: The Twin-Track Philosophy & Verra VCS v5"
+subtitle: "A plain-English introduction to digital carbon accounting, why single-sensor scripts fail audits, and how to read every badge on this site"
+sidebar: guide
+---
+
+::: {.story-hook}
+**Think of a forest carbon audit like buying a house.**  
+A seller's brochure shows sunlit photos and a headline price (*the Proponent Claim*). Before wiring money, a serious buyer hires an independent home inspector to climb into the crawlspace, test the foundation for water damage, check the property deed at city hall, and talk to the neighbors (*the VVB Red-Team Stress-Test*).  
+**VCS for dMRV** puts both the brochure **and** the home inspector's report side by side on every single page.
+:::
+
+## What Is Digital MRV (dMRV) Under Verra VCS Version 5?
+
+**MRV** stands for **Monitoring, Reporting, and Verification**: the evidence chain that proves a tree-planting or forest-conservation project genuinely removed or prevented carbon dioxide emissions. **Digital MRV (dMRV)** automates parts of that chain using satellite imagery, radar, climate projections, digital land-tenure registries, and reproducible code with cryptographic (`SHA-256`) audit trails.
+
+Under **Verra Verified Carbon Standard (VCS) Version 5** [@verra_vcs_v5], this v1 playbook anchors on three real, interconnected Verra instruments for **Afforestation, Reforestation, and Revegetation (ARR)** on mineral soils (**VM0047** [@verra_vm0047], **VMD0054** [@verra_vmd0054], and **AFOLU NPRT** [@verra_nprt]) with a Phase B roadmap expanding to **CCB** [@verra_ccb] and **JNR / VM0048** [@verra_jnr]:
+
+| Verra Standard / Module | Plain-English Question It Answers | Where You See It Here |
+| :--- | :--- | :--- |
+| **VCS v5 Geolocation & dMRV Lineage** | Are project polygons topologically clean (`EPSG:4326`), measured in equal-area units (`EPSG:6933`), and traceable to exact code + data checksums? | [Case Study Ch 01](../01-boundaries-and-eligibility.qmd) & [Ch 05](../05-audit-package.qmd) |
+| **VM0047 (Area-Based ARR)** | Was the land truly non-forest for 10 years? Are planted trees growing faster than matched **control plots**? How much statistical uncertainty must be deducted? | [Case Study Ch 01](../01-boundaries-and-eligibility.qmd) & [Ch 02](../02-eo-monitoring.qmd) |
+| **AFOLU NPRT (v4.2 / v5.0)** | Could wildfire, El Niño drought, extreme floods, or governance disputes wipe out those trees over the next **40+ years**, and how big a buffer reserve is needed? | [Case Study Ch 03](../03-climate-context.qmd) & [Ch 04](../04-socioeconomic-safeguards.qmd) |
+| **VMD0054 (Leakage) & VCS Safeguards** | If planting trees displaces smallholder farms or fuelwood collection, will clearing just shift next door? Were local communities consulted (**FPIC**)? | [Case Study Ch 04](../04-socioeconomic-safeguards.qmd) |
+
+*(v2 Roadmap: the same architecture extends to **VM0048 / VMD0055 / VT0007** Unplanned REDD+ jurisdictional baselines, leveraging Jambi's World Bank BioCF-ISFL program.)*
+
+## How the Adversarial Twin-Track Pipeline Works
+
+Every module (`01` through `05`) takes real geospatial data, computes the standard Verra metric, and immediately fires automated **Red-Team attacks** modeled on real **Validation/Verification Body (VVB)** and carbon-rating agency (Sylvera, BeZero, Calyx) scrutiny:
+
+```{mermaid}
+flowchart TD
+  D["<b>Bundled Jambi Data</b><br/>17 layers • 24.99 MB • SHA-256 Verified"]
+
+  M1["<b>Ch 01: Boundaries & Peatland Gate</b><br/>EPSG:6933 Math • PRIMS ∪ KLHK • 10-Yr JRC"]
+  M2["<b>Ch 02: EO Biophysical Fusion</b><br/>HLS + Linear-Power S1 + GEM-15 • Olofsson"]
+  M3["<b>Ch 03: Climate Forensics & NPRT v5</b><br/>2000–2025 Fire/SPI • 40-Yr CCKP CMIP6"]
+  M4["<b>Ch 04: Socio, Tenure & PODES 2024</b><br/>KLHK KH 2025 • VMD0054 • MAUP • 29 Villages"]
+  M5["<b>Ch 05: 250 m Triangulation & Audit</b><br/>8,910 Cells • 30 VVB Plots • SHA-256 Lineage"]
+
+  R1["Red-Team Attack:<br/>Peat Trap & Hansen Drift"]
+  R2["Red-Team Attack:<br/>Donor Reuse & 100% Cap"]
+  R3["Red-Team Attack:<br/>Non-Drought Human Fire"]
+  R4["Red-Team Attack:<br/>Global Blind Spots & MAUP"]
+  R5["Red-Team Gate:<br/>8 Open Issuance Blockers"]
+
+  D --> M1 --> M2 --> M3 --> M4 --> M5
+  M1 -.-> R1
+  M2 -.-> R2
+  M3 -.-> R3
+  M4 -.-> R4
+  M5 -.-> R5
+
+  classDef data fill:#e0f2fe,stroke:#0369a1,color:#0f172a,stroke-width:1.5px;
+  classDef claim fill:#dcfce7,stroke:#15803d,color:#0f172a,stroke-width:1.5px;
+  classDef red fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d,stroke-width:1.5px;
+  class D data;
+  class M1,M2,M3,M4,M5 claim;
+  class R1,R2,R3,R4,R5 red;
+```
+
+## How to Read the Three Honesty Badges (Zero Silent Overclaiming)
+
+One of the biggest credibility problems in carbon tech is **proxy-as-compliance overclaiming**: showing a global canopy-height map or an uncalibrated satellite vegetation index as if it were an issuance-ready carbon credit. Every single JSON report, chart, and chapter in this playbook carries one of three explicit `compliance_level` tags:
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### `audit_ready`
+Direct statutory/mathematical verification meeting Verra technical rules, for example, validated `EPSG:4326` boundary topology, equal-area `EPSG:6933` polygon math, or datum-aligned terrain covariates. **Still requires accredited VVB sign-off.**
+:::
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### `screening_proxy`
+Useful satellite, census, or climate-model indicators, such as Meta canopy height, uncalibrated HLS Stocking Index, CCKP CMIP6 projections, or village-level BPS PODES 2024: that **cannot** be used to issue credits without ground biomass plots, independent Olofsson references, or household FPIC.
+:::
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### `forensic_signal`
+Cross-source diagnostics built to **expose risk and guide field auditors**, not calculate credits, such as non-drought fire attribution, MAUP ecological-fallacy distortion, or the `250 m` cross-domain conflict index. **Portfolio-level compliance always inherits the strictest (lowest) upstream tier.**
+:::
+
+:::
+
+## Plain-English VVB Glossary (For Regular Readers)
+
+::: {.plain-box}
+[VVB Translator]{.track-pill .track-pill-plain}
+
+* **CAR (`FAIL` - Corrective Action Request):** A deal-breaking audit finding. Credits **cannot** be issued until the project fixes the underlying problem (e.g., excluding a parcel on tropical peat or resolving a forest-concession overlap).
+* **CL (`WARN` - Clarification Request):** An ambiguity the project must explain or verify with ground evidence (e.g., confirming whether an optical greening spike is native forest or oil palm).
+* **FAR (Forward Action Request):** A non-blocking monitoring improvement required at the next verification event.
+* **Control Plots (Dynamic Performance Benchmark):** Unplanted comparison areas outside the project with similar slope, elevation, and starting cover: used under VM0047 to prove your trees grew *because of the project*, not just because it rained everywhere.
+* **Olofsson et al. (2014):** The gold-standard statistical method for measuring land-cover area *and* its 90% confidence interval using an **independent reference sample**: never naive pixel counting.
+* **FPIC (Free, Prior, and Informed Consent):** Documented agreement from local and Indigenous communities *before* project activities begin; satellite data can flag where FPIC is urgently needed, but can **never** prove FPIC occurred.
+:::
+
+## Live Snapshot: How Many Claims Survive Red-Team Scrutiny in Jambi?
+
+Here is the actual outcome of running all 34 automated VVB checks across our Jambi pilot, showing why **honest dMRV catches problems early** instead of hiding them behind uncalibrated proxies [@olofsson2014]:
+
+```{ojs}
+import {withDownload} from "../assets/js/dl.js"
+summary = FileAttachment("../data/summary.json").json()
+
+guideVerdictPlot = {
+  const mods = [
+    ["01_boundaries_eligibility", "01. Boundaries & Peat Gate"],
+    ["02_eo_biophysical", "02. EO Fusion & VM0047"],
+    ["03_climate_risk", "03. Climate & NPRT v5"],
+    ["04_socioeconomic_safeguards", "04. Socio, PODES & MAUP"],
+    ["05_triangulation_audit", "05. Triangulation & VVB"]
+  ];
+  const rows = mods.flatMap(([id, label]) => {
+    const chks = summary.modules[id].stress_test.checks;
+    return [
+      {mod: label, status: "PASS", count: chks.filter(c => c.status === "PASS").length},
+      {mod: label, status: "WARN (CL)", count: chks.filter(c => c.status === "WARN").length},
+      {mod: label, status: "FAIL (CAR)", count: chks.filter(c => c.status === "FAIL").length}
+    ];
+  });
+  return withDownload(Plot.plot({
+    width: Math.min(width, 760), height: 235, marginLeft: 185, marginRight: 20,
+    x: {label: "Automated Red-Team Checks", grid: true, tickFormat: "d"},
+    y: {label: null, domain: mods.map(d => d[1])},
+    color: {legend: true, domain: ["PASS", "WARN (CL)", "FAIL (CAR)"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
+    marks: [Plot.barX(rows, {x: "count", y: "mod", fill: "status", tip: true})]
+  }), "guide-verdict-summary", "Live Jambi stress-test rollup loaded from docs/data/summary.json.");
+}
+```
+
+## Choose Your Next Step
+
+* Want to see **where Jambi sits on the map** and inspect the 4 labeled test parcels (`ARR-01`–`ARR-04`)? Read [Area of Interest: The Jambi Pilot Landscape](aoi.qmd).
+* Want to understand **why we keep native resolutions AND a `250 m` grid**? Read [Two Spatial Scales: Native Math vs. 250 m Grid](gridding.qmd).
+* Want to jump straight into the **real Jambi story**? Start with [Case Study Ch 01 - The Peatland Trap](../01-boundaries-and-eligibility.qmd).
+* Want to inspect or run the **exact Python algorithms**? Open [Notebooks Overview](../notebooks/index.qmd).

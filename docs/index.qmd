@@ -1,0 +1,470 @@
+---
+title: "VCS for dMRV Playbook"
+subtitle: "An Interactive Adversarial Twin-Track digital Monitoring, Reporting, and Verification (dMRV) Reference Playbook for Verra Verified Carbon Standard (VCS) Version 5"
+page-layout: full
+sidebar: false
+toc: false
+---
+
+```{=html}
+<div class="hero-brand">
+  <img src="assets/img/logo-full-light.png" alt="Verified Carbon Standard for Digital Monitoring, Reporting, and Verification" class="logo-light" />
+  <img src="assets/img/logo-full-dark.png" alt="Verified Carbon Standard for Digital Monitoring, Reporting, and Verification" class="logo-dark" />
+</div>
+```
+
+```{ojs}
+import {fmt, withDownload} from "./assets/js/dl.js"
+import {drawGridZoomMap} from "./assets/js/zoommap.js"
+
+// Lightweight summaries across all 4 pilots (Indonesia + East Africa)
+summary = FileAttachment("data/summary.json").json()
+wrcSum = FileAttachment("data/kalteng_wrc_ccb/wrc_summary.json").json()
+jnrSum = FileAttachment("data/kaltim_jnr_vm0048/jnr_summary.json").json()
+bcSum = FileAttachment("data/kenya_vm0033_ccb/bc_summary.json").json()
+
+m01 = summary.modules["01_boundaries_eligibility"].claim.metrics
+m02 = summary.modules["02_eo_biophysical"].claim.metrics
+m03 = summary.modules["03_climate_risk"].claim.metrics
+m04 = summary.modules["04_socioeconomic_safeguards"].claim.metrics
+m05 = summary.modules["05_triangulation_audit"].claim.metrics
+m06 = wrcSum.twin_track.claim.metrics
+m07 = jnrSum.twin_track.claim.metrics
+m08 = bcSum.twin_track.claim.metrics
+
+allModuleChecks = [
+  ...summary.modules["01_boundaries_eligibility"].stress_test.checks,
+  ...summary.modules["02_eo_biophysical"].stress_test.checks,
+  ...summary.modules["03_climate_risk"].stress_test.checks,
+  ...summary.modules["04_socioeconomic_safeguards"].stress_test.checks,
+  ...summary.modules["05_triangulation_audit"].stress_test.checks,
+  ...wrcSum.twin_track.stress_test.checks,
+  ...jnrSum.twin_track.stress_test.checks,
+  ...bcSum.twin_track.stress_test.checks
+]
+totalCar = allModuleChecks.filter(c => c.status === "FAIL").length
+totalCl = allModuleChecks.filter(c => c.status === "WARN").length
+totalAoiHa = Math.round(54143 + m06.aoi_summary.aoi_area_ha + m07.aoi_summary.aoi_area_ha + m08.aoi_summary.aoi_area_ha)
+```
+
+::: {.story-hook}
+**Why do so many forest and wetland carbon projects look green on a satellite map, yet collapse during an independent audit?**  
+Most dMRV tutorials only walk you down the *happy path*: draw a polygon, compute a vegetation index, multiply by a global biomass map, and print a credit number. Real **Verra VCS Version 5** audits do the exact opposite. An accredited **Validation/Verification Body (VVB)** actively tries to *break* your claim: checking for hidden tropical peatlands, oil palm masquerading as forest, cloud-biased optical trends, brackish methane cliffs, inflated REDD+ baselines, overlapping concessions, and missing community consent.
+
+**VCS for dMRV** is a casual-weekend open-source sandbox exploring digital carbon accounting the way a Lead VVB Auditor actually tests it: an **Adversarial Twin-Track** engine tested across **4 real-world landscapes on 2 continents** (Sumatra, Central Kalimantan, East Kalimantan, and Coastal Kenya), covering **4 Verra standards** (`VM0047`, `VM0007 WRC + CCB`, `JNR + VM0048`, and `VM0033 + CCB Gold + SD VISta`) and running **100% offline** with zero API keys required [@verra_vcs_v5; @verra_vm0047; @verra_vm0007_wrc; @verra_vm0048; @verra_vm0033]. See [About & FAQ](about/faq.qmd) for scope notes and independent-project disclaimers.
+:::
+
+```{ojs}
+html`<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-val">4 AOIs • 2 Continents</div>
+    <div class="kpi-lbl"><strong>${totalAoiHa.toLocaleString()} ha</strong> across Sumatra, Central &amp; East Kalimantan, and Kwale, Kenya</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-val">51 Layers • 94.1 MB</div>
+    <div class="kpi-lbl">SHA-256 verified offline bundles across 4 isolated manifests (≤35 MB/AOI)</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-val">${allModuleChecks.length} Stress-Tests</div>
+    <div class="kpi-lbl"><strong>${totalCar} CAR (FAIL)</strong> &amp; <strong>${totalCl} CL (WARN)</strong> red-team findings caught across Modules 01–08</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-val">12 Live Notebooks</div>
+    <div class="kpi-lbl">Jambi Full Package (<code>00</code>–<code>08</code>) + 3 Cross-AOI Extensions (<code>A</code>–<code>C</code>), zero proxy overclaiming</div>
+  </div>
+</div>`
+```
+
+```{ojs}
+html`<div class="source-note">
+  Every number, chart, and zoomable <code>250 m</code> map below is loaded directly from pre-computed offline Python outputs in <code>docs/data/</code> (Jambi bundle refreshed <strong>${summary.generated_utc}</strong> alongside isolated Kalteng, Kaltim, and Kenya bundles). Zero backend compute runs on GitHub Pages.
+</div>`
+```
+
+---
+
+## How This Playbook Is Organized: Flagship Core + Multi-AOI Extensions
+
+Rather than forcing four very different carbon methodologies into identical page counts, the playbook uses a **two-tier architecture** mirrored identically across **Case Studies** and **Notebooks**:
+
+::: {.twin-grid}
+
+::: {.claim-box}
+[Tier 1 - Flagship Full Package: Jambi, Sumatra (Chapters 01–08)]{ .track-pill .track-pill-claim }
+
+**Learn EVERY Verra standard end-to-end on one complex landscape:**  
+Our **Jambi, Sumatra** pilot runs the complete 8-chapter package on a single `24.99 MB` bundle: **Ch 01–05 (`VM0047` ARR + EO + Climate + Socio + 30-Plot VVB Plan)** plus **Ch 06 (`VM0007` Peatland Rewetting)**, **Ch 07 (`JNR + VM0048` BioCF-ISFL)**, and **Ch 08 (`VM0033` Applicability Gate + `CCB Gold / SD VISta`)**: paired with Notebooks `00`–`08`.
+:::
+
+::: {.redteam-box}
+[Tier 2 - Cross-AOI Transferability Extensions (Extensions A–C)]{ .track-pill .track-pill-redteam }
+
+**Prove the exact same Core Engine transfers across provinces, hemispheres & continents:**  
+Three focused single-page dossiers (and paired Extension Notebooks `A`–`C`) swap only the project config and UTM zone to run on **Central Kalimantan (`VM0007 WRC + CCB`, 128 KSE blocks)**, **East Kalimantan Berau (`JNR + VM0048`, UTM 50N)**, and **Kwale / Gazi Bay, Kenya (`VM0033 + SD VISta`, 100% open global data)**.
+:::
+
+:::
+
+---
+
+### Tier 1: Flagship Full Package - Jambi, Sumatra (`Chapters 01` → `08`)
+
+A **`54,143 ha`** upland-to-peat transition straddling the Batanghari River & western rim of KHG Batanghari–Mendahara (`EPSG:32748`, `29` BPS PODES 2024 villages). Click any chapter to step through the full 8-chapter package:
+
+```{ojs}
+html`<div class="journey-strip">
+  <a class="journey-card jc-fail" href="01-boundaries-and-eligibility.html">
+    <div class="journey-step">Chapter 01 • Boundaries</div>
+    <div class="journey-title">The Peatland Trap</div>
+    <div class="journey-finding"><strong>${fmt.d1(m01.eligible_mineral_arr_ha)} ha</strong> eligible after Peatland Gate &amp; 10-yr eligibility checks; Hansen GFC disagrees with JRC TMF on monocultures.</div>
+  </a>
+  <a class="journey-card jc-warn" href="02-eo-monitoring.html">
+    <div class="journey-step">Chapter 02 • Earth Observation</div>
+    <div class="journey-title">Optical vs. Radar Truth</div>
+    <div class="journey-finding">Merged HLS + S1 SAR + 15 m GEM-15; uncalibrated SI triggers <strong>100%</strong> VM0047 uncertainty deduction until ground plots arrive.</div>
+  </a>
+  <a class="journey-card jc-fail" href="03-climate-context.html">
+    <div class="journey-step">Chapter 03 • Climate &amp; NPRT</div>
+    <div class="journey-title">The 40-Year Gamble</div>
+    <div class="journey-finding"><strong>${fmt.int(m03.el_nino_replay.worst_historical_burn_ha)} ha</strong> worst burn (${m03.el_nino_replay.worst_historical_burn_year}); non-drought fires + SSP5-8.5 heat &amp; flood extremes trigger <strong>HIGH</strong> risk.</div>
+  </a>
+  <a class="journey-card jc-fail" href="04-socioeconomic-safeguards.html">
+    <div class="journey-step">Chapter 04 • People &amp; Tenure</div>
+    <div class="journey-title">Maps &amp; Blind Spots</div>
+    <div class="journey-finding">Global data misses <strong>${m04.global_fallback_comparison.conflicts_hidden_vs_national}/${m04.parcel_count}</strong> legal conflicts; PODES 2024 flags <strong>${m04.podes_2024_aoi_summary.lacking_official_village_map}/29</strong> villages lacking official maps.</div>
+  </a>
+  <a class="journey-card jc-warn" href="05-audit-package.html">
+    <div class="journey-step">Chapter 05 • VVB Verdict</div>
+    <div class="journey-title">30-Plot Field Plan</div>
+    <div class="journey-finding"><strong>${fmt.pct1(m05.triangulation_grid.mineral_contradiction_pct)}</strong> mineral cells show cross-domain contradictions; <strong>30</strong> spaced VVB plots capture critical hotspots at <strong>${m05.vvb_sampling_summary.srs_comparison.p1_capture_efficiency_vs_srs}×</strong> SRS efficiency.</div>
+  </a>
+  <a class="journey-card jc-fail" href="jambi-06-peatland-rewetting.html">
+    <div class="journey-step">Chapter 06 • Peatland WRC</div>
+    <div class="journey-title">Londerang Rewetting</div>
+    <div class="journey-finding">Flips Jambi's <strong>30,425 ha</strong> excluded peat &amp; <strong>1,983 km</strong> canals (<code>3.66 km/km²</code>) into a greenfield <code>VM0007 WRC</code> &amp; <code>CCB</code> screening case.</div>
+  </a>
+  <a class="journey-card jc-warn" href="jambi-07-redd-jnr-biocf.html">
+    <div class="journey-step">Chapter 07 • JNR REDD+</div>
+    <div class="journey-title">BioCF-ISFL Allocation</div>
+    <div class="journey-finding">Shadow <code>VT0007</code> hits OOS <strong>AUC 0.761</strong> (<code>479.6 ha/yr</code>, <code>77%</code> clear-cut AUD) and exposes <strong>31.5%</strong> Hansen monoculture drift.</div>
+  </a>
+  <a class="journey-card jc-fail" href="jambi-08-blue-carbon-gate-and-ccb-sdvista.html">
+    <div class="journey-step">Chapter 08 • Gate &amp; SDGs</div>
+    <div class="journey-title">VM0033 Gate &amp; CCB</div>
+    <div class="journey-finding">Fails closed on inland <code>VM0033</code> (<code>0 ha</code> mangroves) and ranks all <strong>29</strong> Jambi villages for <code>CCB</code> flood &amp; <code>SD VISta</code> SDG 1 priority.</div>
+  </a>
+</div>`
+```
+
+---
+
+### Tier 2: Cross-AOI Transferability Extensions (`Extensions A` → `C`)
+
+```{ojs}
+html`<div class="ext-grid">
+  <div class="ext-card">
+    <div class="ext-badge">Extension A • Central Kalimantan (EPSG:32750)</div>
+    <h4>Tropical Peatland Rewetting &amp; CCB</h4>
+    <div class="ext-std">VM0007 WRC-RWE (BL-PEAT / M-PEAT) • GoI PP 57/2016 • CCB v3.1</div>
+    <p><strong>${Math.round(m06.aoi_summary.aoi_peat_area_ha).toLocaleString()} ha</strong> Ex-Mega Rice Block C peat dome crossed by <strong>${m06.aoi_summary.aoi_canal_length_km.toFixed(1)} km</strong> of canals. Exposes the <code>128</code> KSE vs. <code>1,025</code> borehole fire-suppression trap and <code>-37%</code> statutory PP 57/2016 baseline additionality haircut.</p>
+    <div class="ext-links">
+      <a href="06-peatland-rewetting-ccb.html">Read Extension A →</a>
+      <a href="notebooks/06-peatland-wrc-code.html">Extension Notebook A →</a>
+    </div>
+  </div>
+
+  <div class="ext-card">
+    <div class="ext-badge">Extension B • East Kalimantan Berau (EPSG:32650)</div>
+    <h4>Jurisdictional &amp; Nested REDD+</h4>
+    <div class="ext-std">JNR v4.1 Scenario 2 • VM0048 / VMD0055 / VT0007 • Perpres 110/2025</div>
+    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymized <code>PBPH</code> concessions nested under the province). Shadow VT0007 hits OOS <strong>AUC ${m07.shadow_vt0007_model.oos_roc_auc_2020_2023.toFixed(3)}</strong> (<strong>${m07.shadow_vt0007_model.oos_top20_capture_lift_x}×</strong> lift) and exposes <strong>+125.9%</strong> uniform baseline inflation on deep <code>HL</code> interior.</p>
+    <div class="ext-links">
+      <a href="07-redd-jnr-vm0048.html">Read Extension B →</a>
+      <a href="notebooks/07-redd-jnr-code.html">Extension Notebook B →</a>
+    </div>
+  </div>
+
+  <div class="ext-card">
+    <div class="ext-badge">Extension C • Kwale / Gazi Bay, Kenya (EPSG:32737)</div>
+    <h4>Coastal Blue Carbon &amp; SD VISta</h4>
+    <div class="ext-std">VM0033 v2.1 (Restoration-Only) • CCB Gold • SD VISta • 100% Open Global</div>
+    <p>Proves cross-continent portability outside Indonesia (<strong>17.3 MB</strong> open global data): <strong>${Math.round(m08.aoi_summary.restorable_intertidal_ha)} ha</strong> restorable intertidal flats, <strong>-${m08.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}%</strong> brackish CH₄ haircut, <strong>${m08.aoi_summary.coastal_squeeze_risk_pct}%</strong> 2065 SLR squeeze, and Kenya Reg. 29 (<code>≥40%</code>) benefit-sharing gate.</p>
+    <div class="ext-links">
+      <a href="08-blue-carbon-kenya.html">Read Extension C →</a>
+      <a href="notebooks/08-blue-carbon-code.html">Extension Notebook C →</a>
+    </div>
+  </div>
+</div>`
+```
+
+---
+
+## Interactive Multi-AOI Landscape X-Ray (`250 m` Audit Grids)
+
+Switch between **all four real-world landscapes** right here to inspect their `250 m` audit grids, diagnostic parcel footprints, and Verra red-team layers live in your browser (scroll or click `+` / `−` to zoom, hover any cell for exact attributes):
+
+```{ojs}
+viewof activePilot = Inputs.radio(
+  new Map([
+    ["1. Jambi, Sumatra (VM0047 ARR - 54,143 ha)", "jambi"],
+    ["2. Central Kalimantan (VM0007 Peatland WRC - 54,109 ha)", "kalteng"],
+    ["3. East Kalimantan Berau (JNR + VM0048 REDD+ - 54,139 ha)", "kaltim"],
+    ["4. Kwale / Gazi Bay, Kenya (VM0033 Blue Carbon - 49,092 ha)", "kenya"]
+  ]),
+  {value: "jambi", label: "Select Pilot Landscape:"}
+)
+```
+
+```{ojs}
+pilotLayerOptions = ({
+  jambi: new Map([
+    ["VVB Priority Tier (Module 05)", "tier"],
+    ["Peatland Screening Gate (Module 01)", "peat"],
+    ["Kawasan Hutan 2025 Legal Class (Module 04)", "kh"],
+    ["GEM-15 Elevation, m (Module 02)", "elev"]
+  ]),
+  kalteng: new Map([
+    ["WRC Hydrological & Canal-Block Status", "wrc_status"],
+    ["PRIMS Peat Depth (cm)", "peat_depth"],
+    ["GEM-15 Peat-Dome Elevation (m)", "elev"],
+    ["KLHK Kawasan Hutan 2025 Class", "kh"]
+  ]),
+  kaltim: new Map([
+    ["Shadow VT0007 Risk Stratum", "redd_tier"],
+    ["Continuous Deforestation Risk Probability", "redd_prob"],
+    ["Distance to 2014 Forest Edge (m)", "edge_dist"],
+    ["KLHK Kawasan Hutan 2025 Class", "kh"]
+  ]),
+  kenya: new Map([
+    ["Blue Carbon & Coastal Squeeze Zones", "bc_zone"],
+    ["HLS 2024 Mangrove Index (CMRI)", "cmri"],
+    ["GEM-15 Coastal Elevation (m)", "elev"],
+    ["WorldPop 2024 Kenya Population (ppl/km²)", "pop"]
+  ])
+})
+
+viewof activeLayer = Inputs.select(pilotLayerOptions[activePilot], {label: "Inspect 250 m Layer:"})
+```
+
+```{ojs}
+// Lazy-load ONLY the selected pilot's 250 m grid & overlays so initial page load stays fast
+pilotBundle = {
+  if (activePilot === "jambi") {
+    const [grid, gridMeta, parcels, kecamatan, peatland, vvbSamples] = await Promise.all([
+      FileAttachment("data/grid_250m.csv").csv({typed: true}),
+      FileAttachment("data/grid_meta.json").json(),
+      FileAttachment("data/parcels.geojson").json(),
+      FileAttachment("data/admin_kecamatan.geojson").json(),
+      FileAttachment("data/peatland_union.geojson").json(),
+      FileAttachment("data/vvb_samples.csv").csv({typed: true})
+    ]);
+    return {id: "jambi", gridMeta, rows: grid, parcels, kecamatan, peatland, vvbSamples};
+  }
+  if (activePilot === "kalteng") {
+    const [wrcGrid, parcels, canals, pts] = await Promise.all([
+      FileAttachment("data/kalteng_wrc_ccb/wrc_grid_250m.json").json(),
+      FileAttachment("data/kalteng_wrc_ccb/wrc_parcels.geojson").json(),
+      FileAttachment("data/kalteng_wrc_ccb/wrc_canals.geojson").json(),
+      FileAttachment("data/kalteng_wrc_ccb/wrc_kse_gwl_points.geojson").json()
+    ]);
+    return {
+      id: "kalteng",
+      gridMeta: {...wrcGrid.meta, bounds_wgs84: wrcGrid.meta.bounds_wgs84 || wrcGrid.meta.bbox_wgs84 || wrcSum.bbox_wgs84},
+      rows: wrcGrid.rows,
+      parcels,
+      canals,
+      pts
+    };
+  }
+  if (activePilot === "kaltim") {
+    const [jnrGrid, parcels] = await Promise.all([
+      FileAttachment("data/kaltim_jnr_vm0048/jnr_grid_250m.json").json(),
+      FileAttachment("data/kaltim_jnr_vm0048/jnr_parcels.geojson").json()
+    ]);
+    return {id: "kaltim", gridMeta: jnrGrid.meta, rows: jnrGrid.rows, parcels};
+  }
+  const [bcGrid, parcels] = await Promise.all([
+    FileAttachment("data/kenya_vm0033_ccb/bc_grid_250m.json").json(),
+    FileAttachment("data/kenya_vm0033_ccb/bc_parcels.geojson").json()
+  ]);
+  return {id: "kenya", gridMeta: bcGrid.meta, rows: bcGrid.rows, parcels};
+}
+```
+
+```{ojs}
+homeMultiMap = {
+  const elevRamp = d3.interpolateRgbBasis(["#1e4e79", "#2e8b99", "#52b788", "#b5e48c", "#e9d8a6", "#bc6c25"]);
+  const khPal = {APL: "#cbd5e1", HP: "#f59e0b", HPT: "#4ade80", HPK: "#fb7185", HL: "#15803d", TAHURA: "#22c55e", HK: "#0f766e", OTHER: "#94a3b8"};
+  const b = pilotBundle;
+
+  if (b.id === "jambi") {
+    const tierPal = {EXCLUDED_PEAT: "#6b4f3b", P1_CRITICAL: "#b91c1c", P2_ELEVATED: "#f59e0b", P3_ROUTINE: "#2d6a4f"};
+    const colorOf = r => {
+      if (activeLayer === "tier") return tierPal[r.vvb_priority_tier] || "#cbd5e1";
+      if (activeLayer === "peat") return r.peat_union_pct > 0 ? "#6b4f3b" : (r.near_peat_edge_250m ? "#f59e0b" : "#d8f3dc");
+      if (activeLayer === "kh") return khPal[r.kh_code] || "#cbd5e1";
+      const e = isFinite(r.gem15_elev_m) ? Math.max(0, Math.min(1, (r.gem15_elev_m - 2) / 30)) : 0;
+      return d3.color(elevRamp(e)).formatHex();
+    };
+    const leg = activeLayer === "tier" ? [
+      {color: "#b91c1c", label: "P1 Critical"}, {color: "#f59e0b", label: "P2 Elevated"},
+      {color: "#2d6a4f", label: "P3 Routine"}, {color: "#6b4f3b", label: "Excluded Peat"},
+      {color: "#0ea5e9", border: "#0f172a", label: "30 VVB Plots"}
+    ] : activeLayer === "peat" ? [
+      {color: "#6b4f3b", label: "Mapped Peatland"}, {color: "#f59e0b", label: "≤250 m Peat Edge"}, {color: "#d8f3dc", label: "Mineral Upland"}
+    ] : [];
+    return drawGridZoomMap({
+      d3, gridMeta: b.gridMeta, rows: b.rows, colorOf,
+      describe: r => `Jambi • ${r.desa_name || r.cell_id} | Tier: ${r.vvb_priority_tier} | KH: ${r.kh_code} | Peat: ${r.peat_union_pct}% | Elev: ${fmt.d1(r.gem15_elev_m)} m`,
+      overlays: [
+        {data: b.kecamatan, stroke: "#475569", strokeWidth: 0.7, strokeOpacity: 0.55},
+        {data: b.peatland, stroke: "#3e2723", strokeWidth: 1.4, dash: "4,2"},
+        {data: b.parcels, stroke: "#0f172a", strokeWidth: 2.0, labelProp: "unit_id"}
+      ],
+      points: activeLayer === "tier" ? b.vvbSamples.map(p => ({lon: p.lon, lat: p.lat, fill: "#0ea5e9", stroke: "#0f172a", r: 3.8})) : [],
+      legend: leg, width: Math.min(width, 760), filename: `home-jambi-${activeLayer}`
+    });
+  }
+
+  if (b.id === "kalteng") {
+    const wrcPal = {
+      Non_Peat_Mineral: "#e2e8f0", Intact_or_Unmapped_Canal_Peat: "#bbf7d0",
+      Statutory_Deep_Peat_PP57: "#15803d", Drained_Near_KSE_Block: "#0284c7",
+      Unblocked_Drained_Peat_Gap: "#f59e0b", Critical_Burned_Unblocked: "#b91c1c"
+    };
+    const colorOf = r => {
+      if (activeLayer === "wrc_status") return wrcPal[r.wrc_zone_status] || "#cbd5e1";
+      if (activeLayer === "peat_depth") return r.in_peat_union ? d3.color(d3.interpolateYlOrBr(Math.min(1, r.peat_depth_cm / 650))).formatHex() : "#e2e8f0";
+      if (activeLayer === "elev") return r.elev_m == null ? "#e2e8f0" : d3.color(elevRamp(Math.max(0, Math.min(1, (r.elev_m - 2) / 14)))).formatHex();
+      return khPal[r.kh_code] || "#cbd5e1";
+    };
+    const ksePts = b.pts.features.filter(f => f.properties.layer_type === "rewet_infra_3r").map(f => ({lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], fill: "#16a34a", stroke: "#ffffff", r: 3.0}));
+    return drawGridZoomMap({
+      d3, gridMeta: b.gridMeta, rows: b.rows, colorOf,
+      describe: r => `Kalteng Block C | ${r.wrc_zone_status} | Peat: ${r.peat_depth_cm} cm | KH: ${r.kh_code} | Elev: ${r.elev_m ?? "-"} m`,
+      overlays: [
+        {data: b.canals, stroke: "#1d4ed8", strokeWidth: 0.9, strokeOpacity: 0.65},
+        {data: b.parcels, stroke: "#0f172a", strokeWidth: 2.0, labelProp: "unit_id"}
+      ],
+      points: ksePts,
+      legend: activeLayer === "wrc_status" ? [
+        {color: "#b91c1c", label: "Burned Unblocked"}, {color: "#f59e0b", label: "Unblocked Gap"},
+        {color: "#0284c7", label: "Near KSE Block"}, {color: "#15803d", label: "Deep Peat ≥3m"},
+        {color: "#e2e8f0", label: "Mineral Soil"}
+      ] : [],
+      width: Math.min(width, 760), filename: `home-kalteng-${activeLayer}`
+    });
+  }
+
+  if (b.id === "kaltim") {
+    const reddPal = {
+      Non_Forest_2023: "#e2e8f0", Low_Risk_Interior_Forest: "#15803d",
+      Moderate_Risk_Transition: "#84cc16", High_Risk_VT0007_Frontier: "#f59e0b",
+      Deforested_2014_2023: "#b91c1c"
+    };
+    const colorOf = r => {
+      if (activeLayer === "redd_tier") return reddPal[r.redd_risk_tier] || "#cbd5e1";
+      if (activeLayer === "redd_prob") return r.forest_2023 ? d3.color(d3.interpolateYlOrRd(Math.min(1, r.vt0007_risk_prob / 0.28))).formatHex() : "#e2e8f0";
+      if (activeLayer === "edge_dist") return d3.color(d3.interpolateViridis(Math.min(1, r.dist_edge_2014_m / 4500))).formatHex();
+      return khPal[r.kh_code] || "#cbd5e1";
+    };
+    return drawGridZoomMap({
+      d3, gridMeta: b.gridMeta, rows: b.rows, colorOf,
+      describe: r => `Berau Kaltim | ${r.redd_risk_tier} | VT0007 p=${r.vt0007_risk_prob} | AD=${r.vt0007_ad_ha_yr} ha/yr | KH=${r.kh_code}`,
+      overlays: [{data: b.parcels, stroke: "#0f172a", strokeWidth: 2.0, labelProp: "unit_id"}],
+      legend: activeLayer === "redd_tier" ? [
+        {color: "#b91c1c", label: "Disturbed 2014–23"}, {color: "#f59e0b", label: "High VT0007 Risk"},
+        {color: "#84cc16", label: "Moderate Risk"}, {color: "#15803d", label: "Low-Risk Interior"},
+        {color: "#e2e8f0", label: "Non-Forest"}
+      ] : [],
+      width: Math.min(width, 760), filename: `home-kaltim-${activeLayer}`
+    });
+  }
+
+  const bcPal = {
+    Indian_Ocean_Lagoon: "#bfdbfe", Active_Mangrove_Forest: "#15803d",
+    Restorable_Degraded_Intertidal: "#06b6d4", SLR_Accommodation_Space: "#86efac",
+    Coastal_Squeeze_Barrier: "#b91c1c", Upland_Inland: "#f1f5f9"
+  };
+  const colorOf = r => {
+    if (activeLayer === "bc_zone") return bcPal[r.blue_carbon_zone] || "#f1f5f9";
+    if (activeLayer === "cmri") return r.cmri_2024 == null ? "#e2e8f0" : d3.color(d3.interpolateRdYlGn(Math.max(0, Math.min(1, (r.cmri_2024 + 0.5) / 1.8)))).formatHex();
+    if (activeLayer === "elev") return r.elev_m == null ? "#e2e8f0" : d3.color(elevRamp(Math.max(0, Math.min(1, r.elev_m / 45)))).formatHex();
+    return d3.color(d3.interpolateInferno(Math.min(1, Math.log10((r.pop_dens_km2 || 0) + 1) / 3.2))).formatHex();
+  };
+  return drawGridZoomMap({
+    d3, gridMeta: b.gridMeta, rows: b.rows, colorOf,
+    describe: r => `Kwale Kenya | ${r.blue_carbon_zone} | Elev: ${r.elev_m ?? "-"} m | CMRI: ${r.cmri_2024 ?? "-"} | Pop: ${r.pop_dens_km2} ppl/km²`,
+    overlays: [{data: b.parcels, stroke: "#0f172a", strokeWidth: 2.0, labelProp: "unit_id"}],
+    legend: activeLayer === "bc_zone" ? [
+      {color: "#15803d", label: "Intact Mangrove"}, {color: "#06b6d4", label: "Restorable Intertidal"},
+      {color: "#b91c1c", label: "Coastal Squeeze"}, {color: "#86efac", label: "SLR Accommodation"},
+      {color: "#bfdbfe", label: "Indian Ocean"}
+    ] : [],
+    width: Math.min(width, 760), filename: `home-kenya-${activeLayer}`
+  });
+}
+```
+
+---
+
+## Automated VVB Red-Team Verdict Across All Eight Modules (`01` → `08`)
+
+Every single module emits a machine-validated Twin-Track JSON report separating **PASS**, **Clarification Request (`WARN / CL`)**, and **Corrective Action Request (`FAIL / CAR`)**:
+
+```{ojs}
+homeVerdictAll8 = {
+  const mods = [
+    {label: "01. Jambi - Boundaries & Peat Gate", chks: summary.modules["01_boundaries_eligibility"].stress_test.checks},
+    {label: "02. Jambi - EO Fusion & VM0047", chks: summary.modules["02_eo_biophysical"].stress_test.checks},
+    {label: "03. Jambi - Climate & NPRT v5", chks: summary.modules["03_climate_risk"].stress_test.checks},
+    {label: "04. Jambi - Socio, PODES & MAUP", chks: summary.modules["04_socioeconomic_safeguards"].stress_test.checks},
+    {label: "05. Jambi - Triangulation & VVB", chks: summary.modules["05_triangulation_audit"].stress_test.checks},
+    {label: "06. Kalteng - Peatland WRC & CCB", chks: wrcSum.twin_track.stress_test.checks},
+    {label: "07. Kaltim - JNR REDD+ & VM0048", chks: jnrSum.twin_track.stress_test.checks},
+    {label: "08. Kenya - Blue Carbon VM0033", chks: bcSum.twin_track.stress_test.checks}
+  ];
+  const rows = mods.flatMap(m => [
+    {mod: m.label, status: "PASS", n: m.chks.filter(c => c.status === "PASS").length},
+    {mod: m.label, status: "WARN (CL)", n: m.chks.filter(c => c.status === "WARN").length},
+    {mod: m.label, status: "FAIL (CAR)", n: m.chks.filter(c => c.status === "FAIL").length}
+  ]);
+  return withDownload(Plot.plot({
+    width: Math.min(width, 860), height: 320, marginLeft: 225, marginRight: 24,
+    x: {label: "Automated VVB Red-Team Checks (count)", grid: true, tickFormat: "d"},
+    y: {label: null, domain: mods.map(m => m.label)},
+    color: {legend: true, domain: ["PASS", "WARN (CL)", "FAIL (CAR)"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
+    marks: [
+      Plot.barX(rows, {x: "n", y: "mod", fill: "status", tip: true}),
+      Plot.ruleX([0], {stroke: "#666"})
+    ]
+  }), "home-audit-verdict-all-8-modules", `${allModuleChecks.length} automated VVB Red-Team Stress-Tests across all 4 AOIs and 8 modules (zero silent proxy-as-compliance passes).`);
+}
+```
+
+---
+
+## Three Ways to Explore This Playbook
+
+::: {.grid}
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### 1. [Guide](guide/index.qmd) - *Concepts & Data Cookbook*
+Plain-English walkthroughs of the Twin-Track philosophy, our [Four Pilot Landscapes](guide/aoi.qmd), why native Verra math stays separate from the `250 m` forensic grid, and global dataset fallback strategies.
+:::
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### 2. [Case Studies](01-boundaries-and-eligibility.qmd) - *Interactive Stories*
+Start with the 5-chapter **Jambi Flagship Walkthrough (`VM0047`)**, then jump straight into the 3 **Applied Extensions** (Central Kalimantan `WRC + CCB`, East Kalimantan `JNR + VM0048`, and Kenya `VM0033 + SD VISta`).
+:::
+
+::: {.g-col-12 .g-col-md-4 .track-card}
+### 3. [Notebooks](notebooks/index.qmd) - *Live Executable Python*
+Run all **9 executable Python notebooks (`00`–`08`)** offline against our bundled SHA-256 manifests, starting from Google Earth Engine acquisition recipes (`Notebook 00`) all the way to coastal Blue Carbon (`Notebook 08`).
+:::
+
+:::
+
+## References
+::: {#refs}
+:::

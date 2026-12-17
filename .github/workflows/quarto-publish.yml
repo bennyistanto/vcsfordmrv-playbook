@@ -1,0 +1,81 @@
+name: Publish documentation site
+
+# Renders the interactive Quarto playbook in docs/ and deploys it to GitHub Pages.
+#
+# Zero-compute CI architecture:
+# - Case Study & Guide pages read pre-exported CSV/JSON/GeoJSON under docs/data/
+#   and run all charts, sliders, and zoomable 250 m maps client-side via Observable JS.
+# - Python Notebooks (docs/notebooks/*.qmd) reuse committed frozen execution outputs
+#   and rendered figures in docs/_freeze/ via `-M freeze:true`, so GitHub Actions
+#   never needs Python, conda, GDAL, or GeoPandas installed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/quarto-publish.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Quarto site
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.11.9"
+
+      - name: Render Quarto site (reuse committed _freeze, zero Python in CI)
+        run: quarto render docs -M freeze:true
+
+      - name: Verify zero missing notebook figures
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          nb_dir = pathlib.Path("docs/_site/notebooks")
+          missing = []
+          for html in sorted(nb_dir.glob("*.html")):
+              text = html.read_text(encoding="utf-8")
+              for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
+                  if src.startswith(("data:", "http://", "https://")):
+                      continue
+                  if not (html.parent / src).exists():
+                      missing.append(f"{html.name} -> {src}")
+          if missing:
+              print("ERROR: Missing notebook figures:\n" + "\n".join(missing))
+              sys.exit(1)
+          print(f"Verified all figures across {len(list(nb_dir.glob('*.html')))} notebook HTML files.")
+          EOF
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/_site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

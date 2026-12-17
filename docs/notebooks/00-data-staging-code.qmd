@@ -1,0 +1,458 @@
+---
+title: "Notebook 00: Data Acquisition, Earth Engine & Bundled Staging"
+subtitle: "How all 17 Jambi datasets are fetched from Google Earth Engine, Overpass OSM, and national Indonesian archives: clipped, datum-aligned, SHA-256 verified, and previewed live"
+sidebar: notebooks
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+---
+
+::: {.story-hook}
+**Why this notebook exists:** Most dMRV tutorials hand you a mystery `data/` folder and skip the hardest 60% of real geospatial engineering, **where every layer came from, how cloud pixels were masked, how SAR power and vertical datums were handled, and how licensing + SHA-256 integrity are enforced**.  
+This notebook documents **every acquisition recipe** from `scripts/stage_aoi_data.py` alongside **live executable cells** that inspect, verify, and visualize all **17 bundled layers** right here!
+:::
+
+## 1. Live Audit of the Bundled `data/` Archive & `manifest.json`
+
+Every playbook module resolves datasets through `config/catalog.yaml` (`bundled → local_env → cloud_fallback`) and checks cryptographic SHA-256 hashes and open-license guardrails (`verify_manifest`) before touching a single pixel. Let's run that live right now:
+
+```{python}
+from pathlib import Path
+import json
+import sys
+import pandas as pd
+import yaml
+
+# Resolve repository root reliably whether executed via Quarto or Jupyter
+REPO_ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "config" / "catalog.yaml").exists())
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
+
+from vcsdmrv.catalog import DataCatalog, verify_manifest
+
+cfg = yaml.safe_load((REPO_ROOT / "config" / "project_template.yaml").read_text(encoding="utf-8"))
+catalog = DataCatalog(REPO_ROOT / cfg["data_mode"]["catalog_path"], repo_root=REPO_ROOT, load_env_file=False)
+manifest_path = REPO_ROOT / "data" / "manifest.json"
+
+errors = verify_manifest(manifest_path, repo_root=REPO_ROOT)
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+print(f"AOI ID            : {manifest['aoi_id']}")
+print(f"WGS84 BBox        : {manifest['bbox_wgs84']}")
+print(f"Total Staged Size : {manifest['total_size_mb']:.2f} MB / {manifest['size_budget_mb']:.1f} MB budget")
+print(f"Manifest Status   : {manifest['status']} | Integrity Errors: {len(errors)}")
+assert errors == [], f"Manifest errors: {errors}"
+
+rows = []
+for f in manifest["files"]:
+    entry = catalog.get_entry(f["dataset_id"])
+    rows.append({
+        "dataset_id": f["dataset_id"],
+        "domain": entry["domain"],
+        "format": entry["format"],
+        "size_mb": f["size_mb"],
+        "compliance_level": f["compliance_level"],
+        "source_provenance": f["source_provenance"],
+        "sha256_prefix": f["sha256"][:12] + "…",
+    })
+
+df_manifest = pd.DataFrame(rows).sort_values(["domain", "size_mb"], ascending=[True, False]).reset_index(drop=True)
+df_manifest
+```
+
+Let's visualize how our **24.99 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
+
+```{python}
+import matplotlib.pyplot as plt
+import numpy as np
+
+plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.right": False})
+
+domain_colors = {
+    "eo": "#2d6a4f",
+    "topography": "#0369a1",
+    "socio": "#7c3aed",
+    "peatland": "#92400e",
+    "boundaries": "#475569",
+    "climate": "#d97706",
+}
+tier_colors = {
+    "audit_ready": "#15803d",
+    "screening_proxy": "#d97706",
+    "forensic_signal": "#6d28d9",
+}
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), gridspec_kw={"width_ratios": [1.55, 1.0]})
+
+df_plot = df_manifest.sort_values("size_mb", ascending=True)
+bars = ax1.barh(
+    df_plot["dataset_id"],
+    df_plot["size_mb"],
+    color=[domain_colors.get(d, "#64748b") for d in df_plot["domain"]],
+    edgecolor="white",
+    linewidth=0.6,
+)
+for bar, val in zip(bars, df_plot["size_mb"]):
+    ax1.text(val + 0.12, bar.get_y() + bar.get_height() / 2, f"{val:.2f} MB", va="center", fontsize=8)
+ax1.set_xlabel("Compressed Size on Disk (MB)")
+ax1.set_title("17 Bundled Jambi Layers (24.99 MB Total)", fontweight="bold")
+ax1.set_xlim(0, df_plot["size_mb"].max() * 1.24)
+ax1.grid(axis="x", linestyle="--", alpha=0.35)
+
+# Right panel: Layer count & MB by Verra compliance tier
+tier_order = ["audit_ready", "screening_proxy", "forensic_signal"]
+tier_counts = [int((df_manifest["compliance_level"] == t).sum()) for t in tier_order]
+tier_mb = [float(df_manifest.loc[df_manifest["compliance_level"] == t, "size_mb"].sum()) for t in tier_order]
+x = np.arange(len(tier_order))
+b2 = ax2.bar(x, tier_counts, color=[tier_colors[t] for t in tier_order], width=0.55, edgecolor="white")
+for rect, cnt, mb in zip(b2, tier_counts, tier_mb):
+    ax2.text(
+        rect.get_x() + rect.get_width() / 2,
+        cnt + 0.18,
+        f"{cnt} layers\n({mb:.1f} MB)",
+        ha="center",
+        va="bottom",
+        fontsize=8.5,
+        fontweight="bold",
+    )
+ax2.set_xticks(x)
+ax2.set_xticklabels(["audit_ready", "screening_proxy", "forensic_signal"], fontsize=8.5)
+ax2.set_ylabel("Number of Bundled Datasets")
+ax2.set_ylim(0, max(tier_counts) + 2.2)
+ax2.set_title("Verra Compliance Tag Breakdown", fontweight="bold")
+ax2.grid(axis="y", linestyle="--", alpha=0.35)
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## 2. Cloud Acquisition Recipes (Google Earth Engine & Overpass API)
+
+::: {.callout-note}
+**Offline-First Execution Note:** The acquisition cells in Section 2 & Section 3 are marked `eval: false` because they talk to live Google Earth Engine (`GEE_PROJECT_ID` in git-ignored `.env`), Overpass API, or unclipped multi-gigabyte national archives. Maintainers run them via `python scripts/stage_aoi_data.py --layers <layer_name>` when clipping a new AOI; everyday readers immediately jump to **Section 4** where the staged outputs execute live offline!
+:::
+
+### Recipe A - Harmonized Landsat Sentinel (`HLSL30 + HLSS30`) & Sentinel-1 SAR (Linear Power!)
+
+Two subtle geospatial traps ruin cloud-tropical EO composites if skipped:
+
+1. **HLS Fmask Bitmasking & Band Harmonization [@claverie2018_hls]:** `HLSL30` (Landsat 8/9) and `HLSS30` (Sentinel-2) use different NIR/SWIR band indices (`B5/B6/B7` vs. `B8A/B11/B12`). Both must be renamed to a common schema and masked using Fmask bits `1` (cloud), `2` (adjacent cloud), and `3` (cloud shadow) before merging.
+2. **Sentinel-1 Linear-Power Averaging:** Decibels (`dB`) are logarithmic. Averaging `dB` directly creates a systematic negative bias (geometric mean instead of arithmetic mean). Always convert `dB → 10^(dB/10)` before temporal averaging, then convert back to `int16` at `0.01 dB` (`db100`) for compact COG storage!
+
+```{python}
+#| eval: false
+import ee
+
+# Reads GEE_PROJECT_ID from git-ignored `.env` (never hardcode project IDs!)
+ee.Initialize(project=os.environ["GEE_PROJECT_ID"])
+bbox_wgs84 = [103.68, -1.54, 103.90, -1.34]
+region = ee.Geometry.Rectangle(bbox_wgs84)
+
+# 1. Merged HLS (HLSL30 + HLSS30) 2023 & 2024 dry-season (May-Oct) median composites
+def mask_hls(img):
+    fmask = img.select("Fmask")
+    clear = (
+        fmask.bitwiseAnd(1 << 1).eq(0)   # cloud
+        .And(fmask.bitwiseAnd(1 << 2).eq(0))  # adjacent cloud
+        .And(fmask.bitwiseAnd(1 << 3).eq(0))  # cloud shadow
+    )
+    return img.updateMask(clear)
+
+common_bands = ["Blue", "Green", "Red", "NIR", "SWIR1", "SWIR2"]
+
+def hls_year_composite(year: int):
+    start, end = f"{year}-05-01", f"{year}-11-01"
+    l30 = (ee.ImageCollection("NASA/HLS/HLSL30/v002")
+           .filterBounds(region).filterDate(start, end)
+           .map(mask_hls).select(["B2", "B3", "B4", "B5", "B6", "B7"], common_bands))
+    s30 = (ee.ImageCollection("NASA/HLS/HLSS30/v002")
+           .filterBounds(region).filterDate(start, end)
+           .map(mask_hls).select(["B2", "B3", "B4", "B8A", "B11", "B12"], common_bands))
+    return l30.merge(s30).median().multiply(10000).round().toInt16().rename([f"{b}_{year}" for b in common_bands])
+
+hls_stack = hls_year_composite(2023).addBands(hls_year_composite(2024)).unmask(-9999).toInt16()
+
+# 2. Sentinel-1 SAR IW VV/VH - convert dB -> linear power BEFORE averaging!
+def s1_year_composite(year: int):
+    col = (ee.ImageCollection("COPERNICUS/S1_GRD")
+           .filterBounds(region).filterDate(f"{year}-01-01", f"{year + 1}-01-01")
+           .filter(ee.Filter.eq("instrumentMode", "IW"))
+           .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VV"))
+           .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VH"))
+           .select(["VV", "VH"]))
+    lin_mean = col.map(lambda im: ee.Image(10).pow(im.divide(10))).mean()
+    return lin_mean.log10().multiply(1000).round().toInt16().rename([f"VV_db100_{year}", f"VH_db100_{year}"])
+
+s1_stack = s1_year_composite(2023).addBands(s1_year_composite(2024)).unmask(-9999).toInt16()
+```
+
+### Recipe B - Google GEM-15 + Copernicus GLO-30 Datum-Aligned Topography Fusion
+
+Google **GEM-15** (`CC BY 4.0`, `15 m`) [@gem15] provides sharp bare-earth DTM and stereo DSM, but optical stereo models drop out over rivers and specular water bodies, and vertical datums (`EGM96` vs. `EGM2008`) MUST be reconciled before mosaicking with **Copernicus GLO-30 (COPDEM)**! In Jambi, we mask permanent water using **JRC Global Surface Water** (`occurrence >= 50%`), compute the median elevation difference (`GEM-15 DTM − COPDEM`) on stable dry land (`+0.88 m`), shift GEM-15 onto `EGM2008`, and patch water voids cleanly:
+
+```{python}
+#| eval: false
+gem15 = ee.ImageCollection("projects/climate-and-sustainability/assets/gem-15_v1_1").mosaic()
+copdem = ee.ImageCollection("COPERNICUS/DEM/GLO30_2024_1").select("DEM").mosaic()
+gsw_water = ee.Image("JRC/GSW1_4/GlobalSurfaceWater").select("occurrence").unmask(0).gte(50)
+
+# Step 1: Estimate systematic vertical datum offset over dry stable terrain
+gem_dtm = gem15.select("dtm")
+gem_dsm = gem15.select("dsm")
+diff_on_land = gem_dtm.subtract(copdem).updateMask(gsw_water.Not())
+datum_offset_m = ee.Number(
+    diff_on_land.reduceRegion(ee.Reducer.median(), region, scale=30, maxPixels=1e8).get("dtm")
+)
+
+# Step 2: Shift GEM-15 to COPDEM EGM2008 datum, then patch water/voids with COPDEM
+dtm_aligned = gem_dtm.subtract(datum_offset_m)
+dsm_aligned = gem_dsm.subtract(datum_offset_m)
+dtm_fused = dtm_aligned.where(gsw_water.Or(dtm_aligned.mask().Not()), copdem)
+ndsm_proxy = dsm_aligned.subtract(dtm_aligned).max(0)  # screening_proxy canopy height (m)
+
+# Pack into decimeters (0.1 m int16) for compact COG storage
+topo_stack = ee.Image.cat([
+    dtm_fused.multiply(10).round().toInt16().rename("dtm_fused_dm"),
+    dsm_aligned.multiply(10).round().toInt16().rename("dsm_aligned_dm"),
+    ndsm_proxy.multiply(10).round().toInt16().rename("ndsm_canopy_proxy_dm"),
+]).unmask(-9999)
+```
+
+### Recipe C - Forest Eligibility Stacks (JRC TMF, Hansen Drift, Meta Canopy Height), Climate/Fire & Mass-Conserving WorldPop
+
+Notice the **WorldPop R2025A settlement-masking fix** below: WorldPop masks uninhabited cells to `NoData`, so naively averaging valid pixels inflates rural population density by `5×–69×`. We explicitly unmask interior land pixels to `0.0` and divide by `ee.Image.pixelArea()` before multiplying by `10,000 m²` so every `100 m` cell in `EPSG:32748` is strictly **mass-conserving**:
+
+```{python}
+#| eval: false
+# 1. JRC TMF 10-yr stack (2014-2023)
+jrc_bands = [f"Dec{y}" for y in range(2014, 2024)]
+jrc_tmf = ee.ImageCollection("projects/JRC/TMF/v1_2023/AnnualChanges").mosaic().select(jrc_bands).toUint8()
+
+# 2. Hansen GFC v1.13 loss-adjusted pre-2014 tree cover (STRICTLY for monoculture drift stress-testing!)
+hansen = ee.Image("UMD/hansen/global_forest_change_2025_v1_13")
+tc_2014_adj = hansen.select("treecover2000").where(
+    hansen.select("lossyear").gt(0).And(hansen.select("lossyear").lte(13)), 0
+).toUint8()
+
+# 3. Meta/WRI 1 m Canopy Height resampled to 15 m (screening_proxy only!)
+meta_ch = ee.ImageCollection("projects/meta-forest-monitoring-okw37/assets/CanopyHeight").mosaic().toUint8()
+
+# 4. WorldPop 2024 mass-conserving persons per 100 m cell (1 ha)
+wp_raw = (ee.ImageCollection("WorldPop/GP/100m/R2025A/v1/pop")
+          .filter(ee.Filter.eq("country", "IDN")).filter(ee.Filter.eq("year", 2024))
+          .first().select(["population"]))
+wp_mass_conserved = wp_raw.unmask(0.0).divide(ee.Image.pixelArea()).multiply(10_000.0).toFloat()
+
+# 5. Historical Monthly Climate & Fire (2000-2025): ERA5-Land + CHIRPS + MODIS MCD64A1
+# Reduced spatially over AOI month-by-month into `data/climate/historical_climate_fire.parquet` (312 rows).
+```
+
+### Recipe D - OpenStreetMap Overpass API & National Local Archives (`.env`)
+
+For OpenStreetMap roads and rivers (`osm_roads_waterways.parquet`), `stage_aoi_data.py` queries the public Overpass API over the `AOI + 10 km` outer buffer and clips to ZSTD GeoParquet. For official Indonesian national archives, raw files remain outside the repository and are pointed to ONLY via `.env` environment variables (never hardcoded paths):
+
+| `.env` Variable | Source Archive | Staged Output (`data/`) | Key Processing Guardrail |
+| :--- | :--- | :--- | :--- |
+| `VCS_LOCAL_IDN_BND_DIR` | BIG Standardized *Kecamatan* & *Desa* boundaries | `boundaries/admin_boundaries.parquet` | CRS check, `make_valid` repair, `10 km` outer buffer clip |
+| `VCS_LOCAL_PEAT_DIR` | PRIMS BRGM + KLHK SIMONTANA peatland, canals, concessions, 2015–2019 burn scars, KLHK LC 2024 | `peatland/*.parquet`<br/>`eo/klhk_landcover_2024.parquet`<br/>`socio/socio_layers.parquet` | Dual-source peat preservation for drift audit (`ST-01-PEAT-SOURCE-DRIFT`) |
+| `VCS_LOCAL_SOCIO_DIR` | KLHK/Kemhut *Kawasan Hutan 2025* shapefile | `socio/kawasan_hutan_2025.parquet` | Maps `FUNGSIKWS`/`KET` → `APL`/`HP`/`HPT`/`HPK`/`HL`/`TAHURA`/`HK` + `sk_overlap_flag` |
+| `VCS_LOCAL_BPS_PODES_DIR` | BPS PODES 2024 (`podes2024_desa_01..04.dbf`) + BIG *Desa* | `socio/bps_podes_2024_desa.parquet` | Exact 10-digit `iddesa`/`a4bps` 1:1 join (`98/98 = 100%`), **zero PII** retained |
+| `VCS_LOCAL_CMIP6_DIR` | World Bank CCKP CMIP6 (`0.25°` NetCDF ensemble) | `climate/cmip6_cckp_nprt.parquet` | Extracts `SSP2-4.5` & `SSP5-8.5` (`p10/p50/p90`) for 8 NPRT indicators (`2025–2065`) |
+
+: Local `.env`-resolved national & global archives staged into `data/`. {tbl-colwidths="[22,26,24,28]"}
+
+---
+
+## 3. Live Preview of All 7 Staged Satellite & Terrain COGs
+
+Let's inspect the actual metadata, band names, CRS, and pixel resolutions of every bundled GeoTIFF in `data/` live with `rasterio`:
+
+```{python}
+import rasterio
+
+cog_rows = []
+for tif_path in sorted((REPO_ROOT / "data").rglob("*.tif")):
+    if "aois" in tif_path.parts or "raw" in tif_path.parts:
+        continue
+    with rasterio.open(tif_path) as src:
+        res_x, res_y = src.res
+        cog_rows.append({
+            "file": tif_path.relative_to(REPO_ROOT / "data").as_posix(),
+            "crs": str(src.crs),
+            "bands": src.count,
+            "height_x_width": f"{src.height} × {src.width}",
+            "dtype": src.dtypes[0],
+            "nodata": src.nodata,
+            "pixel_size": f"{res_x:.4f}" if src.crs.is_geographic else f"{res_x:.1f} m",
+            "first_bands": ", ".join((src.descriptions or ())[:4]),
+        })
+
+pd.DataFrame(cog_rows)
+```
+
+Now let's plot a **4-panel Live Raster Gallery** directly from those bundled COGs, showing **HLS 2024 Dry-Season NDVI**, **Sentinel-1 2024 VH Backscatter (dB)**, **GEM-15 + COPDEM Fused Terrain Elevation (m)**, and **WorldPop 2024 Population Density (log10 persons/ha)** with our 4 Jambi diagnostic parcels (`ARR-01`–`ARR-04`) overlaid!
+
+```{python}
+import geopandas as gpd
+from shapely.geometry import box
+
+# Load canonical 4 Jambi diagnostic parcels used across Modules 01-05
+parcels_wgs = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson")
+parcels_wgs["parcel_id"] = parcels_wgs["unit_id"].str.replace("JAMBI-", "", regex=False)
+parcels_utm = parcels_wgs.to_crs("EPSG:32748")
+
+def _extent(src):
+    b = src.bounds
+    return [b.left, b.right, b.bottom, b.top]
+
+fig, axes = plt.subplots(2, 2, figsize=(11.2, 9.6))
+
+# Panel 1: HLS 2024 NDVI
+with rasterio.open(REPO_ROOT / "data/eo/hls_l30_s30_composites.tif") as src:
+    red = src.read(9).astype("float32")  # Red_2024
+    nir = src.read(10).astype("float32") # NIR_2024
+    mask_ok = (red != -9999) & (nir != -9999) & ((nir + red) != 0)
+    ndvi = np.where(mask_ok, (nir - red) / np.where(mask_ok, nir + red, 1.0), np.nan)
+    im = axes[0, 0].imshow(ndvi, extent=_extent(src), cmap="YlGn", vmin=0.1, vmax=0.85)
+    fig.colorbar(im, ax=axes[0, 0], fraction=0.046, pad=0.04, label="NDVI (2024)")
+    axes[0, 0].set_title("HLS L30+S30 Dry-Season NDVI (30 m)", fontweight="bold")
+
+# Panel 2: Sentinel-1 2024 VH (dB = db100 * 0.01)
+with rasterio.open(REPO_ROOT / "data/eo/sentinel1_rtc_composites.tif") as src:
+    vh_raw = src.read(4).astype("float32")
+    vh_db = np.where(vh_raw != -9999, vh_raw * 0.01, np.nan)
+    im = axes[0, 1].imshow(vh_db, extent=_extent(src), cmap="magma", vmin=-22, vmax=-10)
+    fig.colorbar(im, ax=axes[0, 1], fraction=0.046, pad=0.04, label="VH Backscatter (dB)")
+    axes[0, 1].set_title("Sentinel-1 SAR Linear-Power VH (30 m)", fontweight="bold")
+
+# Panel 3: GEM-15 + COPDEM Fused DTM (m = dm * 0.1)
+with rasterio.open(REPO_ROOT / "data/topography/gem15_copdem_fused.tif") as src:
+    dtm_raw = src.read(1).astype("float32")
+    dtm_m = np.where(dtm_raw != -9999, dtm_raw * 0.1, np.nan)
+    im = axes[1, 0].imshow(dtm_m, extent=_extent(src), cmap="terrain", vmin=5, vmax=55)
+    fig.colorbar(im, ax=axes[1, 0], fraction=0.046, pad=0.04, label="Elevation (m, EGM2008)")
+    axes[1, 0].set_title("Google GEM-15 + COPDEM Fused DTM (15 m)", fontweight="bold")
+
+# Panel 4: WorldPop 2024 Mass-Conserved Density (clipped visually to AOI UTM bounds)
+with rasterio.open(REPO_ROOT / "data/topography/gem15_copdem_fused.tif") as ref:
+    aoi_ext = _extent(ref)
+with rasterio.open(REPO_ROOT / "data/socio/worldpop_2024.tif") as src:
+    wp = src.read(1).astype("float32")
+    wp_clean = np.where(wp >= 0, np.log10(wp + 0.01), np.nan)
+    im = axes[1, 1].imshow(wp_clean, extent=_extent(src), cmap="inferno", vmin=-2, vmax=1.5)
+    axes[1, 1].set_xlim(aoi_ext[0], aoi_ext[1])
+    axes[1, 1].set_ylim(aoi_ext[2], aoi_ext[3])
+    fig.colorbar(im, ax=axes[1, 1], fraction=0.046, pad=0.04, label="log10(persons/ha + 0.01)")
+    axes[1, 1].set_title("WorldPop 2024 Mass-Conserved Density (100 m)", fontweight="bold")
+
+for ax in axes.ravel():
+    parcels_utm.boundary.plot(ax=ax, color="black", linewidth=1.6)
+    for _, row in parcels_utm.iterrows():
+        c = row.geometry.centroid
+        ax.text(
+            c.x, c.y, row["parcel_id"], ha="center", va="center", fontsize=7.5, fontweight="bold",
+            color="black", bbox=dict(boxstyle="round,pad=0.18", facecolor="white", alpha=0.82, edgecolor="none")
+        )
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+plt.suptitle("Live Quick-Look Gallery of Staged Jambi COGs (EPSG:32748)", fontsize=13, fontweight="bold", y=0.995)
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## 4. Live Preview of Staged National & Open Vector Layers
+
+Finally, let's inspect every staged GeoParquet/Parquet layer (`PRIMS BRGM`, `KLHK Kawasan Hutan 2025`, `BPS PODES 2024`, `OSM Roads/Rivers`, `World Bank CCKP`) and plot a **2-panel Governance & Peatland Vector Context Map** over our Jambi AOI:
+
+```{python}
+vec_rows = []
+for pq_path in sorted((REPO_ROOT / "data").rglob("*.parquet")):
+    if "aois" in pq_path.parts or "raw" in pq_path.parts:
+        continue
+    if pq_path.parent.name == "climate":
+        df_tmp = pd.read_parquet(pq_path)
+        geom_type = "tabular (non-spatial)"
+        crs_str = "N/A"
+    else:
+        df_tmp = gpd.read_parquet(pq_path)
+        geom_type = ", ".join(sorted(df_tmp.geometry.geom_type.dropna().unique().tolist()))
+        crs_str = str(df_tmp.crs)
+    vec_rows.append({
+        "file": pq_path.relative_to(REPO_ROOT / "data").as_posix(),
+        "rows": len(df_tmp),
+        "cols": len(df_tmp.columns),
+        "crs": crs_str,
+        "geom_types": geom_type,
+    })
+
+pd.DataFrame(vec_rows)
+```
+
+```{python}
+prims = gpd.read_parquet(REPO_ROOT / "data/peatland/peatland_prims_brgm.parquet")
+kh = gpd.read_parquet(REPO_ROOT / "data/socio/kawasan_hutan_2025.parquet")
+podes = gpd.read_parquet(REPO_ROOT / "data/socio/bps_podes_2024_desa.parquet")
+osm = gpd.read_parquet(REPO_ROOT / "data/socio/osm_roads_waterways.parquet")
+
+minx, miny, maxx, maxy = cfg["aoi"]["bbox_wgs84"]
+aoi_box = gpd.GeoDataFrame(geometry=[box(minx, miny, maxx, maxy)], crs="EPSG:4326")
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 5.2))
+
+# Left panel: Kawasan Hutan 2025 + PRIMS Peatland hatch + Parcels
+kh_colors = {"APL": "#e2e8f0", "HP": "#fcd34d", "HPT": "#fb923c", "HPK": "#fda4af", "HL": "#86efac", "TAHURA": "#4ade80", "HK": "#22c55e", "WATER": "#93c5fd"}
+kh_clip = gpd.clip(kh, aoi_box)
+for code, grp in kh_clip.groupby("kh_code"):
+    grp.plot(ax=ax1, color=kh_colors.get(code, "#cbd5e1"), edgecolor="#64748b", linewidth=0.4, label=code)
+prims_clip = gpd.clip(prims, aoi_box)
+prims_clip.plot(ax=ax1, facecolor="none", edgecolor="#78350f", hatch="///", linewidth=1.1, label="PRIMS Peatland")
+parcels_wgs.boundary.plot(ax=ax1, color="#b91c1c", linewidth=2.0)
+ax1.set_xlim(minx, maxx); ax1.set_ylim(miny, maxy)
+ax1.set_title("KLHK Kawasan Hutan 2025 + PRIMS Peatland", fontweight="bold")
+ax1.legend(loc="lower right", fontsize=7.5, framealpha=0.9)
+
+# Right panel: BPS PODES 2024 Villages + OSM Roads/Rivers + Parcels
+podes_clip = gpd.clip(podes, aoi_box)
+podes_clip.plot(ax=ax2, color="#f8fafc", edgecolor="#64748b", linewidth=0.6)
+osm_clip = gpd.clip(osm, aoi_box)
+osm_clip[osm_clip["network_type"] == "waterway"].plot(ax=ax2, color="#0284c7", linewidth=1.0, alpha=0.8, label="OSM Waterways")
+osm_clip[osm_clip["network_type"] == "road"].plot(ax=ax2, color="#475569", linewidth=0.45, alpha=0.6, label="OSM Roads")
+parcels_wgs.boundary.plot(ax=ax2, color="#b91c1c", linewidth=2.0)
+for _, r in parcels_wgs.iterrows():
+    c = r.geometry.centroid
+    ax2.text(c.x, c.y, r["parcel_id"], ha="center", va="center", fontsize=7.5, fontweight="bold",
+             bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.85, edgecolor="none"))
+ax2.set_xlim(minx, maxx); ax2.set_ylim(miny, maxy)
+ax2.set_title(f"BPS PODES 2024 ({len(podes_clip)} Core Villages) + OSM Network", fontweight="bold")
+ax2.legend(loc="lower right", fontsize=7.5, framealpha=0.9)
+
+for ax in (ax1, ax2):
+    ax.set_xlabel("Longitude (°E)", fontsize=8.5)
+    ax.set_ylabel("Latitude (°S)", fontsize=8.5)
+    ax.tick_params(labelsize=8)
+
+plt.tight_layout()
+plt.show()
+```
+
+---
+
+## Re-Staging for Your Own AOI
+
+Want to clip all 17 layers for a completely different project geography? Copy `.env.example` to git-ignored `.env`, set `aoi.bbox_wgs84` and `aoi.local_metric_crs` in `config/project_template.yaml`, and run:
+
+```bash
+# Stage local national layers (requires .env local dirs)
+python scripts/stage_aoi_data.py --layers local_boundaries local_peatland local_klhk_landcover local_socio_governance local_kawasan_hutan_2025 local_bps_podes_2024 local_cckp_cmip6
+
+# Stage Google Earth Engine & Overpass OSM layers (requires GEE_PROJECT_ID in .env)
+python scripts/stage_aoi_data.py --layers gee_eo_benchmarks gee_topography_gem15_copdem gee_climate_historical gee_worldpop_2024 osm_accessibility_network
+```
+
+Next up: **[Notebook 01 - Boundaries, Peatland Gate & 10-Yr Eligibility](01-boundaries-code.qmd)**, where we run live geometry validation, `EPSG:6933` area math, and the Indonesia Peatland Screening Gate!
