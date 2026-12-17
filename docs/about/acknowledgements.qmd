@@ -33,7 +33,7 @@ Every bundled AOI archive stays under `35 MB` and is verified via SHA-256 checks
 | **Forest & Mangroves** | JRC Tropical Moist Forests (`2014-2023`), Hansen GFC, Meta Canopy Height, ESA WorldCover v200, USGS Global Mangrove 2000 | European Commission JRC, UMD/GLAD, Meta/WRI, ESA, USGS (`CC BY 4.0` / Public Domain) [@vancutsem2021_tmf; @hansen2013; @bunting2022_gmw] |
 | **Climate & Fire** | ERA5-Land, CHIRPS, MODIS `MCD64A1`, and World Bank CCKP CMIP6 (`0.25°`) | Copernicus C3S, UCSB CHC, NASA, World Bank Group (`CC BY 4.0`) [@cckp_cmip6] |
 | **Demographics & Infrastructure** | WorldPop 2024 (`100 m` settlement-constrained) & OpenStreetMap roads/waterways | WorldPop (`CC BY 4.0`) & OpenStreetMap contributors (`ODbL 1.0`) [@worldpop] |
-| **Indonesian National Context** | BIG administrative boundaries, KLHK *Kawasan Hutan 2025* & Land Cover 2024, PRIMS BRGM peatland/canals/3R infrastructure, BPS PODES 2024 village aggregates | BIG, KLH / Kemenhut, BRGM, and BPS-Statistics Indonesia (verify official redistribution terms before commercial re-use) [@klhk_kh2025; @brgm_prims; @bps_podes2024] |
+| **Indonesian National Context** | BIG administrative boundaries, KLHK *Kawasan Hutan 2025* & Land Cover 2024, PRIMS BRGM peatland/canals/3R infrastructure, BPS PODES 2024 village aggregates | BIG, KLH / Kemenhut, BRGM (spatial layers accessed via Geoserver and/or ArcGIS REST Services), and BPS-Statistics Indonesia (disseminated PODES 2024 village aggregates) [@klhk_kh2025; @brgm_prims; @bps_podes2024] |
 | **Kenya National Extent** | FAO GAUL simplified sub-national boundaries (locator map only) | FAO / Google Earth Engine |
 
 ## Software stack

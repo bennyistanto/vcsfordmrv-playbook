@@ -68,7 +68,7 @@
       "path": "data/aois/kalteng_wrc_ccb/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.1092,
       "sha256": "19f290f2abca9f2216bc1673f8c80232e0fdaa172bc697acfb2cf9197caccbf8",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
@@ -88,7 +88,7 @@
       "path": "data/aois/kalteng_wrc_ccb/peatland/peat_rewetting_infra.parquet",
       "size_mb": 0.0678,
       "sha256": "55eea24b2eedfeb930f4df29c3aeb88158c5d63feb07c59cf4e1b6ccf0b20128",
-      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg)"
@@ -98,7 +98,7 @@
       "path": "data/aois/kalteng_wrc_ccb/peatland/peatland_klhk_khg.parquet",
       "size_mb": 0.0883,
       "sha256": "47b4b55cbd71fb9a1a8930750a1dbd0b758392a815d900590974a04d1dd81bda",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_bbsdlp.geojson"
@@ -108,7 +108,7 @@
       "path": "data/aois/kalteng_wrc_ccb/peatland/peatland_prims_brgm.parquet",
       "size_mb": 0.0564,
       "sha256": "2b609f1bac66a597df27b30907f2905e226ee0199f7abd97f9d57d698e90698c",
-      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/prims_area_gambut.geojson"
@@ -128,7 +128,7 @@
       "path": "data/aois/kalteng_wrc_ccb/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.138,
       "sha256": "125fe68100190df81c25a8d4ea6cd56618f7c32099a518d795197a3083aa9790",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
@@ -138,7 +138,7 @@
       "path": "data/aois/kalteng_wrc_ccb/socio/socio_layers.parquet",
       "size_mb": 0.16,
       "sha256": "4c2c1ea01149d0090c2a4c51515c192455634747312f41e217d27dc3ff2eb6e1",
-      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "local:PRIMS_BRGM(kawasan_hutan,konsesi,burnscar_2015_2019,jaringan_kanal;buffer_10km)"

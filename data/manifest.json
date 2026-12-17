@@ -88,7 +88,7 @@
       "path": "data/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.5149,
       "sha256": "eed89dee9400e851e8cf4488ca60604799b1db1031b7098c17092824d84d1066",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/kemhut/idn_landcover_2024.parquet"
@@ -108,7 +108,7 @@
       "path": "data/peatland/peatland_klhk_khg.parquet",
       "size_mb": 0.2506,
       "sha256": "07270440a33973e625460c6bdd8a01e4e39083580c64b777f7a2f003dcc1ad7a",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_simontana/gambut_simontana.shp"
@@ -118,7 +118,7 @@
       "path": "data/peatland/peatland_prims_brgm.parquet",
       "size_mb": 0.116,
       "sha256": "8c238291e9f2d93c60b7d452708d3df00f80d5bb3cb240476e91ff9ef0e6169d",
-      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/prims/PRIMS_BRGM_Downloads/vectors/prims_area_gambut.geojson"
@@ -128,7 +128,7 @@
       "path": "data/socio/bps_podes_2024_desa.parquet",
       "size_mb": 0.1528,
       "sha256": "78fc0fcbbb5df88be97468150d3a34e36a2b4d1dbfa3ef3f1818453376a4805a",
-      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)",
+      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=98;buffer_10km)"
@@ -138,7 +138,7 @@
       "path": "data/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.08,
       "sha256": "a1e779e122ed3c0c67a486b573204699dad8ffbbbcdfe9ceafe32e2596e8ebd8",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
@@ -158,7 +158,7 @@
       "path": "data/socio/socio_layers.parquet",
       "size_mb": 0.3678,
       "sha256": "da5aab7d23475280e96c935d0f0d76e8f1af550b3e421b52f13ea3df52da4b9b",
-      "license": "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "local:PRIMS_BRGM(kawasan_hutan,konsesi,burnscar_2015_2019,jaringan_kanal;buffer_10km)"

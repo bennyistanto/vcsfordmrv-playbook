@@ -78,7 +78,7 @@
       "path": "data/aois/kaltim_jnr_vm0048/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.1256,
       "sha256": "fc3d41cd27bc269eae070b0b6f0e0715c99469e82ad7edd5e712eac727c88f3f",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
@@ -98,7 +98,7 @@
       "path": "data/aois/kaltim_jnr_vm0048/socio/bps_podes_2024_desa.parquet",
       "size_mb": 0.125,
       "sha256": "cfbbff31e8ee0f0e93ed495960d3d3676581b53046e568bbb829e8c0246165ac",
-      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)",
+      "license": "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=11;buffer_5km)"
@@ -108,7 +108,7 @@
       "path": "data/aois/kaltim_jnr_vm0048/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.2478,
       "sha256": "80fe6806792e29805ea4f578a86ae1108ecd802c1dfb1d9917d731e34df593a7",
-      "license": "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)",
+      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"

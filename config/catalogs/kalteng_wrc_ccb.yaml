@@ -29,7 +29,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2019-2025"
-    license: "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)"
+    license: "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "Authoritative national peatland depth and soil taxonomy map; VM0007 BL-PEAT/M-PEAT still requires ground peat-depth auger transects across each hydrological stratum."
     modules: ["06_peatland_wrc_ccb"]
@@ -43,7 +43,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2017-2024"
-    license: "Indonesian Government Public Spatial Data (BBSDLP Kementan / KLHK; attribution required; verify redistribution before public release)"
+    license: "Indonesian Government Public Spatial Data (BBSDLP Kementan / KLHK; accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "Cross-checked against PRIMS BRGM via exact equal-area symmetric difference. Note: PRIMS BRGM and BBSDLP 1:50k share national peat-soil lineage in Central Kalimantan, so low drift (~0.04%) reflects shared mapping origin rather than independent field validation."
     modules: ["06_peatland_wrc_ccb"]
@@ -57,7 +57,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2017-2025"
-    license: "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)"
+    license: "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "forensic_signal"
     note: "Maps built BRGM 3R rewetting assets, telemetry locations, and DMPG community designations. Presence of a canal block symbol in PRIMS NEVER proves physical structural integrity or sustained water-table lift (-0.40 m PP 57/2016) without field inspections and continuous dipwell/piezometer time series."
     modules: ["06_peatland_wrc_ccb"]
@@ -71,7 +71,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
-    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "National land-cover baseline separating peat swamp forest, swamp shrubland (semak belukar rawa), burned/open land, and smallholder agriculture."
     modules: ["06_peatland_wrc_ccb"]
@@ -180,7 +180,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2015-2024"
-    license: "PRIMS BRGM Public Spatial Data (attribution required; verify redistribution before public release)"
+    license: "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "forensic_signal"
     note: "Maps Ex-Mega Rice Project primary/secondary drainage canals and 2015-2019 burn footprints for WRC drainage-density and fire-avoidance stress-testing."
     modules: ["06_peatland_wrc_ccb"]
@@ -194,7 +194,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2025"
-    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "Authoritative statutory forest-estate designations; critical for testing CCB biodiversity overlap (Taman Nasional), PP 57/2016 regulatory additionality (Hutan Lindung), and village land rights (APL)."
     modules: ["06_peatland_wrc_ccb"]
@@ -208,7 +208,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024 (BPS PODES 2024 Desa)"
-    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)"
+    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026)"
     compliance_level: "screening_proxy"
     note: "Supports CCB Community & VCS Safeguards screening (Hutan Adat, forest livelihood dependence, karhutla history, agricultural burning, poverty SKTM/BLT, social conflict, 4WD/4G logistics). Never substitutes for household FPIC."
     modules: ["06_peatland_wrc_ccb"]

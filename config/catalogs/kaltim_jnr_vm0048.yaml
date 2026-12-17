@@ -29,7 +29,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
-    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "National land-cover benchmark separating primary/secondary Dipterocarp forest from plantations, mining, and smallholder mosaics."
     modules: ["07_redd_jnr_vm0048"]
@@ -150,7 +150,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2025"
-    license: "KLHK Indonesia Open Spatial Data (attribution required; verify redistribution before public release)"
+    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "audit_ready"
     note: "Separates statutory protection (HL), production forestry (HPT/HP), and non-forest estate (APL) for VM0048/VMD0055 planned-vs-unplanned eligibility screening."
     modules: ["07_redd_jnr_vm0048"]
@@ -164,7 +164,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024 (BPS PODES 2024 Desa)"
-    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026; verify BPS SILASTIK redistribution terms before public release)"
+    license: "BPS Official Statistics (non-PII village-level disseminated aggregates; cite BPS PODES 2024 & BIG Desa 2026)"
     compliance_level: "screening_proxy"
     note: "Screens forest livelihood dependence, Hutan Adat, Social Forestry, karhutla, and road access across Berau frontier villages. Never substitutes for household FPIC."
     modules: ["07_redd_jnr_vm0048"]

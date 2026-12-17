@@ -196,7 +196,7 @@ Our automated manifest checker (`tests/test_catalog_and_schemas.py`) rejects res
 
 1. **Raw UNEP-WCMC WDPA Polygons:** Excluded because WDPA terms prohibit commercial redistribution; in Indonesia, statutory **KLHK `HL` / `TAHURA` / `HK`** provides open legal protection screening, and private projects can load local WDPA via `.env`.
 2. **FABDEM (`CC BY-NC-SA 4.0`):** Non-commercial license restricts reuse by commercial carbon developers and VVBs; kept optional via local staging while open **GEM-15 (`CC BY 4.0`) + COPDEM GLO-30** ships in `data/`.
-3. **Raw BPS SILASTIK `.dbf` Microdata:** Never committed. Only clipped, non-PII recoded village-level disseminated indicators (`0.15 MB`) are staged; users should verify BPS SILASTIK redistribution terms before public republication.
+3. **Raw BPS SILASTIK `.dbf` Microdata:** Never committed. Only clipped, non-PII recoded village-level disseminated indicators (`0.15 MB`) are staged, joined to BIG Desa 2026 administrative boundaries (accessed via Geoserver and/or ArcGIS REST Services).
 4. **Private Company & Smallholder Personal Names:** Module 04 refuses to read `"name"` columns as `unit_id`, and `PBPH` concession overlays strip all company names (`PT ...`) into anonymous codes (`PBPH-01..49`) so zero PII or proprietary identities leak into public JSON reports.
 :::
 
