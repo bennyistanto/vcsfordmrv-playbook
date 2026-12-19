@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-16 12:52 UTC",
+  "generated_utc": "2026-12-19 08:52 UTC",
   "project": {
     "id": "IDN-JAMBI-ARR-PILOT-01",
     "name": "Muaro Jambi / Batanghari Mineral-Upland to Peat-Edge ARR dMRV Pilot",
@@ -49,7 +49,7 @@
     "nprt_future_horizon_end": 2065
   },
   "data_bundle": {
-    "total_size_mb": 24.9913,
+    "total_size_mb": 24.9897,
     "size_budget_mb": 35.0,
     "file_count": 17
   },
@@ -57,36 +57,36 @@
     "01_boundaries_eligibility": {
       "module_id": "01_boundaries_eligibility",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-16T09:32:46.879336+00:00",
+      "generated_at_utc": "2026-12-19T08:09:37.422274+00:00",
       "claim": {
         "compliance_level": "screening_proxy",
         "verra_clauses": [
           "VCS-v5-GeoReq-CRS",
           "VCS-v5-GeoReq-Topology",
-          "VM0047-Applicability-NonForest"
+          "VM0047-v1.1-4.4.1(1)-ManagedForest"
         ],
-        "summary": "Validated 4 parcels (1107.47 ha total); 0.00 ha eligible for mineral-soil VM0047 ARR; excluded 2 peatland parcel(s); excluded 2 historical-forest/NoData parcel(s).",
+        "summary": "Validated 4 parcels (1107.47 ha total); 553.72 ha eligible for mineral-soil VM0047 ARR; excluded 2 peatland parcel(s); excluded 0 managed-forest/forest-history/NoData parcel(s).",
         "metrics": {
           "total_area_ha": 1107.4749,
-          "eligible_mineral_arr_ha": 0.0,
+          "eligible_mineral_arr_ha": 553.7223,
           "area_by_role_ha": {
             "excluded_peat": 553.7526,
             "project_area": 553.7223
           },
           "peat_overlap_area_ha": 322.677,
           "excluded_peat_count": 2,
-          "excluded_forest_count": 2,
+          "excluded_forest_count": 0,
           "repaired_topology_count": 0
         },
         "assumptions": [
           "Area math computed strictly in EPSG:6933; edge distances & compactness computed in EPSG:32748.",
           "Peatland Screening Gate applied strictly (max_peat_overlap_pct=0.0%) using ['PRIMS_BRGM', 'KLHK_KHG'].",
           "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification or VCS v5 KML/KMZ folder/attribute packaging.",
-          "NOTE: Historical non-forest screening uses medium-resolution JRC TMF proxy; independent high-resolution interpretation (e.g., Planet NICFI) or field evidence is required for issuance-ready VM0047 audit."
+          "NOTE: Forest-history screening (rule=vm0047_v1_1_area_based) uses medium-resolution JRC TMF (forest = classes 1/2/4) and, if supplied, a land-cover managed-forest proxy; management records plus high-resolution interpretation (e.g., Planet NICFI) or field evidence are required for issuance-ready VM0047 audit."
         ]
       },
       "stress_test": {
-        "overall_status": "PASS",
+        "overall_status": "WARN",
         "checks": [
           {
             "check_id": "ST-01-TOPOLOGY",
@@ -123,72 +123,175 @@
             "interpretation": "PRIMS BRGM and KLHK KHG peatland footprints agree within 2% of total AOI area."
           },
           {
+            "check_id": "ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT",
+            "attack_vector": "Forest present in the 10-year window: was it managed for wood products (VM0047 v1.1 Sec 4.4.1(1))?",
+            "status": "WARN",
+            "observed_value": [
+              "JAMBI-ARR-01"
+            ],
+            "threshold": 10.0,
+            "interpretation": "1 eligible parcel(s) have >10% JRC TMF forest (classes 1/2/4) in the window. Under VM0047 v1.1 this does not exclude them unless the forest was managed for wood products; VVB will ask for management records. The managed-forest proxy is a single land-cover snapshot, not 10-year records."
+          },
+          {
             "check_id": "ST-01-FOREST-DEF-DRIFT",
             "attack_vector": "Indonesia forest-definition drift (JRC TMF vs. Hansen 30% tree cover monoculture trap)",
-            "status": "PASS",
-            "observed_value": 0.0,
+            "status": "WARN",
+            "observed_value": 100.0,
             "threshold": 10.0,
-            "interpretation": "JRC TMF (0.0 ha) and Hansen (0.0 ha) agree within 0.0%."
+            "interpretation": "Non-forest (non-peat) parcel area diverges by 100.0% (JRC TMF=276.9 ha vs. Hansen=0.0 ha), indicating likely oil palm/rubber/pulpwood monoculture confusion; verify against KLHK land cover and high-res Planet NICFI."
           }
         ],
-        "vvb_priority_flags": []
+        "vvb_priority_flags": [
+          "[ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT] 1 eligible parcel(s) have >10% JRC TMF forest (classes 1/2/4) in the window. Under VM0047 v1.1 this does not exclude them unless the forest was managed for wood products; VVB will ask for management records. The managed-forest proxy is a single land-cover snapshot, not 10-year records.",
+          "[ST-01-FOREST-DEF-DRIFT] Non-forest (non-peat) parcel area diverges by 100.0% (JRC TMF=276.9 ha vs. Hansen=0.0 ha), indicating likely oil palm/rubber/pulpwood monoculture confusion; verify against KLHK land cover and high-res Planet NICFI."
+        ]
       }
     },
     "02_eo_biophysical": {
       "module_id": "02_eo_biophysical",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-16T08:15:05.478337+00:00",
+      "generated_at_utc": "2026-12-19T08:09:46.988524+00:00",
       "claim": {
         "compliance_level": "screening_proxy",
         "verra_clauses": [
-          "VM0047-DynamicPB-ControlPlots",
-          "VM0047-StockingIndex",
-          "VM0047-Uncertainty-Deduction"
+          "VM0047-v1.1-A1.4-Step2-3-Matching-Without-Replacement",
+          "VM0047-v1.1-A1.4-Step5-6-PerformanceBenchmark-EqA5-A8",
+          "VM0047-v1.1-Sec8.5.1-Eq28-Uncertainty"
         ],
-        "summary": "Matched 40 project plots to 40 external controls (Kish N_eff=19.9, max post-match |SMD|=1.108); ex-post net Stocking Index change = +0.0148 (+/- 0.0227 reuse-adjusted 90% CI); Olofsson OA = 0.893 (unverified_synthetic_demo).",
+        "summary": "Matched 40 project plots to k=3 controls each without replacement (120 distinct controls from a pool of 200; max post-match |SDM|=2.233). VM0047 Eqs. (A5)-(A8): dSI_wp=0.006377, dSI_control=-0.007166, Z=0.8081, PB_t=1.0 (a_not_significant_pb_equals_1); benchmark status=insufficient_data. UNC_t (Eq. 28): not_computable_no_field_plots. Olofsson OA = 0.893 (unverified_synthetic_demo, diagnostic only).",
         "metrics": {
           "n_project_matched": 40,
-          "n_unique_controls_used": 40,
-          "kish_ess_controls": 19.94,
-          "max_control_reuse": 14,
-          "max_post_match_smd": 1.1083,
-          "project_mean_delta_si": 0.00638,
-          "control_mean_delta_si": -0.00845,
-          "net_delta_si": 0.01483,
-          "net_delta_si_se_naive": 0.00939,
-          "net_delta_si_se_reuse_adjusted": 0.01314,
-          "net_delta_si_ci_halfwidth": 0.02273,
+          "n_control_pool": 200,
+          "n_unique_controls_used": 120,
+          "k_neighbors": 3,
+          "max_control_reuse": 1,
+          "matching_covariates": [
+            "si_2023",
+            "elevation_m",
+            "slope_deg",
+            "vh_lin_2023"
+          ],
+          "mean_mahalanobis_dist": 1.7431,
+          "max_post_match_smd": 2.2333,
+          "table_a2_si_covariates": {
+            "source": "VM0047 v1.1 Appendix 1, Table A2",
+            "historic_si_epochs_available": {
+              "si_2023": 0.0
+            },
+            "n_historic_si_epochs": 1,
+            "min_historic_si_epochs_required": 3,
+            "window_assignment": {
+              "t-10_to_t-8": null,
+              "t-8_to_t-1": null,
+              "t0": "si_2023"
+            },
+            "missing_required_windows": [
+              "t-10_to_t-8",
+              "t-8_to_t-1"
+            ],
+            "satisfied": false
+          },
+          "performance_benchmark": {
+            "source": "VM0047 v1.1 Appendix 1, A1.4 Steps 5-6, Eqs. (A3)-(A8)",
+            "monitoring_si_epochs": {
+              "si_2023": 0.0,
+              "si_2024": 1.0
+            },
+            "n_rs_t": {
+              "si_2023": 40,
+              "si_2024": 40
+            },
+            "n_rs_cumulative": 80,
+            "n_time_steps": 2,
+            "min_time_steps_required_v1_1": 2,
+            "min_project_plots_required": 30,
+            "weights": "Eq. (A3) W_control,i,j,t = W_control,i,j(Eq. A1) / sum_t n_rs_t; Eq. (A4) W_wp,i,t = 1 / sum_t n_rs_t",
+            "se_method": "model-based WLS slope SE, sigma^2 = sum(w r^2)/(n_obs - 2) (implementation choice; VM0047 does not specify)",
+            "delta_si_wp": 0.006377,
+            "delta_si_wp_se": 0.014983,
+            "delta_si_wp_se_cluster_robust": 0.010059,
+            "delta_si_control": -0.007166,
+            "delta_si_control_se": 0.007509,
+            "delta_si_control_se_cluster_robust": 0.005073,
+            "delta_si_control_p_value": 0.340874,
+            "delta_si_control_set_to_zero_in_eq_a8": true,
+            "delta_si_control_used_in_eq_a8": 0.0,
+            "z": 0.8081,
+            "z_cluster_robust_diagnostic": 1.202,
+            "z_critical": 1.96,
+            "significantly_different": false,
+            "pathway": "a_not_significant_pb_equals_1",
+            "pb_t": 1.0,
+            "removals_creditable_under_eq32": false,
+            "slope_difference": 0.013542,
+            "slope_difference_se": 0.016759,
+            "mde_80pct_power_slope_difference": 0.046953,
+            "ex_ante_pb_control_slope_t_minus10_to_0": null,
+            "ex_ante_note": "A1.3 ex-ante PB needs control SI over t=-10..0; not computable from the supplied epochs.",
+            "conformance_failures": [
+              "matching covariates do not include SI at >= 3 historic time points (Table A2): missing windows ['t-10_to_t-8', 't-8_to_t-1']"
+            ],
+            "status": "insufficient_data"
+          },
+          "vm0047_uncertainty_eq28": {
+            "source": "VM0047 v1.1 Section 8.5.1, Eq. (28)",
+            "area_uncertainty_pct": 0.0,
+            "performance_benchmark_uncertainty_pct": 0.0,
+            "alpha": 0.1,
+            "allowance_fraction": 0.1,
+            "status": "not_computable_no_field_plots",
+            "missing_inputs": [
+              "se_stock_t0",
+              "se_stock_t",
+              "mean_stock_change",
+              "n_field_plots"
+            ],
+            "unc_t_pct": null,
+            "half_width_90ci_pct_of_removals": null,
+            "crediting_blocked_halfwidth_exceeds_100pct": null,
+            "note": "UNC_t requires field-plot carbon stock estimates at t=0 and t. No field plots exist in this repository, so no VM0047 uncertainty deduction is reported."
+          },
+          "eo_uncertainty_diagnostics_not_vm0047": {
+            "label": "diagnostics_not_vm0047_inputs",
+            "note": "VM0047 v1.1 Section 8.5.1 assumes zero area and zero performance-benchmark uncertainty. These EO figures describe map and SI quality only and are not used in any VM0047 deduction.",
+            "olofsson_target_class": "canopy_gain",
+            "olofsson_confidence_level": 0.95,
+            "olofsson_area_rel_uncertainty_pct": 14.34,
+            "olofsson_reference_source": "unverified_synthetic_demo",
+            "si_slope_difference": 0.013542,
+            "si_slope_difference_se": 0.016759,
+            "si_slope_difference_rel_halfwidth_90pct": 203.56,
+            "si_mde_80pct_power_slope_difference": 0.046953
+          },
+          "diagnostic_did_not_vm0047": {
+            "label": "diagnostic_did_not_vm0047",
+            "note": "Paired 2023->2024 difference-in-differences of SI with Eq. (A1) control weights. Not the VM0047 estimand; VM0047 uses the slope ratio PB (Eqs. A5-A8).",
+            "n_sets": 40,
+            "net_delta_si": 0.013542,
+            "se": 0.009329,
+            "confidence_level": 0.9,
+            "ci_halfwidth": 0.015718
+          },
           "confidence_level": 0.9,
           "olofsson_overall_accuracy": 0.8934,
           "olofsson_reference_source": "unverified_synthetic_demo",
+          "plots_source": "auto_generated_demo",
           "gem15_vs_meta_canopy_corr": 0.731,
-          "topo_vertical_datum": "EGM2008",
-          "uncertainty_budget": {
-            "confidence_level": 0.9,
-            "area_rel_uncertainty_pct": 12.03,
-            "stock_or_si_rel_uncertainty_pct": 153.27,
-            "calibration_rel_uncertainty_pct": 25.0,
-            "combined_rel_uncertainty_pct": 155.76,
-            "playbook_warning_threshold_pct": 15.0,
-            "vm0047_sec85_allowance_pct": 10.0,
-            "deduction_triggered": true,
-            "playbook_excess_deduction_pct": 100.0,
-            "vm0047_sec85_deduction_pct": 100.0,
-            "conservative_multiplier": 0.0,
-            "ci_halfwidth": 0.02273,
-            "mde_80pct_power": 0.03267,
-            "net_signal_value": 0.01483,
-            "positive_signal_exceeds_ci": false
-          }
+          "topo_vertical_datum": "EGM2008"
         },
         "assumptions": [
-          "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 SAR (RVI) on 30 m EPSG:32748 grid; delta_si masked strictly to sensor-consistent pixels.",
-          "GEM-15 + COPDEM GLO-30 topography (datum=EGM2008, offset=1.1872 m) used for elevation & slope covariates.",
-          "NOTE: Bundled Sentinel-1 composites derive from COPERNICUS/S1_GRD (linear-power averaged without orbit separation or terrain-flattened RTC) and C-band/EVI saturate at ~50-70 Mg/ha.",
-          "NOTE: Single-epoch matching (si_2023) & dimensionless delta_si DiD are a screening_proxy simplification of VM0047 Dynamic Performance Benchmark; local ground allometric carbon plots and >=3 pre-project epochs (t=-10, -5, 0) are required for audit_ready issuance.",
-          "NOTE: Combining AOI-wide canopy-change Olofsson area uncertainty with plot-level SI uncertainty is a screening demonstration of error propagation.",
-          "NOTE: Olofsson et al. (2014) confusion matrix used a synthetic demonstration sample (unverified_synthetic_demo); independent Planet NICFI visual interpretation or ground plots are required.",
-          "NOTE: Pilot project and control sample points were auto-generated on mineral soil inside the Jambi AOI (applied spillover buffer=5000 m vs configured leakage_belt_buffer_m=5000 m)."
+          "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 RVI on the 30 m EPSG:32748 grid; delta_si masked to sensor-consistent pixels.",
+          "GEM-15 + COPDEM GLO-30 topography (datum tag=EGM2008, offset tag=0.0 m) used for elevation and slope covariates.",
+          "Sentinel-1 composites derive from COPERNICUS/S1_GRD sigma0 (linear-power averaged, no orbit-direction separation, not terrain-flattened RTC).",
+          "VM0047 time axis: annual composite of year Y taken as conditions at end of Y; project start year 2024; si_2023 -> t=0, si_2024 -> t=1.",
+          "VM0047 v1.1 A1.4 Step 2(3) matching without replacement implemented as a min-total-Mahalanobis-distance assignment (scipy.optimize.linear_sum_assignment) with each project plot replicated k times; Eq. (A1) weights exp(-MD)/sum exp(-MD).",
+          "Slope standard errors for Eq. (A7) are model-based WLS SEs (VM0047 does not specify the SE formula); cluster-robust SEs by matched set are reported as a diagnostic.",
+          "Table A2 requires SI at >= 3 historic epochs; available historic SI epochs: {'si_2023': 0.0}. Elevation, slope and VH are playbook supplementary covariates, not Table A2 covariates.",
+          "Table A1 donor-pool filters (jurisdiction, ecoregion, policy environment, land tenure) are not implemented; only the 100 km distance is measured.",
+          "VM0047 UNC_t (Sec. 8.5.1 Eq. 28) needs field-plot carbon stock data; none exist here, so no VM0047 uncertainty deduction is reported. Olofsson area error and SI noise are diagnostics only.",
+          "The SI (0.5 EVI + 0.5 RVI) has no published biomass correlation or local validation in this repository (VM0047 v1.1 A1.5 SI QA/QC).",
+          "Olofsson et al. (2014) confusion matrix is a SYNTHETIC demonstration sample (unverified_synthetic_demo), not interpreted reference data.",
+          "Project and control plots are AUTO-GENERATED demonstration points on mineral soil inside the Jambi AOI (no real planting; applied spillover buffer=5000 m vs configured leakage_belt_buffer_m=5000 m)."
         ]
       },
       "stress_test": {
@@ -213,94 +316,203 @@
             "interpretation": "Zero peat overlaps and all controls exceed 5000 m buffer, but 24 plot(s) sit within 250 m of peat edge."
           },
           {
-            "check_id": "ST-02-COVARIATE-BALANCE",
-            "attack_vector": "Control-plot covariate imbalance (playbook PASS <= 0.10; VM0047 formal <= 0.25)",
+            "check_id": "ST-02-DONOR-POOL-TABLE-A1",
+            "attack_vector": "VM0047 v1.1 Table A1 donor-pool delineation (jurisdiction, ecoregion, policy, tenure, <= 100 km)",
+            "status": "WARN",
+            "observed_value": {
+              "distance_criterion_max_m": 27176.5,
+              "matched_controls_beyond_100km": 0,
+              "required_filters_not_implemented": [
+                "jurisdictional_boundary",
+                "ecoregion_biome",
+                "policy_environment",
+                "land_tenure"
+              ],
+              "optional_filters_not_implemented": [
+                "registered_afolu_projects"
+              ]
+            },
+            "threshold": {
+              "max_distance_m": 100000.0
+            },
+            "interpretation": "Distance criterion measured (max matched-control distance 27177 m). Required Table A1 filters ['jurisdictional_boundary', 'ecoregion_biome', 'policy_environment', 'land_tenure'] are not applied by this playbook, so donor-pool conformance is unverified."
+          },
+          {
+            "check_id": "ST-02-MATCHING-WITHOUT-REPLACEMENT",
+            "attack_vector": "VM0047 v1.1 A1.4 Step 2(3): k-NN optimal matching without replacement",
+            "status": "PASS",
+            "observed_value": {
+              "k_neighbors": 3,
+              "n_project_matched": 40,
+              "n_control_pool": 200,
+              "n_unique_controls_used": 120,
+              "max_control_reuse": 1
+            },
+            "threshold": {
+              "max_control_reuse": 1,
+              "required_pool": "k x n_project"
+            },
+            "interpretation": "Each of 40 project plots has k=3 distinct controls; 120 controls used once each (zero reuse)."
+          },
+          {
+            "check_id": "ST-02-MATCHING-COVARIATES-TABLE-A2",
+            "attack_vector": "VM0047 v1.1 Table A2: SI at >= 3 historic time points as matching covariates",
             "status": "FAIL",
             "observed_value": {
-              "max_post_smd": 1.1083,
-              "post_match_smd": {
-                "si_2023": -0.1073,
-                "elevation_m": 1.1083,
-                "slope_deg": -0.219,
-                "vh_lin_2023": -0.1995
+              "vm0047_status": "insufficient_data",
+              "historic_si_epochs_available": {
+                "si_2023": 0.0
               },
-              "dropped_caliper": 0
+              "window_assignment": {
+                "t-10_to_t-8": null,
+                "t-8_to_t-1": null,
+                "t0": "si_2023"
+              },
+              "missing_required_windows": [
+                "t-10_to_t-8",
+                "t-8_to_t-1"
+              ],
+              "covariates_used": [
+                "si_2023",
+                "elevation_m",
+                "slope_deg",
+                "vh_lin_2023"
+              ],
+              "playbook_supplementary_covariates": [
+                "elevation_m",
+                "slope_deg",
+                "vh_lin_2023"
+              ]
+            },
+            "threshold": {
+              "required_windows": [
+                "t-10_to_t-8",
+                "t-8_to_t-1",
+                "t0"
+              ],
+              "min_historic_si_epochs": 3
+            },
+            "interpretation": "Insufficient data: 1 historic SI epoch(s) supplied; missing required windows ['t-10_to_t-8', 't-8_to_t-1']. Matching is not VM0047-conformant."
+          },
+          {
+            "check_id": "ST-02-COVARIATE-BALANCE",
+            "attack_vector": "Eq. (A2) standardized difference of means (VM0047 valid <= 0.25; playbook PASS <= 0.10)",
+            "status": "FAIL",
+            "observed_value": {
+              "max_post_smd": 2.2333,
+              "post_match_smd": {
+                "si_2023": 0.0222,
+                "elevation_m": 2.2333,
+                "slope_deg": -0.2732,
+                "vh_lin_2023": -0.0839
+              },
+              "pre_match_smd": {
+                "si_2023": 0.0439,
+                "elevation_m": 2.7719,
+                "slope_deg": -0.3929,
+                "vh_lin_2023": -0.0983
+              }
             },
             "threshold": {
               "playbook_strict": 0.1,
               "vm0047_formal": 0.25
             },
-            "interpretation": "Post-match covariate imbalance remains (max |SMD|=1.108); tighten caliper or expand mineral-soil donor pool before VM0047 verification."
+            "interpretation": "Post-match imbalance max |SDM|=2.233 exceeds the VM0047 0.25 limit (match not valid; Step 3 remedy: widen donor pool or lower k)."
           },
           {
             "check_id": "ST-02-PARALLEL-TRENDS",
-            "attack_vector": "VM0047 multi-year pre-project parallel trends (guards against 2023 El Nino drought rebound bias)",
-            "status": "WARN",
-            "observed_value": {
-              "pre_project_epochs_available": 1
-            },
+            "attack_vector": "Pre-project SI trajectory of project plots vs matched control sets (playbook placebo, TOST equivalence)",
             "threshold": {
+              "equivalence_margin": "0.25 x pooled SD of pre-project slopes (playbook choice mirroring SDM 0.25)",
+              "alpha": 0.05,
               "min_pre_project_epochs": 2
             },
-            "interpretation": "Pre-project parallel trends are UNVERIFIED (<2 pre-project SI epochs staged; 2023 single-year baseline coincides with Jambi El Nino drought). Stage >=3 pre-project epochs (e.g., t=-10, -5, 0) to prove parallel trends under VM0047."
-          },
-          {
-            "check_id": "ST-02-DONOR-REUSE-ESS",
-            "attack_vector": "Control-plot reuse concentration & Kish Effective Sample Size (N_eff_c / N_proj)",
             "status": "WARN",
             "observed_value": {
-              "kish_ess_controls": 19.94,
-              "ess_to_project_ratio": 0.499,
-              "max_control_reuse": 14,
-              "se_inflation_ratio": 1.399
+              "pre_project_epochs_available": 1,
+              "result": "unverifiable"
             },
-            "threshold": {
-              "min_ess_ratio": 0.5,
-              "max_control_reuse": 5
-            },
-            "interpretation": "Heavy control reuse detected (Kish N_eff=19.9, ratio=0.50, max reuse=14x); reuse-adjusted SE applied."
+            "interpretation": "Only 1 pre-project SI epoch(s) available; pre-project trends cannot be tested. VM0047 v1.1 Table A2 itself requires SI at >= 3 historic time points (t=-10..-8, t=-8..-1, t=0)."
           },
           {
             "check_id": "ST-02-DONOR-PERTURBATION",
-            "attack_vector": "Dynamic baseline fragility under k-neighbor, caliper & leave-one-covariate-out perturbations",
-            "status": "FAIL",
+            "attack_vector": "PB / Z-test decision stability under alternative k and leave-one-covariate-out (sensitivity only; VM0047 fixes k for the project lifetime)",
+            "status": "PASS",
             "observed_value": {
-              "baseline_net_delta_si": 0.01483,
-              "max_abs_swing": 0.01191,
-              "max_relative_swing_pct": 80.31,
-              "sign_flips": [],
-              "perturbed_estimates": {
-                "k=1": 0.01121,
-                "k=5": 0.00836,
-                "caliper=1.5": 0.01279,
-                "caliper=2.5": 0.01086,
-                "drop_si_2023": 0.02024,
-                "drop_elevation_m": 0.02674,
-                "drop_slope_deg": 0.00806,
-                "drop_vh_lin_2023": 0.02048
+              "baseline_z": 0.8081,
+              "baseline_pb_t": 1.0,
+              "decision_flips": [],
+              "variants": {
+                "k=1": {
+                  "z": 0.2294,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": 0.002029,
+                  "max_post_smd": 1.7226
+                },
+                "k=2": {
+                  "z": 0.36,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": 0.000196,
+                  "max_post_smd": 2.0526
+                },
+                "k=5": {
+                  "z": 1.0911,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": -0.01122,
+                  "max_post_smd": 2.2863
+                },
+                "drop_si_2023": {
+                  "z": 0.7043,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": -0.005277,
+                  "max_post_smd": 2.192
+                },
+                "drop_elevation_m": {
+                  "z": 1.2954,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": -0.015466,
+                  "max_post_smd": 0.0378
+                },
+                "drop_slope_deg": {
+                  "z": 0.7745,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": -0.006593,
+                  "max_post_smd": 2.0911
+                },
+                "drop_vh_lin_2023": {
+                  "z": 0.8003,
+                  "pb_t": 1.0,
+                  "significant": false,
+                  "delta_si_control": -0.007061,
+                  "max_post_smd": 2.3342
+                }
               }
             },
             "threshold": {
-              "warn_relative_swing_pct": 25.0,
-              "fail_relative_swing_pct": 50.0,
-              "sign_flips": []
+              "decision_flips": []
             },
-            "interpretation": "Benchmark swings by +/-0.0119 (80.31% relative; sign flips=[]) under matching perturbations; baseline is fragile under VVB sensitivity review."
+            "interpretation": "Z-test decision stable across 7 feasible variants."
           },
           {
             "check_id": "ST-02-OPTICAL-SAR-DIVERGENCE",
-            "attack_vector": "Optical green-washing vs. Sentinel-1 C-band SAR woody-structure divergence",
+            "attack_vector": "Optical greening vs. Sentinel-1 C-band SAR (GRD sigma0) divergence (playbook heuristic thresholds)",
             "status": "FAIL",
             "observed_value": {
-              "net_delta_evi": 0.06054,
-              "net_delta_rvi": -0.03088
+              "net_delta_evi": 0.04673,
+              "net_delta_rvi": -0.01964
             },
-            "threshold": "Directional agreement between optical EVI and radar RVI",
-            "interpretation": "Optical (net dEVI=+0.0605) diverges from SAR woody structure (net dRVI=-0.0309); investigate herbaceous flush, seasonal crops, or cloud/smoke bias."
+            "threshold": "Directional agreement between optical EVI and radar RVI (playbook heuristic)",
+            "interpretation": "Optical (net dEVI=+0.0467) diverges from SAR (net dRVI=-0.0196); investigate herbaceous flush, seasonal crops, or cloud/smoke bias."
           },
           {
             "check_id": "ST-02-SATURATION-CEILING",
-            "attack_vector": "Tropical C-band SAR (RVI >= 0.90) / optical EVI (> 0.65) biomass saturation",
+            "attack_vector": "C-band SAR (RVI >= 0.90) / optical EVI (> 0.65) saturation (playbook heuristic thresholds)",
             "status": "PASS",
             "observed_value": {
               "saturated_project_plots_pct": 10.0
@@ -309,7 +521,7 @@
               "warn_pct": 20.0,
               "fail_pct": 40.0
             },
-            "interpretation": "Only 10.0% of matched project plots approach optical/C-band saturation."
+            "interpretation": "10.0% of project plots are near the optical/C-band index ceiling."
           },
           {
             "check_id": "ST-02-MONOCULTURE-CONTAMINATION",
@@ -326,7 +538,37 @@
               "smallholder_mosaic_warn_pct": 10.0,
               "min_canopy_corr": 0.5
             },
-            "interpretation": "Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against Descals oil palm mask / high-res imagery."
+            "interpretation": "Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against an oil palm mask / high-res imagery."
+          },
+          {
+            "check_id": "ST-02-PERFORMANCE-BENCHMARK",
+            "attack_vector": "VM0047 v1.1 A1.4 Steps 5-6: WLS SI slopes, Z test (Eq. A7) and PB_t (Eq. A8)",
+            "status": "FAIL",
+            "observed_value": {
+              "vm0047_status": "insufficient_data",
+              "delta_si_wp": 0.006377,
+              "delta_si_control": -0.007166,
+              "z": 0.8081,
+              "z_cluster_robust_diagnostic": 1.202,
+              "pb_t": 1.0,
+              "pathway": "a_not_significant_pb_equals_1",
+              "n_rs_t": {
+                "si_2023": 40,
+                "si_2024": 40
+              },
+              "n_time_steps": 2,
+              "conformance_failures": [
+                "matching covariates do not include SI at >= 3 historic time points (Table A2): missing windows ['t-10_to_t-8', 't-8_to_t-1']"
+              ]
+            },
+            "threshold": {
+              "z_critical": 1.96,
+              "control_slope_alpha": 0.05,
+              "min_time_steps_v1_1": 2,
+              "min_project_plots": 30,
+              "min_historic_si_epochs_table_a2": 3
+            },
+            "interpretation": "dSI_wp=+0.00638/yr (SE 0.01498), dSI_control=-0.00717/yr (SE 0.00751, p=0.340874), Z=0.8081, pathway=a_not_significant_pb_equals_1, PB_t=1.0. PB_t >= 1, so Eq. (32) credits no removals for this interval. VM0047 data requirements not met: matching covariates do not include SI at >= 3 historic time points (Table A2): missing windows ['t-10_to_t-8', 't-8_to_t-1']."
           },
           {
             "check_id": "ST-02-OLOFSSON-VALIDITY",
@@ -351,52 +593,55 @@
             "interpretation": "Olofsson validation used 'unverified_synthetic_demo' instead of an independent high-resolution (e.g., Planet NICFI) or ground field reference sample."
           },
           {
-            "check_id": "ST-02-MDE-UNCERTAINTY",
-            "attack_vector": "Sign-aware Signal-to-Noise (90% CI & 80%-power MDE) & VM0047 Section 8.5 deduction",
+            "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",
+            "attack_vector": "VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty deduction from field-plot stock change",
             "status": "FAIL",
             "observed_value": {
-              "combined_rel_uncertainty_pct": 155.76,
-              "vm0047_sec85_deduction_pct": 100.0,
-              "ci_to_signal_ratio": 1.533,
-              "mde_80pct_power": 0.03267
+              "vm0047_status": "not_computable_no_field_plots",
+              "unc_t_pct": null,
+              "half_width_90ci_pct_of_removals": null
             },
             "threshold": {
-              "vm0047_sec85_allowance_pct": 10.0,
-              "playbook_warning_threshold_pct": 15.0,
-              "max_ci_to_signal_ratio": 1.0
+              "allowance_pct": 10.0,
+              "zero_credit_if_halfwidth_pct_exceeds": 100.0
             },
-            "interpretation": "Net Stocking Index gain (+0.0148) is smaller than its 90% CI half-width (+/- 0.0227; 80%-power MDE=0.0327); statistically indistinguishable from noise."
+            "interpretation": "UNC_t (Eq. 28) not computable (not_computable_no_field_plots): VM0047 uncertainty comes from field-plot carbon stock sampling error, which this repository does not contain. Remote-sensing SI noise and Olofsson area error are not substitutes (Section 8.5.1 sets area and PB uncertainty to zero)."
           }
         ],
         "vvb_priority_flags": [
           "[ST-02-CONTROL-SPATIAL-VALIDITY] Zero peat overlaps and all controls exceed 5000 m buffer, but 24 plot(s) sit within 250 m of peat edge.",
-          "[ST-02-COVARIATE-BALANCE] Post-match covariate imbalance remains (max |SMD|=1.108); tighten caliper or expand mineral-soil donor pool before VM0047 verification.",
-          "[ST-02-PARALLEL-TRENDS] Pre-project parallel trends are UNVERIFIED (<2 pre-project SI epochs staged; 2023 single-year baseline coincides with Jambi El Nino drought). Stage >=3 pre-project epochs (e.g., t=-10, -5, 0) to prove parallel trends under VM0047.",
-          "[ST-02-DONOR-REUSE-ESS] Heavy control reuse detected (Kish N_eff=19.9, ratio=0.50, max reuse=14x); reuse-adjusted SE applied.",
-          "[ST-02-DONOR-PERTURBATION] Benchmark swings by +/-0.0119 (80.31% relative; sign flips=[]) under matching perturbations; baseline is fragile under VVB sensitivity review.",
-          "[ST-02-OPTICAL-SAR-DIVERGENCE] Optical (net dEVI=+0.0605) diverges from SAR woody structure (net dRVI=-0.0309); investigate herbaceous flush, seasonal crops, or cloud/smoke bias.",
-          "[ST-02-MONOCULTURE-CONTAMINATION] Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against Descals oil palm mask / high-res imagery.",
+          "[ST-02-DONOR-POOL-TABLE-A1] Distance criterion measured (max matched-control distance 27177 m). Required Table A1 filters ['jurisdictional_boundary', 'ecoregion_biome', 'policy_environment', 'land_tenure'] are not applied by this playbook, so donor-pool conformance is unverified.",
+          "[ST-02-MATCHING-COVARIATES-TABLE-A2] Insufficient data: 1 historic SI epoch(s) supplied; missing required windows ['t-10_to_t-8', 't-8_to_t-1']. Matching is not VM0047-conformant.",
+          "[ST-02-COVARIATE-BALANCE] Post-match imbalance max |SDM|=2.233 exceeds the VM0047 0.25 limit (match not valid; Step 3 remedy: widen donor pool or lower k).",
+          "[ST-02-PARALLEL-TRENDS] Only 1 pre-project SI epoch(s) available; pre-project trends cannot be tested. VM0047 v1.1 Table A2 itself requires SI at >= 3 historic time points (t=-10..-8, t=-8..-1, t=0).",
+          "[ST-02-OPTICAL-SAR-DIVERGENCE] Optical (net dEVI=+0.0467) diverges from SAR (net dRVI=-0.0196); investigate herbaceous flush, seasonal crops, or cloud/smoke bias.",
+          "[ST-02-MONOCULTURE-CONTAMINATION] Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against an oil palm mask / high-res imagery.",
+          "[ST-02-PERFORMANCE-BENCHMARK] dSI_wp=+0.00638/yr (SE 0.01498), dSI_control=-0.00717/yr (SE 0.00751, p=0.340874), Z=0.8081, pathway=a_not_significant_pb_equals_1, PB_t=1.0. PB_t >= 1, so Eq. (32) credits no removals for this interval. VM0047 data requirements not met: matching covariates do not include SI at >= 3 historic time points (Table A2): missing windows ['t-10_to_t-8', 't-8_to_t-1'].",
           "[ST-02-OLOFSSON-VALIDITY] Olofsson validation used 'unverified_synthetic_demo' instead of an independent high-resolution (e.g., Planet NICFI) or ground field reference sample.",
-          "[ST-02-MDE-UNCERTAINTY] Net Stocking Index gain (+0.0148) is smaller than its 90% CI half-width (+/- 0.0227; 80%-power MDE=0.0327); statistically indistinguishable from noise."
+          "[ST-02-VM0047-UNCERTAINTY-EQ28] UNC_t (Eq. 28) not computable (not_computable_no_field_plots): VM0047 uncertainty comes from field-plot carbon stock sampling error, which this repository does not contain. Remote-sensing SI noise and Olofsson area error are not substitutes (Section 8.5.1 sets area and PB uncertainty to zero)."
         ]
       }
     },
     "03_climate_risk": {
       "module_id": "03_climate_risk",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-16T08:29:54.397347+00:00",
+      "generated_at_utc": "2026-12-19T08:51:58.720812+00:00",
       "claim": {
         "compliance_level": "forensic_signal",
         "verra_clauses": [
           "NPRT-v5-Categories",
-          "NPRT-v5-Longevity-40yr",
+          "VCS-v5.0-3.2.12-Longevity-40yr",
           "NPRT-v5-Reversal-Attribution"
         ],
-        "summary": "Dual-horizon climate & NPRT v5 screening complete over 312 historical months (25 complete fire years) and 40-year CMIP6 brackets: Fire Risk=HIGH (worst burn=5074.3 ha in 2003, MECE non-drought share=45.0%); Drought/Heat=HIGH, Extreme Rainfall/Flood=HIGH (SSP5-8.5 2060-2079 p90 hd35=188.95 d/yr, rx5day delta=+44.7%).",
+        "summary": "Dual-horizon climate & NPRT v5 screening complete over 312 historical months (25 complete fire years) and 40-year CMIP6 brackets: Fire Risk=HIGH (worst burn=5074.3 ha in 2003, MECE non-drought share=45.2%); Drought/Heat=HIGH, Extreme Rainfall/Flood=HIGH (SSP5-8.5 2060-2079 p90 hd35=188.95 d/yr, rx5day delta=+44.7%).",
         "metrics": {
           "aoi_total_area_ha": 54143.24,
           "historical_months": 312,
           "missing_burn_months": 10,
+          "unmapped_burn_months_low_valid_data": 56,
+          "fire_season_unmapped_years": [
+            2015
+          ],
           "complete_fire_years": 25,
           "partial_fire_years": [
             2000
@@ -408,6 +653,8 @@
             "mean_vpd_kpa": 0.482,
             "min_spi_3": -0.937,
             "drought_months_spi3_le_neg1": 0,
+            "drought_months_spi_or_vpd_rule": 6,
+            "burned_ha_in_drought_rule_months": 213.31,
             "total_burned_ha": 461.28
           },
           "el_nino_replay": {
@@ -433,24 +680,37 @@
             "complete_fire_years": 25,
             "partial_fire_years": [
               2000
-            ]
+            ],
+            "mcd64a1_min_valid_pct_threshold": 50.0,
+            "fire_season_months": [
+              8,
+              9,
+              10
+            ],
+            "years_with_unmapped_fire_season_month": [
+              2015
+            ],
+            "el_nino_years_with_unmapped_fire_season_month": [
+              2015
+            ],
+            "note": "Annual burned_ha sums only MAPPED months; months with < 50% MCD64A1 valid data are excluded (unmapped, not zero). Years listed in years_with_unmapped_fire_season_month are lower bounds."
           },
           "fire_forensics": {
-            "total_burned_ha_observed": 11894.77,
-            "mean_annual_burned_ha_complete_years": 475.79,
+            "total_burned_ha_observed": 11845.12,
+            "mean_annual_burned_ha_complete_years": 473.8,
             "years_with_detected_burn": 14,
             "complete_fire_years_evaluated": 25,
             "fire_return_frequency_pct_years": 56.0,
-            "drought_coincident_burned_ha": 6540.09,
+            "drought_coincident_burned_ha": 6490.44,
             "transitional_dry_burned_ha": 0.0,
             "non_drought_burned_ha": 5354.68,
             "indeterminate_spi_burned_ha": 0.0,
-            "non_drought_burn_share_pct": 45.02,
-            "lag1_non_drought_burn_share_pct": 26.76
+            "non_drought_burn_share_pct": 45.21,
+            "lag1_non_drought_burn_share_pct": 26.87
           },
           "spatial_burn_forensics": {
             "clipped_to_unbuffered_aoi": true,
-            "burnscar_feature_count": 30,
+            "burnscar_feature_count": 23,
             "burnscar_union_area_ha": 6863.33,
             "burnscar_on_peat_ha": 5557.05,
             "burnscar_on_mineral_ha": 1306.28,
@@ -458,7 +718,7 @@
             "mineral_burnscar_pct_of_mineral_aoi": 5.51,
             "canal_proximity_threshold_m": 500.0,
             "median_dist_burnscar_to_canal_m": 0.0,
-            "burnscars_within_canal_proximity_area_pct": 70.19,
+            "burnscars_within_canal_proximity_area_pct": 70.15,
             "mcd64a1_2015_2019_burned_ha": 1388.29,
             "prims_to_mcd64a1_2015_2019_ratio": 4.94
           },
@@ -475,7 +735,7 @@
             "chirps_mean_annual_precip_mm": 2588.4
           },
           "cmip6_longevity_headlines": {
-            "project_longevity_target": "2024-2064 (40 yr minimum VCS v5 floor)",
+            "project_longevity_target": "2024-2064 (40 yr minimum project longevity, VCS Standard v5.0 Sec 3.2.12)",
             "cckp_brackets_evaluated": [
               "2020-2039",
               "2040-2059",
@@ -514,10 +774,10 @@
           ]
         },
         "assumptions": [
-          "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE (Stagge et al. 2015 zero-rain midpoint) strictly on pre-monitoring CHIRPS reference years; VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
-          "World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for 2024-2064 minimum 40-yr floor; NPRT permanence/CID assessments can extend up to 100 years).",
+          "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE on pre-monitoring CHIRPS reference years; zero-rain probability uses q x 0.5 (a simplification; the Stagge et al. SCI package uses (n_p+1)/(2(n+1))). VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
+          "World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for the 2024-2064 window; 40-year minimum project longevity per VCS Standard v5.0 Sec 3.2.12).",
           "NOTE: Landscape climate/fire statistics aggregate the unbuffered upland-to-peat AOI; mapped peatlands (PRIMS BRGM + KLHK) are excluded from mineral-soil VM0047 project accounting in Module 01, so peat fires represent external-edge contagion risk.",
-          "NOTE: Outputs carry compliance_level='forensic_signal'; official buffer withholding percentages (NPRT v4.2: >=12% floor, Internal >35 / External >20 / Natural >35 / Overall >60 fail caps; live Verra Project Hub v5.0 Calculator governs) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
+          "NOTE: Outputs carry compliance_level='forensic_signal'; official non-permanence risk ratings (NPRT Procedure v5.0, 2025-12-16: minimum 12, overall above 60 fails, category caps; scored in Verra's Project Hub tool) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
           "NOTE: Under VCS Program Definitions, human-ignited fires in Indonesia cannot be auto-classified as unavoidable natural reversals; proponent/partner clearing, negligence, or lapsed mitigation incurs avoidable-reversal liability."
         ]
       },
@@ -549,23 +809,25 @@
             "observed_value": {
               "monitoring_window": "2024-01..2025-12",
               "monitoring_burned_ha": 461.28,
-              "monitoring_drought_months": 0,
+              "monitoring_drought_months_spi3": 0,
+              "monitoring_drought_months_spi_or_vpd_rule": 6,
+              "monitoring_burned_ha_in_drought_rule_months": 213.31,
               "monitoring_min_spi3": -0.937
             },
             "threshold": {
               "warn_monitoring_burned_ha_gt": 0.0
             },
-            "interpretation": "Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) despite 0 drought months (min SPI-3=-0.937); cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing."
+            "interpretation": "Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) with 0 SPI-3 drought months (min SPI-3=-0.937); note that 213.31 ha fell in months meeting the module's own SPI-or-VPD drought rule (6 months). Cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing."
           },
           {
             "check_id": "ST-03-ARSON-VS-NATURAL-FIRE",
             "attack_vector": "Anthropogenic / canal-drainage fire risk misclassified as unavoidable natural reversal",
             "status": "FAIL",
             "observed_value": {
-              "non_drought_burn_share_pct": 45.02,
-              "lag1_non_drought_burn_share_pct": 26.76,
+              "non_drought_burn_share_pct": 45.21,
+              "lag1_non_drought_burn_share_pct": 26.87,
               "non_drought_burned_ha": 5354.68,
-              "burnscars_within_canal_proximity_area_pct": 70.19,
+              "burnscars_within_canal_proximity_area_pct": 70.15,
               "burnscar_on_peat_pct": 80.97,
               "mineral_burnscar_pct_of_mineral_aoi": 5.51
             },
@@ -575,7 +837,7 @@
               "warn_near_canal_area_pct": 25.0,
               "fail_near_canal_area_pct": 50.0
             },
-            "interpretation": "45.0% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.8%; AOI burn-scar area within 500 m of canals=70.19%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals."
+            "interpretation": "45.2% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.9%; AOI burn-scar area within 500 m of canals=70.15%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals."
           },
           {
             "check_id": "ST-03-SSP585-TAIL-RISK",
@@ -644,6 +906,10 @@
             "status": "FAIL",
             "observed_value": {
               "missing_mcd64a1_months": 10,
+              "unmapped_mcd64a1_months_low_valid_data": 56,
+              "years_with_unmapped_fire_season_month": [
+                2015
+              ],
               "viirs_375m_active_fire_included": false,
               "prims_to_mcd64a1_2015_2019_ratio": 4.94
             },
@@ -652,23 +918,23 @@
               "viirs_375m_active_fire_included": true,
               "fail_prims_to_mcd64a1_ratio": 2.0
             },
-            "interpretation": "MCD64A1 has 10 unavailable month(s), lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
+            "interpretation": "MCD64A1 has 10 unavailable and 56 unmapped (low valid-data) month(s); fire-season months are unmapped in [2015] year(s), so those annual totals are lower bounds. It lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
           }
         ],
         "vvb_priority_flags": [
           "[ST-03-EL-NINO-REPLAY] Historical extreme AOI fire (9.37% in 2003, 9 severe-drought years with SPI-3 <= -1.5; spans full upland+peat AOI) threatens landscape permanence; justify active fire mitigation in NPRT v5.",
-          "[ST-03-MONITORING-PERIOD-BURN-GUARD] Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) despite 0 drought months (min SPI-3=-0.937); cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing.",
-          "[ST-03-ARSON-VS-NATURAL-FIRE] 45.0% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.8%; AOI burn-scar area within 500 m of canals=70.19%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals.",
+          "[ST-03-MONITORING-PERIOD-BURN-GUARD] Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) with 0 SPI-3 drought months (min SPI-3=-0.937); note that 213.31 ha fell in months meeting the module's own SPI-or-VPD drought rule (6 months). Cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing.",
+          "[ST-03-ARSON-VS-NATURAL-FIRE] 45.2% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.9%; AOI burn-scar area within 500 m of canals=70.15%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals.",
           "[ST-03-SSP585-TAIL-RISK] SSP5-8.5 upper-tail climate stress is severe (2060-2079 p90 hd35=188.95 d/yr [2040-2059 p90=53.5] vs SSP2-4.5 median=5.85; p90 Txx=39.794 C; p90 rx5day delta=+44.7%; p10 SPEI-12=-0.5869); relying on SSP2-4.5 median alone understates 40-year NPRT v5 permanence risk.",
           "[ST-03-CMIP6-BASELINE-BIAS] Moderate CCKP 0.25 deg baseline offset vs local 2000-2014 ERA5/CHIRPS (tas=1.315 C, pr=-8.06%); nonlinear absolute thresholds like hd35 are sensitive to single-cell bias.",
-          "[ST-03-FIRE-DATA-COMPLETENESS] MCD64A1 has 10 unavailable month(s), lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
+          "[ST-03-FIRE-DATA-COMPLETENESS] MCD64A1 has 10 unavailable and 56 unmapped (low valid-data) month(s); fire-season months are unmapped in [2015] year(s), so those annual totals are lower bounds. It lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
         ]
       }
     },
     "04_socioeconomic_safeguards": {
       "module_id": "04_socioeconomic_safeguards",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-16T11:40:13.566161+00:00",
+      "generated_at_utc": "2026-12-19T08:10:07.028202+00:00",
       "claim": {
         "compliance_level": "forensic_signal",
         "verra_clauses": [
@@ -979,7 +1245,7 @@
           "All spatial overlap percentages computed via dissolved polygonal unions in equal-area CRS (EPSG:6933); road and waterway/canal distances computed in local UTM metric CRS (EPSG:32748).",
           "Population counts and densities computed mass-conservingly from WorldPop 2024 100 m settlement-constrained density (uninhabited cells unmasked to 0.0, summed counts divided by equal-area polygon-raster intersection area in km^2); does not substitute for household-level censuses or FPIC surveys.",
           "NOTE (BPS PODES 2024 Village Proxy): Disseminated BPS PODES 2024 (Desa) village aggregates joined 1:1 to BIG Desa 2026 provide village-scale screening indicators (compliance_level='screening_proxy'; >=1.0% parcel-overlap materiality floor applied to village boolean/SKTM/BLT context counts to prevent boundary-sliver inflation). SKTM/BLT sums represent full intersecting-village totals (not parcel-resident counts; subject to MAUP), r1403b combines Tanah Kas Desa (village treasury land) and ulayat land, and village census data NEVER substitutes for household-level FPIC documentation, BRWA customary mapping, or BPN cadastral land titles.",
-          "NOTE (VMD0054 Scope): Official Verra VMD0054 (v1.0/v1.1) quantifies activity-shifting and market leakage from ground-surveyed foregone production (FP) inside the project area, NOT fixed GIS concentric buffer radii. The 2/5/10 km rings and heuristic leakage_pressure_index [0, 1] are surrounding-frontier spatial forensic proxies (and v2 VMD0055 hooks).",
+          "NOTE (VMD0054 Scope): Official Verra VMD0054 (v1.0/v1.1) quantifies activity-shifting and market leakage from ground-surveyed foregone production (FP) inside the project area\u2014NOT fixed GIS concentric buffer radii. The 2/5/10 km rings and heuristic leakage_pressure_index [0, 1] are surrounding-frontier spatial forensic proxies (and v2 VMD0055 hooks).",
           "NOTE (Peatland Screening Gate): v1 mineral-soil ARR accounting excludes mapped PRIMS BRGM + KLHK peatlands (Module 01); surrounding 5/10 km rings span KHG peatlands/canals representing external receiving-ecosystem and contagion risk.",
           "NOTE (NPRT External Risk & VCS v5 Safeguards): Outputs carry compliance_level='forensic_signal' and provide non-binding screening inputs to the live Verra Project Hub AFOLU NPRT External Risk Calculator (fail caps: External >20, Overall >60) and VCS v5 Right-to-Operate / IPLC FPIC mandates. tenure_conflict_flag='none_detected_in_layer' NEVER proves clear BPN title (SHM/HGU/HGB), absence of customary (adat/BRWA) claims, or FPIC.",
           "NOTE (MAUP Fragments & WDPA): BIG administrative polygons in the MAUP audit are AOI-clipped jurisdictional fragments rather than full regencies; raw UNEP-WCMC WDPA polygons are excluded from tracked open data/ due to non-commercial licensing (KLHK HL/TAHURA/HK provides national statutory protection screening)."
@@ -1148,7 +1414,7 @@
     "05_triangulation_audit": {
       "module_id": "05_triangulation_audit",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-16T11:40:23.934019+00:00",
+      "generated_at_utc": "2026-12-19T08:52:09.027788+00:00",
       "claim": {
         "compliance_level": "forensic_signal",
         "verra_clauses": [
@@ -1157,7 +1423,7 @@
           "NPRT-v5-Categories",
           "VMD0054-Leakage"
         ],
-        "summary": "Multi-source EO x Climate x Socio triangulation completed across 8910 canonical 250 m cells (3770 mineral-soil, 5140 peat-excluded): inherited compliance='forensic_signal'; upstream rollup=14 CAR (FAIL) / 8 CL (WARN) across 4/4 modules; 16.3% of mineral cells show true cross-domain contradictions; VVB sampling plan targets 30 spaced plots (1.92x P1 capture vs SRS, 22 peat-edge auger plots).",
+        "summary": "Multi-source EO x Climate x Socio triangulation completed across 8910 canonical 250 m cells (3770 mineral-soil, 5140 peat-excluded): inherited compliance='forensic_signal'; upstream rollup=15 CAR (FAIL) / 10 CL (WARN) across 4/4 modules; 16.3% of mineral cells show true cross-domain contradictions; VVB sampling plan targets 30 spaced plots (1.97x P1 capture vs SRS, 17 peat-edge auger plots).",
         "metrics": {
           "inherited_portfolio_compliance_level": "forensic_signal",
           "upstream_modules_loaded": [
@@ -1168,10 +1434,10 @@
           ],
           "upstream_modules_missing": [],
           "upstream_check_counts": {
-            "pass": 6,
-            "warn": 8,
-            "fail": 14,
-            "total": 28
+            "pass": 7,
+            "warn": 10,
+            "fail": 15,
+            "total": 32
           },
           "triangulation_grid": {
             "crs_native": "EPSG:32748",
@@ -1193,34 +1459,49 @@
             ],
             "tier_counts": {
               "EXCLUDED_PEAT": 5140,
-              "P2_ELEVATED": 1522,
-              "P1_CRITICAL": 1179,
-              "P3_ROUTINE": 1069
+              "P2_ELEVATED": 1538,
+              "P1_CRITICAL": 1148,
+              "P3_ROUTINE": 1084
             },
             "mineral_cells": 3770,
             "mineral_peat_edge_250m_cells": 351,
             "mineral_contradiction_cells": 616,
             "mineral_contradiction_pct": 16.34,
-            "mineral_intra_eo_drift_pct": 48.3,
-            "mean_mineral_composite_risk": 0.3759
+            "mineral_intra_eo_drift_pct": 38.49,
+            "mean_mineral_composite_risk": 0.3671
           },
           "integrated_uncertainty_budget": {
             "statistical_uncertainty_vm0047": {
               "available": true,
+              "method": "VM0047 v1.1 Section 8.5.1, Eq. (28)",
               "compliance_level": "screening_proxy",
-              "olofsson_reference_source": "unverified_synthetic_demo",
+              "status": "not_computable_no_field_plots",
               "confidence_level": 0.9,
-              "area_rel_uncertainty_pct": 12.03,
-              "stock_or_si_rel_uncertainty_pct": 153.27,
-              "calibration_rel_uncertainty_pct": 25.0,
-              "combined_rel_uncertainty_pct": 155.76,
-              "vm0047_sec85_allowance_pct": 10.0,
-              "vm0047_sec85_deduction_pct": 100.0,
-              "conservative_multiplier": 0.0,
-              "positive_signal_exceeds_ci": false
+              "area_uncertainty_pct": 0.0,
+              "performance_benchmark_uncertainty_pct": 0.0,
+              "unc_t_pct": null,
+              "vm0047_sec85_deduction_pct": null,
+              "conservative_multiplier": null,
+              "crediting_blocked_halfwidth_exceeds_100pct": null,
+              "performance_benchmark_pb_t": 1.0,
+              "performance_benchmark_z": 0.8081,
+              "performance_benchmark_pathway": "a_not_significant_pb_equals_1",
+              "performance_benchmark_status": "insufficient_data",
+              "removals_creditable_under_eq32": false,
+              "olofsson_reference_source": "unverified_synthetic_demo",
+              "note": "UNC_t needs field-plot carbon stock change; when Module 02 reports it as not computable, no VM0047 deduction is stated here. PB_t enters Eq. (32) as (1 - PB_t); PB_t = 1 credits nothing."
+            },
+            "eo_uncertainty_diagnostics_not_vm0047": {
+              "note": "Map-accuracy and SI-noise diagnostics; VM0047 v1.1 Sec. 8.5.1 does not use them.",
+              "olofsson_reference_source": "unverified_synthetic_demo",
+              "olofsson_confidence_level": 0.95,
+              "olofsson_target_class": "canopy_gain",
+              "olofsson_area_rel_uncertainty_pct": 14.34,
+              "si_slope_difference_rel_halfwidth_90pct": 203.56,
+              "si_mde_80pct_power_slope_difference": 0.046953
             },
             "permanence_buffer_nprt_separate": {
-              "note": "Verra AFOLU NPRT v4.2/v5.0 permanence buffer pool withholding is STRICTLY SEPARATE from VM0047 Section 8.5 statistical uncertainty deductions. Official buffer % (>=12% floor; fail caps Internal >35, External >20, Natural >35, Overall >60) and all unassessed categories MUST be scored on the live Verra Project Hub Calculator.",
+              "note": "Verra AFOLU NPRT (Procedure v5.0) permanence buffer pool withholding is STRICTLY SEPARATE from VM0047 v1.1 Section 8.5.1 statistical uncertainty deductions. Official buffer % (>=12% floor; fail caps Internal >35, External >20, Natural >35, Overall >60) and all unassessed categories MUST be scored on the live Verra Project Hub Calculator.",
               "screening_natural_risk_tiers": {
                 "fire_risk": "HIGH",
                 "future_climate_drought_heat_40yr": "HIGH",
@@ -1243,37 +1524,34 @@
             },
             "hypothetical_calibration_sensitivity": [
               {
-                "scenario": "Current screening proxy (observed Module 02 uncalibrated SI)",
-                "status_tag": "observed_screening_proxy",
-                "u_area_pct": 12.03,
-                "u_area_source_note": "Olofsson reference source='unverified_synthetic_demo'",
-                "u_stock_or_si_pct": 153.27,
-                "u_calibration_pct": 25.0,
-                "combined_rel_uncertainty_pct": 155.76,
-                "vm0047_sec85_deduction_pct": 100.0,
-                "conservative_multiplier": 0.0
+                "scenario": "Hypothetical: 30 temporary plots, independent t=0 and t inventories",
+                "status_tag": "hypothetical_sensitivity_only",
+                "eq28_inputs": {
+                  "se_stock_t0_tco2e": 4.0,
+                  "se_stock_t_tco2e": 9.0,
+                  "rho": 0.0,
+                  "mean_stock_change_tco2e": 60.0,
+                  "n_field_plots": 30
+                },
+                "half_width_90ci_pct_of_removals": 27.89,
+                "unc_t_pct": 17.89,
+                "vm0047_sec85_deduction_pct": 17.89,
+                "conservative_multiplier": 0.8211
               },
               {
-                "scenario": "Hypothetical: 60 ground plots + local allometry (moderate precision)",
+                "scenario": "Hypothetical: 60 permanent plots, rho = 0.6 between t=0 and t",
                 "status_tag": "hypothetical_sensitivity_only",
-                "u_area_pct": 12.03,
-                "u_area_source_note": "Held at Module 02 Olofsson area uncertainty (unverified_synthetic_demo)",
-                "u_stock_or_si_pct": 14.0,
-                "u_calibration_pct": 10.0,
-                "combined_rel_uncertainty_pct": 20.99,
-                "vm0047_sec85_deduction_pct": 10.99,
-                "conservative_multiplier": 0.8901
-              },
-              {
-                "scenario": "Hypothetical: 120 ground plots + LiDAR/local allometry (high precision)",
-                "status_tag": "hypothetical_sensitivity_only",
-                "u_area_pct": 12.03,
-                "u_area_source_note": "Held at Module 02 Olofsson area uncertainty (unverified_synthetic_demo)",
-                "u_stock_or_si_pct": 8.0,
-                "u_calibration_pct": 6.0,
-                "combined_rel_uncertainty_pct": 15.64,
-                "vm0047_sec85_deduction_pct": 5.64,
-                "conservative_multiplier": 0.9436
+                "eq28_inputs": {
+                  "se_stock_t0_tco2e": 3.0,
+                  "se_stock_t_tco2e": 6.0,
+                  "rho": 0.6,
+                  "mean_stock_change_tco2e": 60.0,
+                  "n_field_plots": 60
+                },
+                "half_width_90ci_pct_of_removals": 13.47,
+                "unc_t_pct": 3.47,
+                "vm0047_sec85_deduction_pct": 3.47,
+                "conservative_multiplier": 0.9653
               }
             ]
           },
@@ -1282,48 +1560,48 @@
             "top10pct_cell_count": 377,
             "equal_vs_heavy": {
               "equal_vs_eo_heavy": {
-                "spearman_rho": 0.9525,
-                "top10pct_jaccard": 0.7059,
-                "p1_tier_flip_pct": 7.8,
+                "spearman_rho": 0.9418,
+                "top10pct_jaccard": 0.632,
+                "p1_tier_flip_pct": 7.93,
                 "vvb_sample_set_jaccard": 0.2245
               },
               "equal_vs_climate_heavy": {
-                "spearman_rho": 0.9649,
-                "top10pct_jaccard": 0.3251,
-                "p1_tier_flip_pct": 4.48,
-                "vvb_sample_set_jaccard": 0.25
+                "spearman_rho": 0.9627,
+                "top10pct_jaccard": 0.3635,
+                "p1_tier_flip_pct": 5.25,
+                "vvb_sample_set_jaccard": 0.2766
               },
               "equal_vs_socio_heavy": {
-                "spearman_rho": 0.9491,
-                "top10pct_jaccard": 0.6427,
-                "p1_tier_flip_pct": 7.64,
-                "vvb_sample_set_jaccard": 0.3043
+                "spearman_rho": 0.9483,
+                "top10pct_jaccard": 0.5356,
+                "p1_tier_flip_pct": 7.72,
+                "vvb_sample_set_jaccard": 0.2245
               }
             },
             "pairwise_extremes": {
               "eo_heavy_vs_climate_heavy": {
-                "spearman_rho": 0.8863,
-                "top10pct_jaccard": 0.2142,
-                "p1_tier_flip_pct": 9.26,
-                "vvb_sample_set_jaccard": 0.1111
+                "spearman_rho": 0.8757,
+                "top10pct_jaccard": 0.2083,
+                "p1_tier_flip_pct": 9.52,
+                "vvb_sample_set_jaccard": 0.0909
               },
               "eo_heavy_vs_socio_heavy": {
-                "spearman_rho": 0.8531,
-                "top10pct_jaccard": 0.632,
-                "p1_tier_flip_pct": 15.01,
-                "vvb_sample_set_jaccard": 0.2
+                "spearman_rho": 0.838,
+                "top10pct_jaccard": 0.5141,
+                "p1_tier_flip_pct": 15.07,
+                "vvb_sample_set_jaccard": 0.2245
               },
               "climate_heavy_vs_socio_heavy": {
-                "spearman_rho": 0.8855,
-                "top10pct_jaccard": 0.1893,
-                "p1_tier_flip_pct": 10.32,
-                "vvb_sample_set_jaccard": 0.1111
+                "spearman_rho": 0.8801,
+                "top10pct_jaccard": 0.18,
+                "p1_tier_flip_pct": 11.27,
+                "vvb_sample_set_jaccard": 0.0526
               }
             },
-            "min_equal_top10pct_jaccard": 0.3251,
-            "min_pairwise_extreme_jaccard": 0.1893,
-            "min_pairwise_extreme_rho": 0.8531,
-            "max_equal_p1_tier_flip_pct": 7.8,
+            "min_equal_top10pct_jaccard": 0.3635,
+            "min_pairwise_extreme_jaccard": 0.18,
+            "min_pairwise_extreme_rho": 0.838,
+            "max_equal_p1_tier_flip_pct": 7.93,
             "min_vvb_sample_set_jaccard": 0.2245
           },
           "vvb_sampling_summary": {
@@ -1342,14 +1620,14 @@
               "P2_ELEVATED": 8,
               "P3_ROUTINE": 4
             },
-            "peat_edge_auger_samples": 22,
+            "peat_edge_auger_samples": 17,
             "matched_control_samples": 0,
-            "project_parcel_samples": 3,
-            "external_landscape_samples": 27,
+            "project_parcel_samples": 4,
+            "external_landscape_samples": 26,
             "max_single_parcel_samples": 3,
             "mineral_quadrants_covered": 4,
             "cross_domain_contradiction_samples": 20,
-            "sampling_inference_note": "Purposive P1/P2/peat-edge/control plots are non-probabilistic forensic audits (cannot enter design-unbiased Olofsson/Horvitz-Thompson estimators); P3_ROUTINE plots carry explicit inclusion probabilities.",
+            "sampling_inference_note": "Purposive P1/P2/peat-edge/control plots are non-probabilistic forensic audits (cannot enter design-unbiased Olofsson/Horvitz-Thompson estimators); P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on.",
             "parcel_audit_disposition": [
               {
                 "parcel_id": "JAMBI-ARR-01",
@@ -1362,8 +1640,8 @@
               },
               {
                 "parcel_id": "JAMBI-ARR-02",
-                "disposition": "DESK_REVIEW_REQUIRED",
-                "vvb_field_plots_assigned": 0,
+                "disposition": "FIELD_VERIFICATION_SCHEDULED",
+                "vvb_field_plots_assigned": 1,
                 "forest_estate_class": "APL",
                 "peatland_overlap_pct": 0.0,
                 "concession_overlap_pct": 98.03,
@@ -1390,27 +1668,27 @@
             ],
             "srs_comparison": {
               "mineral_cells_total": 3770,
-              "mineral_p1_cells": 1179,
-              "mineral_p1_share_pct": 31.27,
-              "expected_p1_under_srs": 9.38,
-              "p1_capture_efficiency_vs_srs": 1.92,
+              "mineral_p1_cells": 1148,
+              "mineral_p1_share_pct": 30.45,
+              "expected_p1_under_srs": 9.14,
+              "p1_capture_efficiency_vs_srs": 1.97,
               "expected_contradictions_under_srs": 4.9,
               "contradiction_capture_efficiency_vs_srs": 4.08
             }
           },
           "vvb_finding_register_counts": {
             "scope": "upstream_modules_01_04",
-            "CAR": 14,
-            "CL": 8
+            "CAR": 15,
+            "CL": 10
           }
         },
         "assumptions": [
           "Native-resolution Modules 01-04 compute all Verra legal areas, Peatland Screening Gate exclusions, EO matching/Olofsson statistics, and tenure overlaps; the canonical 250 m (6.25 ha nominal UTM) grid in EPSG:32748 is strictly a non-accounting forensic triangulation & visualization grid.",
           "Portfolio compliance level inherits the most conservative upstream level (capped at forensic_signal whenever any upstream module is missing or uses screening/forensic proxies).",
-          "VM0047 Section 8.5 statistical uncertainty deduction (including the 100% zero-crediting cap when combined uncertainty >=100% or net signal does not exceed 90% CI) is strictly separated from AFOLU NPRT v4.2/v5.0 buffer pool withholding and VMD0054 foregone-production leakage deductions.",
-          "NOTE (Global & Census Proxy Layers): Grid variables meta_ch_m, gem15_ndsm_m, hansen_tc_pct, si_2023/2024, worldpop_2024, per-cell leakage_pressure_index, and BPS PODES 2024 village census attributes (podes_*) are uncalibrated screening_proxy/forensic_signal layers, NEVER issuance-ready carbon tonnes, official VMD0054 deductions, BPN land titles, or household FPIC proof.",
-          "NOTE (Hypothetical Calibration Sensitivity): Hypothetical rows in integrated_uncertainty_budget are tagged 'hypothetical_sensitivity_only' and illustrate target precision once local ground allometric plots & independent Olofsson references are collected.",
-          "NOTE (Sampling Inference Scope): Purposive P1/P2/peat-edge/control plots support forensic VVB verification (non-probabilistic); P3_ROUTINE plots carry explicit inclusion probabilities. Note Module 03's 461.3 ha 2024-2025 MODIS burn area lacks spatially explicit 2024-2025 burn polygons in the bundled archive and requires parcel-level VIIRS/imagery cross-check during field verification."
+          "VM0047 v1.1 Sec 8.5.1 Eq. 28 uncertainty (field-plot stock change only; area and performance-benchmark uncertainty are zero by rule; CR_t = 0 when the 90% CI half-width exceeds 100%) is not computable without field plots and is strictly separated from AFOLU NPRT (Procedure v5.0) buffer pool withholding and VMD0054 foregone-production leakage deductions.",
+          "NOTE (Global & Census Proxy Layers): Grid variables meta_ch_m, gem15_ndsm_m, hansen_tc_pct, si_2023/2024, worldpop_2024, per-cell leakage_pressure_index, and BPS PODES 2024 village census attributes (podes_*) are uncalibrated screening_proxy/forensic_signal layers\u2014NEVER issuance-ready carbon tonnes, official VMD0054 deductions, BPN land titles, or household FPIC proof.",
+          "NOTE (Hypothetical Eq. 28 Rows): Rows tagged 'hypothetical_sensitivity_only' apply Eq. 28 to invented field-plot inputs (listed in each row) to show what precision plots would need; they are not results.",
+          "NOTE (Sampling Inference Scope): Purposive P1/P2/peat-edge/control plots support forensic VVB verification (non-probabilistic); P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on. Note Module 03's 461.3 ha 2024-2025 MODIS burn area lacks spatially explicit 2024-2025 burn polygons in the bundled archive and requires parcel-level VIIRS/imagery cross-check during field verification."
         ]
       },
       "stress_test": {
@@ -1423,16 +1701,16 @@
             "observed_value": {
               "loaded_modules_count": 4,
               "missing_modules": [],
-              "upstream_fail_count": 14,
-              "upstream_warn_count": 8,
-              "upstream_pass_count": 6
+              "upstream_fail_count": 15,
+              "upstream_warn_count": 10,
+              "upstream_pass_count": 7
             },
             "threshold": {
               "fail_missing_modules_gt": 0,
               "fail_upstream_fail_count_gt": 0,
               "warn_upstream_warn_count_gt": 0
             },
-            "interpretation": "Upstream audit gate blocked: 0 missing module(s) [] and 14 unresolved FAIL (CAR) + 8 WARN (CL) checks across Modules 01-04."
+            "interpretation": "Upstream audit gate blocked: 0 missing module(s) [] and 15 unresolved FAIL (CAR) + 10 WARN (CL) checks across Modules 01-04."
           },
           {
             "check_id": "ST-05-CROSS-DOMAIN-CONTRADICTION",
@@ -1443,8 +1721,8 @@
               "green_on_contested_pct": 11.19,
               "parcel_or_apl_risk_pct": 5.17,
               "optical_sar_divergence_pct": 0.21,
-              "intra_eo_sensor_disagree_pct": 48.3,
-              "mineral_p1_critical_pct": 31.27,
+              "intra_eo_sensor_disagree_pct": 38.49,
+              "mineral_p1_critical_pct": 30.45,
               "single_domain_redline_leak_to_p3_count": 0
             },
             "threshold": {
@@ -1453,17 +1731,17 @@
               "fail_green_on_contested_pct": 10.0,
               "required_redline_leak_to_p3": 0
             },
-            "interpretation": "Significant true cross-domain contradictions across 16.3% of mineral-soil AOI (green EO gain on contested/monoculture/state-forest=11.2%, parcel/APL livelihood/burn=5.2%, optical-SAR divergence=0.2%; separate intra-EO drift=48.3%, red-line leaks to P3=0); prioritize targeted VVB field verification."
+            "interpretation": "Significant true cross-domain contradictions across 16.3% of mineral-soil AOI (green EO gain on contested/monoculture/state-forest=11.2%, parcel/APL livelihood/burn=5.2%, optical-SAR divergence=0.2%; separate intra-EO drift=38.5%, red-line leaks to P3=0); prioritize targeted VVB field verification."
           },
           {
             "check_id": "ST-05-WEIGHT-RANKING-SENSITIVITY",
             "attack_vector": "Pairwise weight-perturbation stability of top-10% hotspots, P1 tier flips & 30-plot VVB sample set",
             "status": "FAIL",
             "observed_value": {
-              "min_equal_top10pct_jaccard": 0.3251,
-              "min_pairwise_extreme_jaccard": 0.1893,
-              "min_pairwise_extreme_rho": 0.8531,
-              "max_equal_p1_tier_flip_pct": 7.8,
+              "min_equal_top10pct_jaccard": 0.3635,
+              "min_pairwise_extreme_jaccard": 0.18,
+              "min_pairwise_extreme_rho": 0.838,
+              "max_equal_p1_tier_flip_pct": 7.93,
               "min_vvb_sample_set_jaccard": 0.2245
             },
             "threshold": {
@@ -1474,7 +1752,7 @@
               "warn_min_sample_jaccard": 0.6,
               "fail_min_sample_jaccard": 0.4
             },
-            "interpretation": "VVB hotspot & plot selection is highly sensitive to domain weights (equal-vs-heavy top-10% Jaccard=0.325, pairwise extreme Jaccard=0.189, max P1 tier flip=7.8%, VVB sample-set Jaccard=0.225); inspect individual domain conflict maps alongside composite index."
+            "interpretation": "VVB hotspot & plot selection is highly sensitive to domain weights (equal-vs-heavy top-10% Jaccard=0.363, pairwise extreme Jaccard=0.180, max P1 tier flip=7.9%, VVB sample-set Jaccard=0.225); inspect individual domain conflict maps alongside composite index."
           },
           {
             "check_id": "ST-05-PROVENANCE-INTEGRITY",
@@ -1486,7 +1764,7 @@
               "missing_modules_count": 0,
               "missing_direct_inputs": [],
               "project_id_mismatches_count": 0,
-              "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+              "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
               "git_dirty": true
             },
             "threshold": {
@@ -1496,7 +1774,7 @@
               "required_project_id_mismatches": 0,
               "warn_git_dirty_or_unknown": true
             },
-            "interpretation": "Bundled data/manifest.json & 16 direct spatial inputs passed SHA-256 verification (0 errors), but git working tree is dirty/uncommitted (git_sha=52b12dcc, git_dirty=True); commit code/config before formal VVB freeze."
+            "interpretation": "Bundled data/manifest.json & 16 direct spatial inputs passed SHA-256 verification (0 errors), but git working tree is dirty/uncommitted (git_sha=f790f8b1, git_dirty=True); commit code/config before formal VVB freeze."
           },
           {
             "check_id": "ST-05-ISSUANCE-READINESS-GATE",
@@ -1506,12 +1784,12 @@
               "inherited_compliance_level": "forensic_signal",
               "open_issuance_blockers_count": 8,
               "open_issuance_blockers": [
-                "14 unresolved FAIL (CAR) findings across Modules 01-04.",
+                "15 unresolved FAIL (CAR) findings across Modules 01-04.",
                 "Portfolio compliance ceiling is 'forensic_signal' (not 'audit_ready').",
-                "Module 01 eligible mineral-soil ARR area is 0.0 ha (must be > 0 ha after peatland & 10-yr eligibility gates).",
                 "Module 02 Olofsson accuracy uses 'unverified_synthetic_demo' (requires 'independent_field_or_highres').",
-                "Net Stocking Index signal does not exceed reuse-adjusted 90% CI half-width (zero conservative credit).",
-                "Official AFOLU NPRT v4.2/v5.0 buffer withholding must be scored on the live Verra Project Hub Calculator.",
+                "VM0047 v1.1 Sec. 8.5.1 Eq. (28) UNC_t not computed (Module 02 status 'not_computable_no_field_plots'): field-plot carbon stock change is required.",
+                "VM0047 performance benchmark PB_t = 1.0 (pathway 'a_not_significant_pb_equals_1', status 'insufficient_data'): Eq. (32) credits no removals unless PB_t < 1.",
+                "Official AFOLU NPRT (Procedure v5.0) buffer withholding must be scored on the live Verra Project Hub Calculator.",
                 "Official VMD0054 foregone-production leakage deduction has not been quantified via ground household surveys.",
                 "Module 04 reports 3 missing ground safeguard pillar(s): missing_indigenous_customary_territory_brwa_and_sk_hutan_adat, missing_bpn_cadastral_land_titles_shm_hgu_hgb, fpic_and_vmd0054_foregone_production_surveys_cannot_be_verified_by_gis_alone."
               ]
@@ -1532,13 +1810,13 @@
                 "P2_ELEVATED": 8,
                 "P3_ROUTINE": 4
               },
-              "mineral_p1_share_pct": 31.27,
+              "mineral_p1_share_pct": 30.45,
               "min_spacing_realized_m": 500.0,
-              "p1_capture_efficiency_vs_srs": 1.92,
-              "peat_edge_auger_samples": 22,
+              "p1_capture_efficiency_vs_srs": 1.97,
+              "peat_edge_auger_samples": 17,
               "matched_control_samples": 0,
-              "project_parcel_samples": 3,
-              "external_landscape_samples": 27,
+              "project_parcel_samples": 4,
+              "external_landscape_samples": 26,
               "mineral_quadrants_covered": 4
             },
             "threshold": {
@@ -1550,27 +1828,29 @@
               "require_peat_edge_auger_when_present": true,
               "warn_quadrants_lt": 3
             },
-            "interpretation": "Risk-based VVB sampling plan covers all 3 tiers ({'P1_CRITICAL': 18, 'P2_ELEVATED': 8, 'P3_ROUTINE': 4}) across 4/4 mineral quadrants with 500.0 m min spacing, 1.92x higher P1-critical capture efficiency than SRS (P1 prevalence=31.3%), 22 peat-edge soil-auger plot(s), and 0 matched-control verification plot(s)."
+            "interpretation": "Risk-based VVB sampling plan covers all 3 tiers ({'P1_CRITICAL': 18, 'P2_ELEVATED': 8, 'P3_ROUTINE': 4}) across 4/4 mineral quadrants with 500.0 m min spacing, 1.97x higher P1-critical capture efficiency than SRS (P1 prevalence=30.4%), 17 peat-edge soil-auger plot(s), and 0 matched-control verification plot(s)."
           }
         ],
         "vvb_priority_flags": [
-          "[ST-05-UPSTREAM-GATE-ROLLUP] Upstream audit gate blocked: 0 missing module(s) [] and 14 unresolved FAIL (CAR) + 8 WARN (CL) checks across Modules 01-04.",
-          "[ST-05-CROSS-DOMAIN-CONTRADICTION] Significant true cross-domain contradictions across 16.3% of mineral-soil AOI (green EO gain on contested/monoculture/state-forest=11.2%, parcel/APL livelihood/burn=5.2%, optical-SAR divergence=0.2%; separate intra-EO drift=48.3%, red-line leaks to P3=0); prioritize targeted VVB field verification.",
-          "[ST-05-WEIGHT-RANKING-SENSITIVITY] VVB hotspot & plot selection is highly sensitive to domain weights (equal-vs-heavy top-10% Jaccard=0.325, pairwise extreme Jaccard=0.189, max P1 tier flip=7.8%, VVB sample-set Jaccard=0.225); inspect individual domain conflict maps alongside composite index.",
-          "[ST-05-PROVENANCE-INTEGRITY] Bundled data/manifest.json & 16 direct spatial inputs passed SHA-256 verification (0 errors), but git working tree is dirty/uncommitted (git_sha=52b12dcc, git_dirty=True); commit code/config before formal VVB freeze.",
+          "[ST-05-UPSTREAM-GATE-ROLLUP] Upstream audit gate blocked: 0 missing module(s) [] and 15 unresolved FAIL (CAR) + 10 WARN (CL) checks across Modules 01-04.",
+          "[ST-05-CROSS-DOMAIN-CONTRADICTION] Significant true cross-domain contradictions across 16.3% of mineral-soil AOI (green EO gain on contested/monoculture/state-forest=11.2%, parcel/APL livelihood/burn=5.2%, optical-SAR divergence=0.2%; separate intra-EO drift=38.5%, red-line leaks to P3=0); prioritize targeted VVB field verification.",
+          "[ST-05-WEIGHT-RANKING-SENSITIVITY] VVB hotspot & plot selection is highly sensitive to domain weights (equal-vs-heavy top-10% Jaccard=0.363, pairwise extreme Jaccard=0.180, max P1 tier flip=7.9%, VVB sample-set Jaccard=0.225); inspect individual domain conflict maps alongside composite index.",
+          "[ST-05-PROVENANCE-INTEGRITY] Bundled data/manifest.json & 16 direct spatial inputs passed SHA-256 verification (0 errors), but git working tree is dirty/uncommitted (git_sha=f790f8b1, git_dirty=True); commit code/config before formal VVB freeze.",
           "[ST-05-ISSUANCE-READINESS-GATE] NOT ISSUANCE-READY (8 prerequisite gate(s) open): dMRV outputs remain screening/forensic decision support until all eligibility, ground calibration, independent reference, Verra Project Hub NPRT, VMD0054, and FPIC gates close."
         ]
       }
     }
   },
   "olofsson": {
+    "label": "diagnostic_not_vm0047_input",
     "class_names": [
       "canopy_gain",
       "canopy_loss",
       "stable"
     ],
+    "target_class": "canopy_gain",
     "total_area_ha": 54338.67,
-    "confidence_level": 0.9,
+    "confidence_level": 0.95,
     "reference_source_type": "unverified_synthetic_demo",
     "row_sample_sizes": {
       "canopy_gain": 50,
@@ -1595,14 +1875,14 @@
       "stable": 1122.5642
     },
     "area_ci_halfwidth_ha": {
-      "canopy_gain": 1495.6062,
-      "canopy_loss": 1534.9919,
-      "stable": 1846.4539
+      "canopy_gain": 1782.1247,
+      "canopy_loss": 1829.0556,
+      "stable": 2200.1855
     },
     "area_rel_uncertainty_pct": {
-      "canopy_gain": 12.03,
-      "canopy_loss": 10.03,
-      "stable": 6.94
+      "canopy_gain": 14.34,
+      "canopy_loss": 11.95,
+      "stable": 8.27
     },
     "naive_vs_adjusted_bias_pct": {
       "canopy_gain": 6.35,
@@ -1628,23 +1908,6 @@
       "canopy_gain": 0.0428,
       "canopy_loss": 0.0343,
       "stable": 0.0305
-    },
-    "uncertainty_budget": {
-      "confidence_level": 0.9,
-      "area_rel_uncertainty_pct": 12.03,
-      "stock_or_si_rel_uncertainty_pct": 153.27,
-      "calibration_rel_uncertainty_pct": 25.0,
-      "combined_rel_uncertainty_pct": 155.76,
-      "playbook_warning_threshold_pct": 15.0,
-      "vm0047_sec85_allowance_pct": 10.0,
-      "deduction_triggered": true,
-      "playbook_excess_deduction_pct": 100.0,
-      "vm0047_sec85_deduction_pct": 100.0,
-      "conservative_multiplier": 0.0,
-      "ci_halfwidth": 0.02273,
-      "mde_80pct_power": 0.03267,
-      "net_signal_value": 0.01483,
-      "positive_signal_exceeds_ci": false
     }
   },
   "nprt_summary": {
@@ -1658,6 +1921,8 @@
         "mean_vpd_kpa": 0.482,
         "min_spi_3": -0.937,
         "drought_months_spi3_le_neg1": 0,
+        "drought_months_spi_or_vpd_rule": 6,
+        "burned_ha_in_drought_rule_months": 213.31,
         "total_burned_ha": 461.28
       },
       "el_nino_replay": {
@@ -1683,24 +1948,37 @@
         "complete_fire_years": 25,
         "partial_fire_years": [
           2000
-        ]
+        ],
+        "mcd64a1_min_valid_pct_threshold": 50.0,
+        "fire_season_months": [
+          8,
+          9,
+          10
+        ],
+        "years_with_unmapped_fire_season_month": [
+          2015
+        ],
+        "el_nino_years_with_unmapped_fire_season_month": [
+          2015
+        ],
+        "note": "Annual burned_ha sums only MAPPED months; months with < 50% MCD64A1 valid data are excluded (unmapped, not zero). Years listed in years_with_unmapped_fire_season_month are lower bounds."
       },
       "fire_forensics": {
-        "total_burned_ha_observed": 11894.77,
-        "mean_annual_burned_ha_complete_years": 475.79,
+        "total_burned_ha_observed": 11845.12,
+        "mean_annual_burned_ha_complete_years": 473.8,
         "years_with_detected_burn": 14,
         "complete_fire_years_evaluated": 25,
         "fire_return_frequency_pct_years": 56.0,
-        "drought_coincident_burned_ha": 6540.09,
+        "drought_coincident_burned_ha": 6490.44,
         "transitional_dry_burned_ha": 0.0,
         "non_drought_burned_ha": 5354.68,
         "indeterminate_spi_burned_ha": 0.0,
-        "non_drought_burn_share_pct": 45.02,
-        "lag1_non_drought_burn_share_pct": 26.76
+        "non_drought_burn_share_pct": 45.21,
+        "lag1_non_drought_burn_share_pct": 26.87
       },
       "spatial_burn_forensics": {
         "clipped_to_unbuffered_aoi": true,
-        "burnscar_feature_count": 30,
+        "burnscar_feature_count": 23,
         "burnscar_union_area_ha": 6863.33,
         "burnscar_on_peat_ha": 5557.05,
         "burnscar_on_mineral_ha": 1306.28,
@@ -1708,7 +1986,7 @@
         "mineral_burnscar_pct_of_mineral_aoi": 5.51,
         "canal_proximity_threshold_m": 500.0,
         "median_dist_burnscar_to_canal_m": 0.0,
-        "burnscars_within_canal_proximity_area_pct": 70.19,
+        "burnscars_within_canal_proximity_area_pct": 70.15,
         "mcd64a1_2015_2019_burned_ha": 1388.29,
         "prims_to_mcd64a1_2015_2019_ratio": 4.94
       },
@@ -1731,7 +2009,7 @@
       "mid_longevity_period": "2040-2059",
       "end_longevity_period": "2060-2079",
       "headlines": {
-        "project_longevity_target": "2024-2064 (40 yr minimum VCS v5 floor)",
+        "project_longevity_target": "2024-2064 (40 yr minimum project longevity, VCS Standard v5.0 Sec 3.2.12)",
         "cckp_brackets_evaluated": [
           "2020-2039",
           "2040-2059",
@@ -2280,15 +2558,15 @@
       }
     },
     "nprt_v5_screening_profile": {
-      "framework": "Verra AFOLU Non-Permanence Risk Tool (NPRT v4.2 / Procedure v5.0) - Screening Evidence",
-      "disclaimer": "Non-binding natural-risk screening profile. Official buffer pool withholding (NPRT v4.2: >=12% floor; fail caps Internal >35, External >20, Natural >35, Overall >60; governed by live Verra Project Hub v5.0 Calculator at validation/verification) must be completed on the Verra Project Hub and audited by an accredited VVB.",
+      "framework": "Verra AFOLU Non-Permanence Risk Tool (Procedure for Applying the AFOLU NPRT v5.0, 2025-12-16) - Screening Evidence Only",
+      "disclaimer": "Non-binding climate-hazard screening profile; tiers are playbook heuristics, NOT NPRT scores. Official non-permanence risk rating (NPRT Procedure v5.0: minimum 12, overall above 60 fails, category caps) must be completed in Verra's Project Hub tool and audited by an accredited VVB.",
       "natural_risk_tiers": {
         "fire_risk": {
           "tier": "HIGH",
           "evidence": {
             "fire_return_frequency_pct_years": 56.0,
             "worst_historical_burn_pct_of_aoi": 9.372,
-            "non_drought_burn_share_pct": 45.02
+            "non_drought_burn_share_pct": 45.21
           }
         },
         "future_climate_drought_heat_40yr": {
@@ -2336,10 +2614,26 @@
     "inherited_compliance_level": "forensic_signal",
     "counts": {
       "scope": "upstream_modules_01_04",
-      "CAR": 14,
-      "CL": 8
+      "CAR": 15,
+      "CL": 10
     },
     "findings": [
+      {
+        "finding_type": "CL",
+        "module_id": "01_boundaries_eligibility",
+        "check_id": "ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT",
+        "status": "WARN",
+        "attack_vector": "Forest present in the 10-year window: was it managed for wood products (VM0047 v1.1 Sec 4.4.1(1))?",
+        "interpretation": "1 eligible parcel(s) have >10% JRC TMF forest (classes 1/2/4) in the window. Under VM0047 v1.1 this does not exclude them unless the forest was managed for wood products; VVB will ask for management records. The managed-forest proxy is a single land-cover snapshot, not 10-year records."
+      },
+      {
+        "finding_type": "CL",
+        "module_id": "01_boundaries_eligibility",
+        "check_id": "ST-01-FOREST-DEF-DRIFT",
+        "status": "WARN",
+        "attack_vector": "Indonesia forest-definition drift (JRC TMF vs. Hansen 30% tree cover monoculture trap)",
+        "interpretation": "Non-forest (non-peat) parcel area diverges by 100.0% (JRC TMF=276.9 ha vs. Hansen=0.0 ha), indicating likely oil palm/rubber/pulpwood monoculture confusion; verify against KLHK land cover and high-res Planet NICFI."
+      },
       {
         "finding_type": "CL",
         "module_id": "02_eo_biophysical",
@@ -2349,44 +2643,44 @@
         "interpretation": "Zero peat overlaps and all controls exceed 5000 m buffer, but 24 plot(s) sit within 250 m of peat edge."
       },
       {
+        "finding_type": "CL",
+        "module_id": "02_eo_biophysical",
+        "check_id": "ST-02-DONOR-POOL-TABLE-A1",
+        "status": "WARN",
+        "attack_vector": "VM0047 v1.1 Table A1 donor-pool delineation (jurisdiction, ecoregion, policy, tenure, <= 100 km)",
+        "interpretation": "Distance criterion measured (max matched-control distance 27177 m). Required Table A1 filters ['jurisdictional_boundary', 'ecoregion_biome', 'policy_environment', 'land_tenure'] are not applied by this playbook, so donor-pool conformance is unverified."
+      },
+      {
+        "finding_type": "CAR",
+        "module_id": "02_eo_biophysical",
+        "check_id": "ST-02-MATCHING-COVARIATES-TABLE-A2",
+        "status": "FAIL",
+        "attack_vector": "VM0047 v1.1 Table A2: SI at >= 3 historic time points as matching covariates",
+        "interpretation": "Insufficient data: 1 historic SI epoch(s) supplied; missing required windows ['t-10_to_t-8', 't-8_to_t-1']. Matching is not VM0047-conformant."
+      },
+      {
         "finding_type": "CAR",
         "module_id": "02_eo_biophysical",
         "check_id": "ST-02-COVARIATE-BALANCE",
         "status": "FAIL",
-        "attack_vector": "Control-plot covariate imbalance (playbook PASS <= 0.10; VM0047 formal <= 0.25)",
-        "interpretation": "Post-match covariate imbalance remains (max |SMD|=1.108); tighten caliper or expand mineral-soil donor pool before VM0047 verification."
+        "attack_vector": "Eq. (A2) standardized difference of means (VM0047 valid <= 0.25; playbook PASS <= 0.10)",
+        "interpretation": "Post-match imbalance max |SDM|=2.233 exceeds the VM0047 0.25 limit (match not valid; Step 3 remedy: widen donor pool or lower k)."
       },
       {
         "finding_type": "CL",
         "module_id": "02_eo_biophysical",
         "check_id": "ST-02-PARALLEL-TRENDS",
         "status": "WARN",
-        "attack_vector": "VM0047 multi-year pre-project parallel trends (guards against 2023 El Nino drought rebound bias)",
-        "interpretation": "Pre-project parallel trends are UNVERIFIED (<2 pre-project SI epochs staged; 2023 single-year baseline coincides with Jambi El Nino drought). Stage >=3 pre-project epochs (e.g., t=-10, -5, 0) to prove parallel trends under VM0047."
-      },
-      {
-        "finding_type": "CL",
-        "module_id": "02_eo_biophysical",
-        "check_id": "ST-02-DONOR-REUSE-ESS",
-        "status": "WARN",
-        "attack_vector": "Control-plot reuse concentration & Kish Effective Sample Size (N_eff_c / N_proj)",
-        "interpretation": "Heavy control reuse detected (Kish N_eff=19.9, ratio=0.50, max reuse=14x); reuse-adjusted SE applied."
-      },
-      {
-        "finding_type": "CAR",
-        "module_id": "02_eo_biophysical",
-        "check_id": "ST-02-DONOR-PERTURBATION",
-        "status": "FAIL",
-        "attack_vector": "Dynamic baseline fragility under k-neighbor, caliper & leave-one-covariate-out perturbations",
-        "interpretation": "Benchmark swings by +/-0.0119 (80.31% relative; sign flips=[]) under matching perturbations; baseline is fragile under VVB sensitivity review."
+        "attack_vector": "Pre-project SI trajectory of project plots vs matched control sets (playbook placebo, TOST equivalence)",
+        "interpretation": "Only 1 pre-project SI epoch(s) available; pre-project trends cannot be tested. VM0047 v1.1 Table A2 itself requires SI at >= 3 historic time points (t=-10..-8, t=-8..-1, t=0)."
       },
       {
         "finding_type": "CAR",
         "module_id": "02_eo_biophysical",
         "check_id": "ST-02-OPTICAL-SAR-DIVERGENCE",
         "status": "FAIL",
-        "attack_vector": "Optical green-washing vs. Sentinel-1 C-band SAR woody-structure divergence",
-        "interpretation": "Optical (net dEVI=+0.0605) diverges from SAR woody structure (net dRVI=-0.0309); investigate herbaceous flush, seasonal crops, or cloud/smoke bias."
+        "attack_vector": "Optical greening vs. Sentinel-1 C-band SAR (GRD sigma0) divergence (playbook heuristic thresholds)",
+        "interpretation": "Optical (net dEVI=+0.0467) diverges from SAR (net dRVI=-0.0196); investigate herbaceous flush, seasonal crops, or cloud/smoke bias."
       },
       {
         "finding_type": "CL",
@@ -2394,7 +2688,15 @@
         "check_id": "ST-02-MONOCULTURE-CONTAMINATION",
         "status": "WARN",
         "attack_vector": "Oil palm / rubber / pulpwood plantation contamination (KLHK 2024 + smallholder mosaic + GEM-15/Meta canopy check)",
-        "interpretation": "Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against Descals oil palm mask / high-res imagery."
+        "interpretation": "Plantation overlap (project=0.0%, matched controls=0.0%), KLHK smallholder mosaic 20091/20092 exposure=85.0%, GEM-15 vs Meta canopy corr=0.731; verify against an oil palm mask / high-res imagery."
+      },
+      {
+        "finding_type": "CAR",
+        "module_id": "02_eo_biophysical",
+        "check_id": "ST-02-PERFORMANCE-BENCHMARK",
+        "status": "FAIL",
+        "attack_vector": "VM0047 v1.1 A1.4 Steps 5-6: WLS SI slopes, Z test (Eq. A7) and PB_t (Eq. A8)",
+        "interpretation": "dSI_wp=+0.00638/yr (SE 0.01498), dSI_control=-0.00717/yr (SE 0.00751, p=0.340874), Z=0.8081, pathway=a_not_significant_pb_equals_1, PB_t=1.0. PB_t >= 1, so Eq. (32) credits no removals for this interval. VM0047 data requirements not met: matching covariates do not include SI at >= 3 historic time points (Table A2): missing windows ['t-10_to_t-8', 't-8_to_t-1']."
       },
       {
         "finding_type": "CAR",
@@ -2407,10 +2709,10 @@
       {
         "finding_type": "CAR",
         "module_id": "02_eo_biophysical",
-        "check_id": "ST-02-MDE-UNCERTAINTY",
+        "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",
         "status": "FAIL",
-        "attack_vector": "Sign-aware Signal-to-Noise (90% CI & 80%-power MDE) & VM0047 Section 8.5 deduction",
-        "interpretation": "Net Stocking Index gain (+0.0148) is smaller than its 90% CI half-width (+/- 0.0227; 80%-power MDE=0.0327); statistically indistinguishable from noise."
+        "attack_vector": "VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty deduction from field-plot stock change",
+        "interpretation": "UNC_t (Eq. 28) not computable (not_computable_no_field_plots): VM0047 uncertainty comes from field-plot carbon stock sampling error, which this repository does not contain. Remote-sensing SI noise and Olofsson area error are not substitutes (Section 8.5.1 sets area and PB uncertainty to zero)."
       },
       {
         "finding_type": "CL",
@@ -2426,7 +2728,7 @@
         "check_id": "ST-03-MONITORING-PERIOD-BURN-GUARD",
         "status": "WARN",
         "attack_vector": "Unflagged AOI burning during active monitoring period",
-        "interpretation": "Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) despite 0 drought months (min SPI-3=-0.937); cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing."
+        "interpretation": "Detected 461.3 ha burned inside AOI during monitoring period (2024-01..2025-12) with 0 SPI-3 drought months (min SPI-3=-0.937); note that 213.31 ha fell in months meeting the module's own SPI-or-VPD drought rule (6 months). Cross-check against project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing."
       },
       {
         "finding_type": "CAR",
@@ -2434,7 +2736,7 @@
         "check_id": "ST-03-ARSON-VS-NATURAL-FIRE",
         "status": "FAIL",
         "attack_vector": "Anthropogenic / canal-drainage fire risk misclassified as unavoidable natural reversal",
-        "interpretation": "45.0% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.8%; AOI burn-scar area within 500 m of canals=70.19%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals."
+        "interpretation": "45.2% of MODIS burned area occurred in MECE NON-DROUGHT months (lag-1 sensitivity=26.9%; AOI burn-scar area within 500 m of canals=70.15%, on peat=80.97%, mineral burn rate=5.51%); do NOT auto-classify landscape fires as unavoidable natural reversals."
       },
       {
         "finding_type": "CAR",
@@ -2458,7 +2760,7 @@
         "check_id": "ST-03-FIRE-DATA-COMPLETENESS",
         "status": "FAIL",
         "attack_vector": "Burned-area under-detection (MODIS 500 m vs PRIMS burn scars, pre-Nov 2000 NaNs & missing VIIRS 375 m)",
-        "interpretation": "MCD64A1 has 10 unavailable month(s), lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
+        "interpretation": "MCD64A1 has 10 unavailable and 56 unmapped (low valid-data) month(s); fire-season months are unmapped in [2015] year(s), so those annual totals are lower bounds. It lacks VIIRS 375 m ignitions, and AOI-clipped PRIMS 2015-2019 burn scars are 4.94x larger than MODIS MCD64A1 (indicating severe 500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
       },
       {
         "finding_type": "CAR",
@@ -2520,9 +2822,9 @@
   },
   "audit_manifest": {
     "audit_manifest_version": "1.1.0",
-    "generated_at_utc": "2026-12-16T11:40:23.902520+00:00",
+    "generated_at_utc": "2026-12-19T08:52:08.995860+00:00",
     "project_id": "IDN-JAMBI-ARR-PILOT-01",
-    "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+    "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
     "git_dirty": true,
     "software_environment": {
       "python": "3.14.10",
@@ -2570,9 +2872,9 @@
       "project_config_path": "config/project_template.yaml",
       "project_config_sha256": "486b8605ff6160165995833b57f10773a20e0964241de670d929f029238ad3f1",
       "catalog_path": "config/catalog.yaml",
-      "catalog_sha256": "04a7714f21ea39e414ea9b1f789eee3b5f027c29e962ca1b89b8a2a9b3747d04",
+      "catalog_sha256": "0046b054f63bfe95e42c73f435deec97124d6222a6188b1a0228239f798f2140",
       "data_manifest_path": "data/manifest.json",
-      "data_manifest_sha256": "1092871548dce14d53c198bb94636ac152ea8181fe3b23b8926155723cada4bf",
+      "data_manifest_sha256": "0df4215c02ba5ea06c38e032e3720121fd6dbf57701122a0c7f09c670222e360",
       "data_manifest_verification_errors": [],
       "data_manifest_verified": true
     },
@@ -2641,7 +2943,7 @@
         "input_id": "topography_gem15_copdem",
         "source_mode": "bundled",
         "path": "data/topography/gem15_copdem_fused.tif",
-        "sha256": "b235eae2386805ced76c451fc8c91126f8e9840d3708bfb902042a7b56d25b47"
+        "sha256": "e8ae33e596c9cdcd6137f679e57cabacbce1bb30d5937bb6e8f52e29eaa91fe5"
       },
       {
         "input_id": "canopy_height_proxy",
@@ -2659,7 +2961,7 @@
         "input_id": "m02_si_change_raster",
         "source_mode": "upstream_output",
         "path": "outputs/02_eo_biophysical/si_change_2023_2024.tif",
-        "sha256": "e22c81918113254970b92777be60b921a77f889c103ff2cfd216c728994b1926"
+        "sha256": "ed9feb22c15e0d582c516a9d3fa89f421373ee62d7030ac81c2ee020acd4bd71"
       },
       {
         "input_id": "upstream_project_parcels",
@@ -2671,7 +2973,7 @@
         "input_id": "m02_matched_plots_diagnostics",
         "source_mode": "upstream_output",
         "path": "outputs/02_eo_biophysical/matched_plots_diagnostics.parquet",
-        "sha256": "83413ff041bb98243acd468892d6183dc776ea0af36b301ed593a2d76f5b9a81"
+        "sha256": "cf7c4e3e1932d67e2ae4c3a2f0aee6e383d400761d829e23ab3df319cd565515"
       }
     ],
     "upstream_modules": {
@@ -2693,23 +2995,23 @@
       "report_checksums": {
         "01_boundaries_eligibility": {
           "report_path": "outputs/01_boundaries_eligibility/twin_track_report.json",
-          "sha256": "d565ea7c8f5d82150ec48d0c2a398bc334e7d9140a36c049eab7235777eede48",
-          "generated_at_utc": "2026-12-16T09:32:46.879336+00:00"
+          "sha256": "a1991eca490209e9afe54401e7d10c0156b95b5042e6906f4929849c4d7f67cf",
+          "generated_at_utc": "2026-12-19T08:09:37.422274+00:00"
         },
         "02_eo_biophysical": {
           "report_path": "outputs/02_eo_biophysical/twin_track_report.json",
-          "sha256": "596401950b7782e0a436a068dc9154394d08a77e9723e789d9f7ab1a9f341226",
-          "generated_at_utc": "2026-12-16T08:15:05.478337+00:00"
+          "sha256": "4829bece65e9e08ccf7338c347024e32dabf9a7d3ff9e94d460fb3eba870be93",
+          "generated_at_utc": "2026-12-19T08:09:46.988524+00:00"
         },
         "03_climate_risk": {
           "report_path": "outputs/03_climate_risk/twin_track_report.json",
-          "sha256": "bbcb5b53818ef356ac94f0f99d889392ac7adb3e44996156434bd55f58cac11b",
-          "generated_at_utc": "2026-12-16T08:29:54.397347+00:00"
+          "sha256": "aca83a2c3129aadd0195ba8188c83cf383698bcbd6bee79429e143fb5a84b976",
+          "generated_at_utc": "2026-12-19T08:51:58.720812+00:00"
         },
         "04_socioeconomic_safeguards": {
           "report_path": "outputs/04_socioeconomic_safeguards/twin_track_report.json",
-          "sha256": "1fb1aed9360861f6d7ecf23e379abf372fc13fa379e0b0233659b7512fafcda5",
-          "generated_at_utc": "2026-12-16T11:40:13.566161+00:00"
+          "sha256": "b7e76af2af4cc435d5506bdbfbeba6aac0ab516a234abc104bdcc3a46d9509fd",
+          "generated_at_utc": "2026-12-19T08:10:07.028202+00:00"
         }
       }
     },
@@ -2735,28 +3037,28 @@
     "output_artifacts": {
       "triangulation_grid_250m": {
         "path": "outputs/05_triangulation_audit/triangulation_grid_250m.parquet",
-        "size_bytes": 818006,
-        "sha256": "577bff765c46cdfcf2ea233b37f73390bc5f59e4a6626d7777dd97a66f1e0705"
+        "size_bytes": 819938,
+        "sha256": "1672b0d2ed90603efa38d418634485e3e8b3deaacd01c39c8688f61835aed13d"
       },
       "vvb_field_sampling_plan_parquet": {
         "path": "outputs/05_triangulation_audit/vvb_field_sampling_plan.parquet",
-        "size_bytes": 25994,
-        "sha256": "ba8ac362176a3479de9d12aab21c871d03678f4f110698e68ff8f9cad9d1559d"
+        "size_bytes": 26193,
+        "sha256": "b27d85931acadc5ed5a3ddc0dcbeae91f8c166cda27c51abe7b34da60623e951"
       },
       "vvb_field_sampling_plan_csv": {
         "path": "outputs/05_triangulation_audit/vvb_field_sampling_plan.csv",
-        "size_bytes": 29355,
-        "sha256": "451a464e7d54ab7bb2ee9e39d8153f17319ac73dea7d0dcafcd3854a16afb878"
+        "size_bytes": 28028,
+        "sha256": "b122eadd20d0e568e9cea6336565cff4734a453445b540cd6cbeca34cdc704a0"
       },
       "vvb_finding_register": {
         "path": "outputs/05_triangulation_audit/vvb_finding_register.json",
-        "size_bytes": 11957,
-        "sha256": "1f8262afd9623337b195201651ed067a959a983f200dfc647a6d2d3892a49d5c"
+        "size_bytes": 14250,
+        "sha256": "feb36353b7a8a0e3330d8c791aaa09711d5d029c4b4e0ab4cde6cd3c63aa1dda"
       },
       "twin_track_report": {
         "path": "outputs/05_triangulation_audit/twin_track_report.json",
-        "size_bytes": 21428,
-        "sha256": "fedddfba53278045e5484b5e3221fdebc83899080d9fec8999457e57a9547e5d"
+        "size_bytes": 22628,
+        "sha256": "fd1f9672e9e605a0b7b79105a5e23e9e88af3553ba0e5b16d3327a0193d1d0d8"
       }
     }
   }

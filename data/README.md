@@ -2,7 +2,7 @@
 
 This directory holds clipped, compressed, open-licensed pilot datasets for the **`vcsfordmrv-playbook` v1 Jambi Pilot AOI**:
 
-* **Location:** Muaro Jambi / Batanghari Upland-to-Peat Transition, Jambi, Indonesia (`bbox_wgs84 = [103.68, -1.54, 103.90, -1.34]`, ~22 × 22 km).
+* **Location:** Muaro Jambi / Batanghari Upland-to-Peat Transition, Jambi, Indonesia (`bbox_wgs84 = [103.68, -1.54, 103.90, -1.34]`, ~24.5 × 22.1 km in EPSG:32748).
 * **Purpose:** Once Phase 1B staging completes, every tutorial, Quarto chapter, and pipeline module (`01`–`05`) runs **100% offline** with zero external API keys or hardcoded local paths.
 * **Size Guardrail:** Total tracked assets in `data/` are kept within **~15–35 MB** using compressed COGs (`DEFLATE` + overviews), GeoParquet (`ZSTD`), and compact Parquet tables.
 * **Raw Staging & Restricted-License Exclusion:**

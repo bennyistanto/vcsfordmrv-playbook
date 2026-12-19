@@ -1,4 +1,4 @@
-"""CLI & Python orchestrator for Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT v5.0.
+"""CLI & Python orchestrator for Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT hazard screening evidence.
 
 Runs 100% offline against bundled Jambi `data/` by default:
 1. Past-to-Present Attribution (2000-2025 ERA5-Land, CHIRPS, MODIS MCD64A1 + AOI-clipped PRIMS
@@ -116,11 +116,18 @@ def run_module_03(
     clim_tier = nprt_profile["natural_risk_tiers"]["future_climate_drought_heat_40yr"]["tier"]
     flood_tier = nprt_profile["natural_risk_tiers"]["extreme_rainfall_flood_risk"]["tier"]
 
+    spi_fallback = sorted(hist_mod.SPI_FIT_FALLBACK_MONTHS)
     assumptions = [
-        "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE (Stagge et al. 2015 zero-rain midpoint) strictly on pre-monitoring CHIRPS reference years; VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
-        f"World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for {project_start_year}-{project_start_year + longevity_years} minimum 40-yr floor; NPRT permanence/CID assessments can extend up to 100 years).",
+        "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE on pre-monitoring CHIRPS reference years"
+        + (
+            f" (EXCEPT calendar months {spi_fallback}, where the baseline was too short and the fit fell back to all years, monitoring included)"
+            if spi_fallback
+            else ""
+        )
+        + "; zero-rain probability uses q x 0.5 (a simplification; the Stagge et al. SCI package uses (n_p+1)/(2(n+1))). VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
+        f"World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for the {project_start_year}-{project_start_year + longevity_years} window; 40-year minimum project longevity per VCS Standard v5.0 Sec 3.2.12).",
         "NOTE: Landscape climate/fire statistics aggregate the unbuffered upland-to-peat AOI; mapped peatlands (PRIMS BRGM + KLHK) are excluded from mineral-soil VM0047 project accounting in Module 01, so peat fires represent external-edge contagion risk.",
-        "NOTE: Outputs carry compliance_level='forensic_signal'; official buffer withholding percentages (NPRT v4.2: >=12% floor, Internal >35 / External >20 / Natural >35 / Overall >60 fail caps; live Verra Project Hub v5.0 Calculator governs) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
+        "NOTE: Outputs carry compliance_level='forensic_signal'; official non-permanence risk ratings (NPRT Procedure v5.0, 2025-12-16: minimum 12, overall above 60 fails, category caps; scored in Verra's Project Hub tool) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
         "NOTE: Under VCS Program Definitions, human-ignited fires in Indonesia cannot be auto-classified as unavoidable natural reversals; proponent/partner clearing, negligence, or lapsed mitigation incurs avoidable-reversal liability.",
     ]
 
@@ -130,7 +137,7 @@ def run_module_03(
         compliance_level="forensic_signal",
         verra_clauses=[
             "NPRT-v5-Categories",
-            "NPRT-v5-Longevity-40yr",
+            "VCS-v5.0-3.2.12-Longevity-40yr",
             "NPRT-v5-Reversal-Attribution",
         ],
         claim_summary=(
@@ -146,6 +153,8 @@ def run_module_03(
             "aoi_total_area_ha": round(aoi_total_area_ha, 2),
             "historical_months": hist_summary.total_months,
             "missing_burn_months": hist_summary.missing_burn_months,
+            "unmapped_burn_months_low_valid_data": hist_summary.unmapped_burn_months,
+            "fire_season_unmapped_years": hist_summary.fire_season_unmapped_years,
             "complete_fire_years": hist_summary.complete_fire_years,
             "partial_fire_years": hist_summary.partial_fire_years,
             "monitoring_period": hist_summary.monitoring_period_summary,

@@ -9,7 +9,7 @@ execute:
 ---
 
 ::: {.story-hook}
-**Completing Jambi's full 8-notebook package:** First we run an automated **Coastal & Tidal Applicability Gate** against Jambi's GEM-15 topography & KLHK land cover, proving `VM0033 v2.1` **fails closed** (`0.0 ha` intertidal mangroves ~80 km inland, handing off to [Extension Notebook C - Kwale, Kenya](08-blue-carbon-code.qmd)). Then we execute **`CCB v3.1` & `SD VISta`** village vulnerability analytics across Jambi's **`29` real BPS PODES 2024 villages**! See [Chapter 08](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) for the interactive web story.
+**Completing Jambi's full 8-notebook package:** First we run **Module 08 in Gate-0 mode** on Jambi (KLHK land cover plus distance to the coast), showing `VM0033 v2.1` **fails closed** on mapped evidence (no mangrove or aquaculture ponds, about `35 km` inland, handing off to [Extension Notebook C - Kwale, Kenya](08-blue-carbon-code.qmd)). Then we execute **`CCB v3.1` & `SD VISta`** village vulnerability analytics across Jambi's **`29` real BPS PODES 2024 villages**! See [Chapter 08](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) for the interactive web story.
 :::
 
 ## Step 1 - Automated `VM0033 v2.1` Coastal/Tidal Applicability Gate on Jambi
@@ -35,16 +35,25 @@ with rasterio.open(REPO_ROOT / "data" / "topography" / "gem15_copdem_fused.tif")
     dtm = src.read(1).astype("float32")
     valid_m = dtm[(dtm != src.nodata) & np.isfinite(dtm)] * 0.1
 
-# Check KLHK mangrove codes (2004 / 20041) or mangrove labels in landcover table
-lc_text = lc.astype(str).agg(" ".join, axis=1).str.lower()
-mangrove_rows = lc[lc_text.str.contains("mangrove|bakau|20041", regex=True)]
+# Run the real Module 08 in Gate-0 mode (config/projects/jambi_vm0033_gate.yaml); no web export from the notebook
+import importlib
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+m08 = importlib.import_module("modules.08_blue_carbon_vm0033.run")
+res = m08.run_module_08(REPO_ROOT / "config" / "projects" / "jambi_vm0033_gate.yaml", export_web=False)
+import json
+rep = json.loads(Path(res["report_path"]).read_text(encoding="utf-8"))
+gate = rep["claim"]["metrics"]["vm0033_gate0"]
 
 gate_report = pd.DataFrame([
-    {"gate_check": "KLHK 2024 Intertidal Mangrove Polygons", "jambi_observed": f"{len(mangrove_rows)} polygons (0.0 ha)", "vm0033_status": "FAIL - NOT APPLICABLE"},
-    {"gate_check": "GEM-15 Elevation Range (EGM2008)", "jambi_observed": f"{np.nanmin(valid_m):.1f} m to {np.nanmax(valid_m):.1f} m (inland fluvial)", "vm0033_status": "FAIL - NON-TIDAL"},
-    {"gate_check": "Distance to Indian Ocean / Berbak Coast", "jambi_observed": "~80 km inland (0 ppt freshwater)", "vm0033_status": "REDIRECT -> Extension C (Kenya)"},
+    {"gate_check": "KLHK 2024 mangrove (2004 / 20041)", "jambi_observed": f"{gate['mangrove_ha']:.1f} ha", "vm0033_status": "FAIL" if gate["mangrove_ha"] == 0 else "PASS"},
+    {"gate_check": "KLHK 2024 aquaculture ponds (20094)", "jambi_observed": f"{gate['aquaculture_pond_ha']:.1f} ha", "vm0033_status": "FAIL" if gate["aquaculture_pond_ha"] == 0 else "PASS"},
+    {"gate_check": "Distance to coast", "jambi_observed": f"{gate['coast_distance_km']:.1f} km (+/- {gate['coast_tolerance_km']:.0f} km)", "vm0033_status": f"rule: block beyond {gate['min_coast_distance_km_rule']:.0f} km"},
+    {"gate_check": "GEM-15 elevation (EGM2008), context only", "jambi_observed": f"{np.nanmin(valid_m):.1f} m to {np.nanmax(valid_m):.1f} m", "vm0033_status": "NOT DECISIVE"},
+    {"gate_check": "Gate 0 outcome", "jambi_observed": gate["outcome"], "vm0033_status": "REDIRECT -> Extension C (Kenya)"},
 ])
-gate_report
+display(gate_report)
+pd.DataFrame(rep["claim"]["metrics"]["landcover_by_class"])
 ```
 
 ---
@@ -90,4 +99,5 @@ plt.show()
 core[[name_col, "sktm", "flood", "tkd", "karhutla"]].sort_values("sktm", ascending=False).head(10)
 ```
 
-**See live `VM0033 v2.1` execution on real intertidal mangroves:** [Extension Notebook C - Kwale / Gazi Bay, Kenya](08-blue-carbon-code.qmd)
+**See live `VM0033 v2.1` execution on real intertidal mangroves:** [Extension Notebook C - Kwale / Gazi Bay, Kenya](08-blue-carbon-code.qmd)  
+**Next up (flagship complete):** [Extension Notebook A - Central Kalimantan Peatland WRC & CCB](06-peatland-wrc-code.qmd)

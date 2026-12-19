@@ -1,6 +1,6 @@
 ---
-title: "Extension Notebook C: Kwale, Kenya Blue Carbon (VM0033 + CCB + SD VISta)"
-subtitle: "Live executable Python walkthrough in East Africa (UTM 37S, 100% open global data), mapping Gazi & Funzi Bay mangroves, computing VM0033 allochthonous & salinity-CH₄ sensitivity, and auditing 2065 coastal squeeze"
+title: "Extension Notebook C: Kwale, Kenya Blue Carbon (VM0033 v2.1 + CCB + SD VISta)"
+subtitle: "Live executable Python walkthrough in East Africa (UTM 37S, open global data only), mapping Gazi & Funzi Bay mangroves, applying the VM0033 v2.1 Eq. 33 cover-gated soil default, salinity-CH₄ sensitivity, and auditing 2065 coastal squeeze"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Cross-continent GlobalFallback proof (`EPSG:32737`, Kenya):** Zero Indonesian shapefiles, zero local census DBFs, just **7 open global layers (`17.30 MB`)** staged from Google Earth Engine & World Bank CCKP! Run this notebook offline to map **Gazi Bay (Mikoko Pamoja)** & **Funzi Bay** mangroves, inspect **GEM-15 coastal squeeze**, and verify all 6 `VM0033` + `CCB Gold` + `SD VISta` stress-tests. See [Case Study 4](../08-blue-carbon-kenya.qmd) for the interactive web story.
+**Cross-continent GlobalFallback proof (`EPSG:32737`, Kenya):** No Indonesian shapefiles or local census files, only open global layers staged from Google Earth Engine & World Bank CCKP. Run this notebook offline to map **Gazi Bay** & **Funzi Bay** mangroves (the four strata are synthetic boxes; the Gazi Bay box is not the Mikoko Pamoja boundary), inspect **GEM-15 coastal squeeze**, and verify all 6 `VM0033` + `CCB Gold` + `SD VISta` stress-tests. See [Case Study 4](../08-blue-carbon-kenya.qmd) for the interactive web story.
 :::
 
-## Step 1 - Load Kenya `ProjectContext` & Verify Isolated Manifest (`17.30 MB`)
+## Step 1 - Load Kenya `ProjectContext` & Verify Isolated Manifest
 
 ```{python}
 from pathlib import Path
@@ -100,14 +100,14 @@ for ax in axes:
                 bbox=dict(boxstyle="round,pad=0.14", facecolor="white", alpha=0.85, edgecolor="none"))
     ax.set_xticks([]); ax.set_yticks([])
 
-plt.suptitle("Kwale / Gazi Bay, Kenya - 100% Open Global Blue Carbon Stack (EPSG:32737)", fontsize=12, fontweight="bold", y=0.99)
+plt.suptitle("Kwale / Gazi Bay, Kenya - Open Global Blue Carbon Stack (EPSG:32737)", fontsize=12, fontweight="bold", y=0.99)
 plt.tight_layout()
 plt.show()
 ```
 
 ---
 
-## Step 3 - `VM0033` Salinity-CH₄ Haircut, Coastal Squeeze & 6-Check Twin-Track Verdict
+## Step 3 - `VM0033` v2.1 Cover-Gated Soil, Salinity-CH₄ Sensitivity, Coastal Squeeze & 6-Check Verdict
 
 ```{python}
 bc_sum = json.loads((REPO_ROOT / "docs" / "data" / "kenya_vm0033_ccb" / "bc_summary.json").read_text(encoding="utf-8"))
@@ -118,7 +118,13 @@ bud = m["vm0033_screening_carbon_budget"]
 
 print(f"Schema Validation       : PASSED | Compliance = {rep['claim']['compliance_level']} | Status = {rep['stress_test']['overall_status']}")
 print(f"VM0033 v2.1 Scope       : {bud['vm0033_v2_1_scope']} ({m['aoi_summary']['restorable_intertidal_ha']:,.1f} ha restorable; {m['aoi_summary']['mangrove_2021_ha']:,.1f} ha intact baseline stock)")
-print(f"Wet Saline vs Brackish  : {bud['annual_saline_tco2e_yr']:,.1f} vs {bud['annual_brackish_tco2e_yr']:,.1f} tCO2e/yr (-{bud['brackish_salinity_haircut_pct']}% CH4 haircut)")
+traj = bud["cover_trajectory_assumption"]
+print(f"Soil method             : {bud['soil_method']}")
+print(f"Assumed cover trajectory: 15% at year {traj['years_to_15pct_cover']}, 50% at year {traj['years_to_50pct_cover']} ({traj['status']})")
+print(f"Soil (autochthonous)    : {bud['autochthonous_soil_horizon_avg_tco2_ha_yr']} tCO2/ha/yr {traj['averaging_horizon_years']}-yr avg (full cover {bud['autochthonous_soil_full_cover_tco2_ha_yr']})")
+print(f"Year 1 / full cover     : {bud['year1_saline_tco2e_yr']:,.1f} / {bud['full_cover_saline_tco2e_yr']:,.1f} tCO2e/yr (wet, saline)")
+print(f"IPCC T4.12 comparison   : {bud['ipcc_t4_12_inventory_comparison']['annual_saline_tco2e_yr_if_applied_from_year_one']:,.1f} tCO2e/yr ({bud['ipcc_t4_12_inventory_comparison']['status']})")
+print(f"Wet Saline vs Brackish  : {bud['annual_saline_tco2e_yr']:,.1f} vs {bud['annual_brackish_tco2e_yr']:,.1f} tCO2e/yr (-{bud['brackish_salinity_haircut_pct']}% with IPCC T4.14 brackish CH4)")
 print(f"Dry Saline vs Brackish  : {bud['annual_dry_climate_saline_tco2e_yr']:,.1f} vs {bud['annual_dry_climate_brackish_tco2e_yr']:,.1f} tCO2e/yr")
 print(f"2065 Coastal Squeeze    : {m['aoi_summary']['coastal_squeeze_risk_pct']}% blocked under +{m['climate_and_slr']['slr_ssp585_2065_m']} m SLR | 2060-79 warming: +{m['climate_and_slr']['ssp585_2060_2079_tas_delta_c']} C")
 
@@ -127,10 +133,10 @@ p_df = pd.DataFrame(m["parcels"])
 x = np.arange(len(p_df))
 w = 0.36
 fig, ax = plt.subplots(figsize=(8.4, 3.9))
-ax.bar(x - w/2, p_df["annual_saline_tco2e_yr"], width=w, color="#15803d", label="Saline (>18 ppt, 0.308 tCO₂e/ha/yr CH₄)")
-ax.bar(x + w/2, p_df["annual_brackish_tco2e_yr"], width=w, color="#b91c1c", label="Brackish (<18 ppt, 5.42 tCO₂e/ha/yr CH₄)")
-ax.set_xticks(x); ax.set_xticklabels([p.replace("KENYA-", "") for p in p_df["parcel_id"]])
-ax.set_ylabel("VM0033 Restoration-Only Net Removals (tCO₂e/yr)")
+ax.bar(x - w/2, p_df["annual_saline_tco2e_yr"], width=w, color="#15803d", label="Saline (>18 ppt, VM0033 Eq. 60: 0.308 tCO₂e/ha/yr CH₄)")
+ax.bar(x + w/2, p_df["annual_brackish_tco2e_yr"], width=w, color="#b91c1c", label="Brackish (<18 ppt, IPCC T4.14 sensitivity: 5.42 tCO₂e/ha/yr CH₄)")
+ax.set_xticks(x); ax.set_xticklabels([p.replace("KENYA-", "") + " (synthetic)" for p in p_df["parcel_id"]])
+ax.set_ylabel(f"Net removals, {traj['averaging_horizon_years']}-yr avg (tCO₂e/yr)")
 ax.set_title("VM0033 v2.1 Restoration-Only Salinity CH₄ Sensitivity Across Kwale Strata", fontweight="bold")
 ax.legend(fontsize=8.5)
 ax.grid(axis="y", linestyle="--", alpha=0.35)
@@ -144,3 +150,5 @@ pd.DataFrame([
 ```
 
 **Run full Module 08 CLI:** `python -m modules.08_blue_carbon_vm0033.run --config config/projects/kenya_vm0033_ccb.yaml`
+
+**Flagship counterpart:** [Notebook 08 - Jambi VM0033 Gate & CCB / SD VISta](jambi-08-blue-carbon-ccb-code.qmd) · **Back to:** [Notebooks overview](index.qmd)

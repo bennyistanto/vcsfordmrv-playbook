@@ -1,15 +1,19 @@
-"""Module 03 40-Year Longevity Engine & Draft AFOLU NPRT v5.0 Natural Risk Screening.
+"""Module 03 40-Year Longevity Engine & AFOLU NPRT Natural-Hazard Screening Evidence.
 
 Evaluates World Bank CCKP CMIP6 projections (`1995-2014` baseline vs. near-term establishment
 `2020-2039`, mid-longevity `2040-2059`, and end-of-longevity `2060-2079` across `SSP2-4.5`
 and `SSP5-8.5`, including `p10`, `median`, and `p90` ensemble spreads) to substantiate
-Verra AFOLU Non-Permanence Risk Tool (NPRT v4.2/v5.0) natural-risk assessments.
+the climate-hazard evidence a proponent brings to a Verra AFOLU Non-Permanence Risk Tool
+assessment. Current instrument: "Procedure for Applying the AFOLU Non-Permanence Risk Tool",
+v5.0 (issued 2025-12-16); the v4.2 Excel tool is informational only.
 
 NOTE:
 - Outputs are strictly tagged `compliance_level = "forensic_signal"` (supporting longevity
-  evidence). Official AFOLU buffer withholding percentages (NPRT v4.2: >=12% floor, sub-category
-  fail caps Internal >35, External >20, Natural >35, Overall >60; governed by live Verra Project
-  Hub v5.0 Calculator at validation/verification) MUST be executed on the Verra Project Hub.
+  evidence). The LOW/MODERATE/HIGH tiers below are PLAYBOOK HEURISTICS, not NPRT scores; NPRT
+  scoring (minimum risk rating 12, overall rating above 60 fails, category caps; NPRT Procedure
+  v5.0 Sec 2.5) is done in Verra's Project Hub tool and audited by an accredited VVB.
+- The 40-year minimum project longevity comes from the VCS Standard v5.0 (Sec 3.2.12); it is not
+  an NPRT climate-projection horizon.
 - Missing required CMIP6 indicators fail closed (`INSUFFICIENT_DATA` / `WARN`) rather than
   coercing to `0.0` or falsely passing.
 """
@@ -114,7 +118,7 @@ def summarize_cmip6_longevity(
 
     longevity_end_year = project_start_year + longevity_years
     headlines = {
-        "project_longevity_target": f"{project_start_year}-{longevity_end_year} ({longevity_years} yr minimum VCS v5 floor)",
+        "project_longevity_target": f"{project_start_year}-{longevity_end_year} ({longevity_years} yr minimum project longevity, VCS Standard v5.0 Sec 3.2.12)",
         "cckp_brackets_evaluated": [near_term_period, mid_longevity_period, end_longevity_period],
         "baseline_tas_c": indicators.get("tas", {}).get("baseline_median"),
         "baseline_pr_mm": indicators.get("pr", {}).get("baseline_median"),
@@ -152,7 +156,7 @@ def draft_nprt_v5_natural_risk_profile(
     *,
     coastal_sea_level_applicable: bool = False,
 ) -> dict[str, Any]:
-    """Generate non-binding screening tiers for Verra AFOLU NPRT v5.0 Natural Risks (fail-closed)."""
+    """Generate non-binding climate-hazard screening tiers (playbook heuristics, NOT NPRT scores)."""
     hl = longevity_summary["headlines"]
     fire = hist_summary.fire_forensics
     en = hist_summary.el_nino_replay
@@ -202,12 +206,12 @@ def draft_nprt_v5_natural_risk_profile(
         flood_tier = "LOW"
 
     return {
-        "framework": "Verra AFOLU Non-Permanence Risk Tool (NPRT v4.2 / Procedure v5.0) — Screening Evidence",
+        "framework": "Verra AFOLU Non-Permanence Risk Tool (Procedure for Applying the AFOLU NPRT v5.0, 2025-12-16) - Screening Evidence Only",
         "disclaimer": (
-            "Non-binding natural-risk screening profile. Official buffer pool withholding "
-            "(NPRT v4.2: >=12% floor; fail caps Internal >35, External >20, Natural >35, Overall >60; "
-            "governed by live Verra Project Hub v5.0 Calculator at validation/verification) must be "
-            "completed on the Verra Project Hub and audited by an accredited VVB."
+            "Non-binding climate-hazard screening profile; tiers are playbook heuristics, NOT NPRT "
+            "scores. Official non-permanence risk rating (NPRT Procedure v5.0: minimum 12, overall "
+            "above 60 fails, category caps) must be completed in Verra's Project Hub tool and "
+            "audited by an accredited VVB."
         ),
         "natural_risk_tiers": {
             "fire_risk": {
@@ -319,7 +323,9 @@ def run_climate_stress_tests(
         mon_status = "WARN"
         mon_interp = (
             f"Detected {mon_burn:.1f} ha burned inside AOI during monitoring period ({mon['window']}) "
-            f"despite 0 drought months (min SPI-3={mon['min_spi_3']}); cross-check against project parcels "
+            f"with 0 SPI-3 drought months (min SPI-3={mon['min_spi_3']}); note that "
+            f"{mon.get('burned_ha_in_drought_rule_months')} ha fell in months meeting the module's own "
+            f"SPI-or-VPD drought rule ({mon.get('drought_months_spi_or_vpd_rule')} months). Cross-check against project parcels "
             "in Module 05 for potential avoidable reversal or leakage-belt clearing."
         )
     elif mon_burn > 0.0:
@@ -337,7 +343,9 @@ def run_climate_stress_tests(
             "observed_value": {
                 "monitoring_window": mon["window"],
                 "monitoring_burned_ha": mon_burn,
-                "monitoring_drought_months": mon_drought_m,
+                "monitoring_drought_months_spi3": mon_drought_m,
+                "monitoring_drought_months_spi_or_vpd_rule": mon.get("drought_months_spi_or_vpd_rule"),
+                "monitoring_burned_ha_in_drought_rule_months": mon.get("burned_ha_in_drought_rule_months"),
                 "monitoring_min_spi3": mon["min_spi_3"],
             },
             "threshold": {"warn_monitoring_burned_ha_gt": 0.0},
@@ -528,6 +536,8 @@ def run_climate_stress_tests(
 
     # 7. ST-03-FIRE-DATA-COMPLETENESS (missing MCD64A1 months, missing VIIRS 375 m, PRIMS vs MCD64A1 ratio)
     missing_m = int(hist_summary.missing_burn_months)
+    unmapped_m = int(getattr(hist_summary, "unmapped_burn_months", 0))
+    unmapped_years = list(getattr(hist_summary, "fire_season_unmapped_years", []))
     prims_ratio = sp_burn.get("prims_to_mcd64a1_2015_2019_ratio") if sp_burn else None
     fire_comp_status = "FAIL" if (prims_ratio is not None and prims_ratio >= 2.0) else "WARN"
     checks.append(
@@ -537,6 +547,8 @@ def run_climate_stress_tests(
             "status": fire_comp_status,
             "observed_value": {
                 "missing_mcd64a1_months": missing_m,
+                "unmapped_mcd64a1_months_low_valid_data": unmapped_m,
+                "years_with_unmapped_fire_season_month": unmapped_years,
                 "viirs_375m_active_fire_included": False,
                 "prims_to_mcd64a1_2015_2019_ratio": prims_ratio,
             },
@@ -546,11 +558,12 @@ def run_climate_stress_tests(
                 "fail_prims_to_mcd64a1_ratio": 2.0,
             },
             "interpretation": (
-                f"MCD64A1 has {missing_m} unavailable month(s), lacks VIIRS 375 m ignitions, and AOI-clipped "
+                f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s); fire-season "
+                f"months are unmapped in {unmapped_years or 'no'} year(s), so those annual totals are lower bounds. It lacks VIIRS 375 m ignitions, and AOI-clipped "
                 f"PRIMS 2015-2019 burn scars are {prims_ratio}x larger than MODIS MCD64A1 (indicating severe "
                 "500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
                 if prims_ratio is not None
-                else f"MCD64A1 has {missing_m} unavailable month(s) and omits sub-25 ha agricultural ignitions; "
+                else f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s) and omits sub-25 ha agricultural ignitions; "
                 "supplement with VIIRS 375 m FIRMS active fires during formal reversal investigations."
             ),
         }

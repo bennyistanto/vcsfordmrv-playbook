@@ -56,7 +56,7 @@ varMatrix = [
     domain: "3. 10-Yr Forest & Deforestation AD",
     ideal_var: "Independent stratified reference sample (Olofsson et al. 2014 confusion matrix) verified via <5 m Planet/Maxar time-series or field plots for unbiased class area (ha +/- 90% CI)",
     idn_used: "JRC Tropical Moist Forests 2014-2023 annual stack (undisturbed, degraded, clear-cut AUD classes) + KLHK Land Cover 2024 (monoculture oil palm / HTI mask) + Hansen GFC (drift check only)",
-    ken_used: "USGS Global Mangrove 2000 (30 m Landsat) vs. ESA WorldCover 2021 (10 m Sentinel class 95 mangrove & class 90 herbaceous wetland) for restoration screening",
+    ken_used: "USGS Global Mangrove Forests 2000 (Giri et al. 2011, 30 m Landsat) vs. ESA WorldCover 2021 (10 m Sentinel class 95 mangrove & class 90 herbaceous wetland) for restoration screening",
     fallback_var: "JRC TMF (pan-tropical), MapBiomas annual land cover (LatAm / IDN), or ESA WorldCover + Global Forest Watch (GEE, MapBiomas.org, Zenodo)",
     audit_impact: "screening_proxy: Never use Hansen GFC alone in tropical tree-crop landscapes (oil palm/rubber mirage). Cross-sensor pixel counts never replace Olofsson sampling."
   },
@@ -71,10 +71,10 @@ varMatrix = [
   {
     domain: "5. Topography & Elevation Datum",
     ideal_var: "Airborne LiDAR bare-earth DTM (<=1 m, vertical RMSE <15 cm, EGM2008) + coastal Rod Surface Elevation Tables (RSET accretion mm/yr tied to local tide gauge)",
-    idn_used: "Google GEM-15 15 m DTM/DSM/nDSM (CC BY 4.0, EGM2008) fused with Copernicus GLO-30 (water/gap fill after removing measured +1.1872 m vertical datum offset)",
+    idn_used: "Google GEM-15 15 m DTM/DSM/nDSM (CC BY 4.0, EGM2008) fused with Copernicus GLO-30 (EGM2008, a surface model) as water/void fill only; both sources share EGM2008 so no datum shift is applied",
     ken_used: "Google GEM-15 15 m bare-earth elevation (m, EGM2008) & terrain slope (deg) defining <5 m SLR accommodation space vs. >=5 deg coastal squeeze barriers",
     fallback_var: "Copernicus DEM GLO-30 (ESA / AWS Open Data / GEE) or local non-commercial FABDEM (University of Bristol, CC BY-NC-SA 4.0, local .env only)",
-    audit_impact: "audit_ready (for terrain matching & slope) once EGM96 vs. EGM2008 vertical offset is measured; coastal tidal datum still requires local tide-gauge tie-in."
+    audit_impact: "screening_proxy (GEM-15 is marked experimental by its publisher); coastal tidal datum still requires local tide-gauge tie-in."
   },
   {
     domain: "6. Historical Climate & Fire Forensics",
@@ -95,8 +95,8 @@ varMatrix = [
   {
     domain: "8. Blue Carbon Soil & Salinity (VM0033)",
     ideal_var: "Stratified 1 m intertidal sediment cores (bulk density g/cm3, %OC, LOI/d13C allochthonous carbon fraction %) + seasonal porewater salinity logs (ppt, 18 ppt CH4 cliff)",
-    idn_used: "Automated Gate-0 blocks VM0033 on inland Jambi (0.0 ha mangrove, 2-35 m fluvial elevation, ~80 km inland) and redirects coastal projects to Extension C",
-    ken_used: "IPCC (2014) Ch. 4 screening defaults (Table 4.12 gross soil 5.94 tCO2/ha/yr, illustrative 25% allochthonous deduction, Table 4.14 saline 0.308 vs. brackish 5.42 tCO2e/ha/yr CH4)",
+    idn_used: "Automated Gate-0 blocks VM0033 on Jambi (0.0 ha mapped mangrove; distance to coast not measured) and redirects coastal projects to Extension C",
+    ken_used: "VM0033 v2.1 Eq. 33 soil default (1.46 t C/ha/yr, cover-gated), illustrative 25% allochthonous deduction, VM0033 Eq. 60 saline CH4 0.308 vs. IPCC Table 4.14 brackish 5.42 tCO2e/ha/yr (sensitivity)",
     fallback_var: "Global Mangrove Watch v3 + Allen Coral Atlas seagrass + IPCC (2014) Wetlands Ch. 4 default factors (GlobalMangroveWatch.org, AllenCoralAtlas.org, IPCC)",
     audit_impact: "screening_proxy: 70-85% of mangrove carbon sits belowground; ST-08-NO-SOIL-CORES-OR-SALINITY-LOGS stays FAIL until 1 m soil cores & salinity logs are collected."
   },

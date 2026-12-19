@@ -1,22 +1,24 @@
-"""CLI & Python orchestrator for Module 02: EO Biophysical Monitoring & VM0047 Dynamic Benchmark.
+"""CLI & Python orchestrator for Module 02: EO monitoring and the VM0047 v1.1 performance benchmark.
 
-Runs 100% offline against bundled Jambi `data/` by default:
-1. Fuses merged HLS (HLSL30+HLSS30, 2023-2024), Sentinel-1 SAR (linear-power resampled VV/VH),
-   datum-harmonized Google GEM-15 + COPDEM GLO-30 topography, and Meta Canopy Height.
-2. Enforces the Mineral-Soil Peatland Screening Gate (PRIMS BRGM + KLHK SIMONTANA) and leakage
-   spillover spatial-validity checks on BOTH auto-generated demo plots and custom user plots.
-3. Computes Mahalanobis covariate matching, Bessel-corrected post-match SMD balance, Kish
-   effective control sample size, reuse-adjusted SE, and screening-level ex-post Dynamic
-   Performance Benchmark (`delta_si_net`).
-4. Computes Olofsson et al. (2014) stratified area-adjusted accuracy & uncertainty propagation
-   (including allometric calibration uncertainty floor) and sign-aware MDE/deduction checks.
+Runs offline against bundled Jambi `data/` by default:
+1. Fuses merged HLS (HLSL30+HLSS30, 2023-2024), Sentinel-1 GRD sigma0 (`COPERNICUS/S1_GRD`,
+   linear-power resampled VV/VH; not terrain-flattened RTC), GEM-15 + COPDEM GLO-30 topography,
+   and Meta Canopy Height.
+2. Enforces the mineral-soil peatland screening gate (PRIMS BRGM + KLHK) and the playbook 5 km
+   leakage-belt rule for controls (a playbook safeguard, not a VM0047 Table A1 factor).
+3. VM0047 v1.1 Appendix 1, A1.4: Mahalanobis k-NN optimal matching WITHOUT replacement (Step 2),
+   Eq. (A1) control weights, Eq. (A2) SDM balance (Step 3), WLS SI slopes Eqs. (A3)-(A6), Z test
+   Eq. (A7) and PB_t Eq. (A8) (Steps 5-6). Table A1 / Table A2 data gaps are reported explicitly.
+4. VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty: needs field-plot stock change; reported as not
+   computable when no field data exist. Olofsson et al. (2014) area accuracy (95% CI) and SI slope
+   noise are reported only as labelled diagnostics, never as the VM0047 deduction.
 5. Emits RFC-8259 strict JSON Twin-Track artifacts + Stocking Index COG.
 
 NOTE:
-- Module 02 outputs are strictly tagged `compliance_level = "screening_proxy"` because the
-  current implementation operates on dimensionless remote-sensing Stocking Index (`SI`) with
-  a single pre-project baseline year (2023) rather than ground-calibrated allometric tCO2e
-  plots and multi-year (`t=-10, -5, 0`) pre-project trajectory matching.
+- Outputs are tagged `compliance_level = "screening_proxy"`: the SI is an uncalibrated EVI/RVI
+  composite, the bundled data hold one pre-project SI epoch (2023) where Table A2 needs three, and
+  there are no field plots for Eq. (28). Project/control plots in the default run are
+  auto-generated demonstration points, and the Olofsson confusion matrix is a synthetic demo.
 """
 
 from __future__ import annotations
@@ -186,7 +188,7 @@ def build_demo_mineral_plot_grid(
     """Generate deterministic mineral-soil pilot project & control sample points inside the AOI.
 
     Attempts to honor `spillover_buffer_m` (default 5,000 m from `project_template.yaml`);
-    if the compact ~22x22 km AOI yields fewer than 40 mineral controls at 5,000 m, steps down
+    if the compact ~24.5 x 22.1 km AOI yields fewer than 40 mineral controls at 5,000 m, steps down
     transparently to 1,500 m and returns the actual buffer applied so `ST-02-CONTROL-SPATIAL-VALIDITY`
     audits it honestly against the configured 5,000 m leakage belt.
     """
@@ -255,6 +257,15 @@ def build_demo_mineral_plot_grid(
     return proj_sample.reset_index(drop=True), ctrl_sample.reset_index(drop=True), applied_buffer
 
 
+def annual_composite_epoch_times(epoch_years: dict[str, int], project_start_year: int) -> dict[str, float]:
+    """Map annual SI composites to VM0047 time t (years since project start, t=0 at start).
+
+    Assumption (stated in outputs): the composite for calendar year Y represents conditions at the end
+    of Y, so with a 1 January start in year S, t = Y + 1 - S (2023 -> t=0 and 2024 -> t=1 for S=2024).
+    """
+    return {col: float(year + 1 - project_start_year) for col, year in epoch_years.items()}
+
+
 def run_module_02(
     *,
     project_id: str,
@@ -267,21 +278,28 @@ def run_module_02(
     klhk_landcover_gdf: gpd.GeoDataFrame | None = None,
     project_plots_gdf: gpd.GeoDataFrame | None = None,
     control_plots_gdf: gpd.GeoDataFrame | None = None,
-    pre_project_si_cols: list[str] | None = None,
+    project_start_year: int = 2024,
+    extra_si_epoch_times: dict[str, float] | None = None,
+    k_neighbors: int = 3,
     olofsson_confusion_matrix: list[list[int]] | None = None,
     olofsson_map_areas_ha: list[float] | None = None,
     olofsson_class_names: list[str] | None = None,
+    olofsson_target_class: str = "canopy_gain",
     olofsson_reference_source: str = "unverified_synthetic_demo",
-    ground_allometry_calibrated: bool = False,
-    calibration_rel_uncertainty_pct: float = 25.0,
+    olofsson_confidence_level: float = 0.95,
+    field_plot_stock_inputs: dict[str, Any] | None = None,
     leakage_belt_buffer_m: float = 5000.0,
     peat_edge_warn_buffer_m: float = 250.0,
     max_covariate_smd: float = 0.10,
-    deduction_threshold_pct: float = 15.0,
     confidence_level: float = 0.90,
     output_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute Module 02 Adversarial Twin-Track EO Biophysical & VM0047 Benchmark pipeline."""
+    """Execute the Module 02 twin-track EO and VM0047 v1.1 performance-benchmark pipeline.
+
+    `extra_si_epoch_times` maps additional SI columns attached to custom plot tables to VM0047 time t
+    (negative for pre-project epochs). `field_plot_stock_inputs` takes the Eq. (28) inputs
+    (`se_stock_t0`, `se_stock_t`, `mean_stock_change`, `n_field_plots`, optional `rho`).
+    """
     eo_fusion = _load_sibling("m02_eo_fusion", "eo_fusion.py")
     matching = _load_sibling("m02_matching", "matching_benchmark.py")
     olofsson = _load_sibling("m02_olofsson", "olofsson_uncertainty.py")
@@ -307,7 +325,6 @@ def run_module_02(
         ctrl_gdf = control_plots_gdf.to_crs(proj_gdf.crs).copy()
         applied_demo_buffer = leakage_belt_buffer_m
 
-    # Enforce spatial validity audit on BOTH demo and custom plots
     spatial_validity_check = evaluate_plot_spatial_validity(
         proj_gdf,
         ctrl_gdf,
@@ -335,20 +352,28 @@ def run_module_02(
     proj_df = _sample_stack_at_points(stack, proj_gdf, sample_layers)
     ctrl_df = _sample_stack_at_points(stack, ctrl_gdf, sample_layers)
 
-    # Preserve optional pre-project SI columns attached to custom user plot tables
-    if pre_project_si_cols:
-        for col in pre_project_si_cols:
-            if col in proj_gdf.columns:
-                proj_df[col] = proj_gdf[col].values
-            if col in ctrl_gdf.columns:
-                ctrl_df[col] = ctrl_gdf[col].values
+    # SI epochs on the VM0047 time axis (t=0 at project start).
+    si_epoch_times = annual_composite_epoch_times({"si_2023": 2023, "si_2024": 2024}, project_start_year)
+    for col, t_val in (extra_si_epoch_times or {}).items():
+        if col in proj_gdf.columns:
+            proj_df[col] = proj_gdf[col].values
+        if col in ctrl_gdf.columns:
+            ctrl_df[col] = ctrl_gdf[col].values
+        if col in proj_df.columns and col in ctrl_df.columns:
+            si_epoch_times[col] = float(t_val)
+
+    # Matching covariates: all historic SI epochs (t <= 0, Table A2) + playbook supplementary covariates.
+    historic_si_cols = sorted((c for c, t in si_epoch_times.items() if t <= 0.0), key=lambda c: si_epoch_times[c])
+    covariates = [*historic_si_cols, *matching.PLAYBOOK_SUPPLEMENTARY_COVARIATES]
+    table_a2 = matching.assess_table_a2_si_covariates(si_epoch_times)
 
     match_res = matching.match_control_plots(
-        proj_df,
-        ctrl_df,
-        k_neighbors=3,
-        caliper_mahalanobis=3.5,
-        confidence_level=confidence_level,
+        proj_df, ctrl_df, covariates=covariates, k_neighbors=k_neighbors, confidence_level=confidence_level
+    )
+    pb = matching.compute_performance_benchmark(match_res, proj_df, ctrl_df, si_epoch_times, table_a2=table_a2)
+    pb_check = matching.evaluate_performance_benchmark_check(pb)
+    donor_pool_check = matching.evaluate_donor_pool_table_a1_check(
+        match_res, proj_gdf, ctrl_gdf, metric_crs=stack.crs
     )
 
     # Structural canopy cross-check: GEM-15 nDSM vs Meta/WRI Canopy Height
@@ -368,7 +393,10 @@ def run_module_02(
         primary_match=match_res,
         project_df=proj_df,
         control_pool_df=ctrl_df,
-        pre_project_si_cols=pre_project_si_cols,
+        si_epoch_times=si_epoch_times,
+        performance_benchmark=pb,
+        table_a2=table_a2,
+        covariates=covariates,
         max_covariate_smd=max_covariate_smd,
         klhk_landcover_gdf=klhk_landcover_gdf,
         project_geometries_gdf=proj_gdf,
@@ -376,15 +404,17 @@ def run_module_02(
         gem15_vs_meta_canopy_corr=canopy_corr,
     )
 
-    # Olofsson et al. (2014) accuracy & area estimation (aligned strictly to `confidence_level`)
+    # Olofsson et al. (2014) area accuracy: DIAGNOSTIC ONLY (VM0047 v1.1 Sec. 8.5.1 sets area uncertainty to 0).
     if olofsson_confusion_matrix is None or olofsson_map_areas_ha is None or olofsson_class_names is None:
         dsi = stack.layers["delta_si"]
         px_ha = (abs(float(stack.transform.a)) * abs(float(stack.transform.e))) / 10000.0
-        gain_ha = max(float(np.sum(dsi > 0.03)) * px_ha, 10.0)
-        loss_ha = max(float(np.sum(dsi < -0.03)) * px_ha, 10.0)
-        stable_ha = max(float(np.sum((dsi >= -0.03) & (dsi <= 0.03))) * px_ha, 10.0)
         olofsson_class_names = ["canopy_gain", "canopy_loss", "stable"]
-        olofsson_map_areas_ha = [round(gain_ha, 2), round(loss_ha, 2), round(stable_ha, 2)]
+        olofsson_map_areas_ha = [
+            round(float(np.sum(dsi > 0.03)) * px_ha, 2),
+            round(float(np.sum(dsi < -0.03)) * px_ha, 2),
+            round(float(np.sum((dsi >= -0.03) & (dsi <= 0.03))) * px_ha, 2),
+        ]
+        # SYNTHETIC demonstration confusion matrix (not interpreted reference data).
         olofsson_confusion_matrix = [
             [42, 2, 6],
             [1, 44, 5],
@@ -396,96 +426,130 @@ def run_module_02(
         olofsson_confusion_matrix,
         olofsson_map_areas_ha,
         olofsson_class_names,
-        confidence_level=confidence_level,
+        confidence_level=olofsson_confidence_level,
         reference_source_type=olofsson_reference_source,
     )
     olof_validity_check = olofsson.evaluate_olofsson_validity_stress_test(olof_res)
+    if olofsson_target_class not in olof_res.class_names:
+        raise ValueError(
+            f"olofsson_target_class '{olofsson_target_class}' not in class names {olof_res.class_names}."
+        )
 
-    target_class = olof_res.class_names[0]
-    area_rel_unc = olof_res.area_rel_uncertainty_pct[target_class]
-    si_rel_unc = (
-        100.0 * abs(match_res.net_delta_si_ci_halfwidth) / abs(match_res.net_delta_si)
-        if abs(match_res.net_delta_si) > 1e-6
-        else None
+    # VM0047 v1.1 Sec. 8.5.1 Eq. (28): field-plot stock-change uncertainty (none in this repository).
+    fi = field_plot_stock_inputs or {}
+    unc_eq28 = olofsson.compute_vm0047_unc_eq28(
+        se_stock_t0=fi.get("se_stock_t0"),
+        se_stock_t=fi.get("se_stock_t"),
+        mean_stock_change=fi.get("mean_stock_change"),
+        n_field_plots=fi.get("n_field_plots"),
+        rho=float(fi.get("rho", 0.0)),
     )
+    unc_check = olofsson.evaluate_vm0047_uncertainty_check(unc_eq28)
 
-    eff_cal_unc = 0.0 if ground_allometry_calibrated else calibration_rel_uncertainty_pct
-    unc_budget, mde_check = olofsson.compute_uncertainty_deduction_and_mde(
-        area_rel_uncertainty_pct=area_rel_unc,
-        stock_or_si_rel_uncertainty_pct=si_rel_unc,
-        net_signal_value=match_res.net_delta_si,
-        net_signal_ci_halfwidth=match_res.net_delta_si_ci_halfwidth,
-        net_signal_se=match_res.net_delta_si_se,
-        confidence_level=confidence_level,
-        area_confidence_level=olof_res.confidence_level,
-        calibration_rel_uncertainty_pct=eff_cal_unc,
-        deduction_threshold_pct=deduction_threshold_pct,
-    )
+    slope_diff = pb.get("slope_difference")
+    slope_diff_se = pb.get("slope_difference_se")
+    z90 = 1.6448536269514722  # two-sided 90% normal critical value
+    eo_diagnostics = {
+        "label": "diagnostics_not_vm0047_inputs",
+        "note": (
+            "VM0047 v1.1 Section 8.5.1 assumes zero area and zero performance-benchmark uncertainty. These EO "
+            "figures describe map and SI quality only and are not used in any VM0047 deduction."
+        ),
+        "olofsson_target_class": olofsson_target_class,
+        "olofsson_confidence_level": olof_res.confidence_level,
+        "olofsson_area_rel_uncertainty_pct": olof_res.area_rel_uncertainty_pct[olofsson_target_class],
+        "olofsson_reference_source": olof_res.reference_source_type,
+        "si_slope_difference": slope_diff,
+        "si_slope_difference_se": slope_diff_se,
+        "si_slope_difference_rel_halfwidth_90pct": (
+            round(100.0 * z90 * slope_diff_se / abs(slope_diff), 2)
+            if (slope_diff not in (None, 0.0) and slope_diff_se is not None)
+            else None
+        ),
+        "si_mde_80pct_power_slope_difference": pb.get("mde_80pct_power_slope_difference"),
+    }
 
-    # Verra compliance honesty: dimensionless remote-sensing SI without local allometric tCO2e
-    # calibration & multi-year pre-project parallel trends MUST remain `screening_proxy`.
+    # Verra compliance honesty: uncalibrated SI, one pre-project epoch, no field plots.
     compliance_level = "screening_proxy"
 
-    all_checks = [spatial_validity_check, *match_checks, olof_validity_check, mde_check]
+    all_checks = [
+        spatial_validity_check,
+        donor_pool_check,
+        *match_checks,
+        pb_check,
+        olof_validity_check,
+        unc_check,
+    ]
     vvb_flags = [
         f"[{c['check_id']}] {c['interpretation']}"
         for c in all_checks
         if c["status"] in ("WARN", "FAIL")
     ]
 
-    ci_pct = int(round(confidence_level * 100))
+    t_map_txt = ", ".join(f"{c} -> t={t:g}" for c, t in sorted(si_epoch_times.items(), key=lambda x: x[1]))
     assumptions = [
-        "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 SAR (RVI) on 30 m EPSG:32748 grid; delta_si masked strictly to sensor-consistent pixels.",
-        f"GEM-15 + COPDEM GLO-30 topography (datum={stack.metadata.get('topo_vertical_datum')}, offset={stack.metadata.get('topo_datum_offset_m')} m) used for elevation & slope covariates.",
-        "NOTE: Bundled Sentinel-1 composites derive from COPERNICUS/S1_GRD (linear-power averaged without orbit separation or terrain-flattened RTC) and C-band/EVI saturate at ~50-70 Mg/ha.",
-        "NOTE: Single-epoch matching (si_2023) & dimensionless delta_si DiD are a screening_proxy simplification of VM0047 Dynamic Performance Benchmark; local ground allometric carbon plots and >=3 pre-project epochs (t=-10, -5, 0) are required for audit_ready issuance.",
-        "NOTE: Combining AOI-wide canopy-change Olofsson area uncertainty with plot-level SI uncertainty is a screening demonstration of error propagation.",
+        "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 RVI on the 30 m EPSG:32748 grid; delta_si masked to sensor-consistent pixels.",
+        f"GEM-15 + COPDEM GLO-30 topography (datum tag={stack.metadata.get('topo_vertical_datum')}, offset tag={stack.metadata.get('topo_datum_offset_m')} m) used for elevation and slope covariates.",
+        "Sentinel-1 composites derive from COPERNICUS/S1_GRD sigma0 (linear-power averaged, no orbit-direction separation, not terrain-flattened RTC).",
+        f"VM0047 time axis: annual composite of year Y taken as conditions at end of Y; project start year {project_start_year}; {t_map_txt}.",
+        "VM0047 v1.1 A1.4 Step 2(3) matching without replacement implemented as a min-total-Mahalanobis-distance assignment (scipy.optimize.linear_sum_assignment) with each project plot replicated k times; Eq. (A1) weights exp(-MD)/sum exp(-MD).",
+        "Slope standard errors for Eq. (A7) are model-based WLS SEs (VM0047 does not specify the SE formula); cluster-robust SEs by matched set are reported as a diagnostic.",
+        f"Table A2 requires SI at >= 3 historic epochs; available historic SI epochs: {table_a2['historic_si_epochs_available']}. Elevation, slope and VH are playbook supplementary covariates, not Table A2 covariates.",
+        "Table A1 donor-pool filters (jurisdiction, ecoregion, policy environment, land tenure) are not implemented; only the 100 km distance is measured.",
+        "VM0047 UNC_t (Sec. 8.5.1 Eq. 28) needs field-plot carbon stock data; none exist here, so no VM0047 uncertainty deduction is reported. Olofsson area error and SI noise are diagnostics only.",
+        "The SI (0.5 EVI + 0.5 RVI) has no published biomass correlation or local validation in this repository (VM0047 v1.1 A1.5 SI QA/QC).",
     ]
     if olof_res.reference_source_type != "independent_field_or_highres":
         assumptions.append(
-            "NOTE: Olofsson et al. (2014) confusion matrix used a synthetic demonstration sample "
-            "(unverified_synthetic_demo); independent Planet NICFI visual interpretation or ground plots are required."
+            "Olofsson et al. (2014) confusion matrix is a SYNTHETIC demonstration sample "
+            "(unverified_synthetic_demo), not interpreted reference data."
         )
     if using_demo_plots:
         assumptions.append(
-            f"NOTE: Pilot project and control sample points were auto-generated on mineral soil inside the Jambi AOI "
-            f"(applied spillover buffer={applied_demo_buffer:.0f} m vs configured leakage_belt_buffer_m={leakage_belt_buffer_m:.0f} m)."
+            f"Project and control plots are AUTO-GENERATED demonstration points on mineral soil inside the Jambi AOI "
+            f"(no real planting; applied spillover buffer={applied_demo_buffer:.0f} m vs configured "
+            f"leakage_belt_buffer_m={leakage_belt_buffer_m:.0f} m)."
         )
 
+    pb_t = pb.get("pb_t")
     twin_track = build_twin_track_envelope(
         module_id="02_eo_biophysical",
         project_id=project_id,
         compliance_level=compliance_level,
         verra_clauses=[
-            "VM0047-DynamicPB-ControlPlots",
-            "VM0047-StockingIndex",
-            "VM0047-Uncertainty-Deduction",
+            "VM0047-v1.1-A1.4-Step2-3-Matching-Without-Replacement",
+            "VM0047-v1.1-A1.4-Step5-6-PerformanceBenchmark-EqA5-A8",
+            "VM0047-v1.1-Sec8.5.1-Eq28-Uncertainty",
         ],
         claim_summary=(
-            f"Matched {match_res.n_project_matched} project plots to {match_res.n_unique_controls_used} "
-            f"external controls (Kish N_eff={match_res.kish_ess_controls:.1f}, max post-match |SMD|={match_res.max_post_match_smd:.3f}); "
-            f"ex-post net Stocking Index change = {match_res.net_delta_si:+.4f} "
-            f"(+/- {match_res.net_delta_si_ci_halfwidth:.4f} reuse-adjusted {ci_pct}% CI); "
-            f"Olofsson OA = {olof_res.overall_accuracy:.3f} ({olof_res.reference_source_type})."
+            f"Matched {match_res.n_project_matched} project plots to k={match_res.k_neighbors} controls each "
+            f"without replacement ({match_res.n_unique_controls_used} distinct controls from a pool of "
+            f"{match_res.n_control_pool}; max post-match |SDM|={match_res.max_post_match_smd:.3f}). "
+            f"VM0047 Eqs. (A5)-(A8): dSI_wp={pb.get('delta_si_wp')}, dSI_control={pb.get('delta_si_control')}, "
+            f"Z={pb.get('z')}, PB_t={pb_t} ({pb.get('pathway')}); benchmark status={pb.get('status')}. "
+            f"UNC_t (Eq. 28): {unc_eq28['status']}. "
+            f"Olofsson OA = {olof_res.overall_accuracy:.3f} ({olof_res.reference_source_type}, diagnostic only)."
         ),
         claim_metrics={
             "n_project_matched": match_res.n_project_matched,
+            "n_control_pool": match_res.n_control_pool,
             "n_unique_controls_used": match_res.n_unique_controls_used,
-            "kish_ess_controls": match_res.kish_ess_controls,
+            "k_neighbors": match_res.k_neighbors,
             "max_control_reuse": match_res.max_control_reuse,
+            "matching_covariates": match_res.covariates,
+            "mean_mahalanobis_dist": match_res.mean_mahalanobis_dist,
             "max_post_match_smd": match_res.max_post_match_smd,
-            "project_mean_delta_si": match_res.project_mean_delta_si,
-            "control_mean_delta_si": match_res.control_mean_delta_si,
-            "net_delta_si": match_res.net_delta_si,
-            "net_delta_si_se_naive": match_res.net_delta_si_se_naive,
-            "net_delta_si_se_reuse_adjusted": match_res.net_delta_si_se,
-            "net_delta_si_ci_halfwidth": match_res.net_delta_si_ci_halfwidth,
+            "table_a2_si_covariates": table_a2,
+            "performance_benchmark": pb,
+            "vm0047_uncertainty_eq28": unc_eq28,
+            "eo_uncertainty_diagnostics_not_vm0047": eo_diagnostics,
+            "diagnostic_did_not_vm0047": match_res.diagnostic_did,
             "confidence_level": confidence_level,
             "olofsson_overall_accuracy": olof_res.overall_accuracy,
             "olofsson_reference_source": olof_res.reference_source_type,
+            "plots_source": "auto_generated_demo" if using_demo_plots else "user_supplied",
             "gem15_vs_meta_canopy_corr": canopy_corr,
             "topo_vertical_datum": stack.metadata.get("topo_vertical_datum"),
-            "uncertainty_budget": unc_budget,
         },
         assumptions=assumptions,
         stress_checks=all_checks,
@@ -493,7 +557,9 @@ def run_module_02(
     )
 
     olofsson_dict = {
+        "label": "diagnostic_not_vm0047_input",
         "class_names": olof_res.class_names,
+        "target_class": olofsson_target_class,
         "total_area_ha": olof_res.total_area_ha,
         "confidence_level": olof_res.confidence_level,
         "reference_source_type": olof_res.reference_source_type,
@@ -510,7 +576,6 @@ def run_module_02(
         "users_accuracy_se": olof_res.users_accuracy_se,
         "producers_accuracy": olof_res.producers_accuracy,
         "producers_accuracy_se": olof_res.producers_accuracy_se,
-        "uncertainty_budget": unc_budget,
     }
 
     cog_info = None
@@ -519,6 +584,9 @@ def run_module_02(
         cog_info = eo_fusion.write_stocking_index_cog(stack, output_dir / "si_change_2023_2024.tif")
         match_res.matched_pairs_df.to_parquet(
             output_dir / "matched_plots_diagnostics.parquet", compression="zstd", index=False
+        )
+        match_res.matched_sets_long_df.to_parquet(
+            output_dir / "matched_sets_weights.parquet", compression="zstd", index=False
         )
         # Strict RFC-8259 JSON serialization (allow_nan=False prevents NaN/Infinity leakage)
         (output_dir / "olofsson_accuracy_summary.json").write_text(
@@ -531,6 +599,8 @@ def run_module_02(
     return {
         "stack_metadata": stack.metadata,
         "matching": match_res,
+        "performance_benchmark": pb,
+        "vm0047_uncertainty_eq28": unc_eq28,
         "olofsson": olofsson_dict,
         "twin_track": twin_track,
         "cog_info": cog_info,
@@ -539,7 +609,7 @@ def run_module_02(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run Module 02: EO Biophysical Monitoring & VM0047 Dynamic Benchmark."
+        description="Run Module 02: EO monitoring and the VM0047 v1.1 performance benchmark."
     )
     parser.add_argument(
         "--config",
@@ -559,7 +629,7 @@ def main(argv: list[str] | None = None) -> int:
             return None
 
     hls_path = _bundled("hls_optical_merged")
-    s1_path = _bundled("sentinel1_sar_rtc")
+    s1_path = _bundled("sentinel1_sar_rtc")  # catalog id is historical: the data are COPERNICUS/S1_GRD sigma0, not RTC
     topo_path = _bundled("topography_gem15_copdem")
     if not hls_path or not s1_path or not topo_path:
         raise FileNotFoundError("Bundled HLS, Sentinel-1, and GEM-15+COPDEM rasters are required in data/.")
@@ -584,8 +654,8 @@ def main(argv: list[str] | None = None) -> int:
         leakage_belt_buffer_m=float(cfg["aoi"]["leakage_belt_buffer_m"]),
         peat_edge_warn_buffer_m=float(cfg["aoi"]["peatland_edge_warn_buffer_m"]),
         max_covariate_smd=float(cfg["stress_test"]["max_covariate_smd"]),
-        deduction_threshold_pct=float(cfg["stress_test"]["uncertainty_deduction_threshold_pct"]),
         confidence_level=float(cfg["stress_test"]["uncertainty_confidence_level"]),
+        project_start_year=int(str(cfg["time_windows"]["project_start_date"])[:4]),
         output_dir=out_dir,
     )
     print(json.dumps(res["twin_track"], indent=2, allow_nan=False))

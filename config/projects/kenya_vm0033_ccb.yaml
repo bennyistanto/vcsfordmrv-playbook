@@ -1,9 +1,10 @@
-# Case Study 4 — Kwale / Gazi Bay, Kenya: Coastal Blue Carbon (VM0033) + CCB Gold + SD VISta
-# Proves 100% cross-continent portability outside Indonesia using open global datasets (GEE + World Bank CCKP + GlobalFallback)
+# Case Study 4 - Kwale / Gazi Bay, Kenya: Coastal Blue Carbon (VM0033 v2.1) + CCB Gold + SD VISta
+# Runs outside Indonesia on open global datasets (GEE + World Bank CCKP + GlobalFallback).
+# Strata are synthetic boxes; none is the Mikoko Pamoja project boundary.
 
 project:
   id: "KEN-KWALE-BLUECARBON-PILOT-04"
-  name: "Kwale / Gazi Bay (Mikoko Pamoja Corridor) Coastal Blue Carbon (VM0033), CCB Gold & SD VISta dMRV Pilot"
+  name: "Kwale / Gazi Bay Coastal Blue Carbon (VM0033 v2.1), CCB Gold & SD VISta dMRV Screening Pilot"
   methodology:
     anchor: "VM0033_v2.1"
     approach: "tidal_wetland_mangrove_restoration_only"
@@ -14,7 +15,7 @@ project:
   jurisdictional_context:
     country_iso3: "KEN"
     county: "Kwale"
-    corridor: "Gazi Bay - Kinondo - Funzi Bay (Mikoko Pamoja & Vanga Blue Forest Corridor)"
+    corridor: "Gazi Bay - Kinondo - Funzi Bay"
     ecosystem_scope: "intertidal_mangrove_coastal_blue_carbon_global_fallback"
 
 aoi:
@@ -43,21 +44,34 @@ data_mode:
   outputs_dir: "outputs/kenya_vm0033_ccb"
 
 blue_carbon_parameters:
-  # IPCC (2014) 2013 Wetlands Supplement Ch. 4 Coastal Wetlands defaults (screening_proxy ONLY):
-  # Table 4.12 Rewetted tropical mangrove soil organic carbon removal: 1.62 tC/ha/yr * 44/12 = 5.94 tCO2/ha/yr
-  ipcc_mangrove_soil_seq_tco2_ha_yr: 5.94
-  # Table 4.4 AGB growth * Table 4.2 mangrove CF (0.451) * 44/12 (BGB excluded conservatively):
-  # - Tropical Wet (9.9 t dm/ha/yr * 0.451 * 44/12 = 16.37 tCO2/ha/yr)
-  # - Tropical Dry (3.3 t dm/ha/yr * 0.451 * 44/12 = 5.46 tCO2/ha/yr; Kwale coastal moist-dry sensitivity!)
+  # SOIL: VM0033 v2.1 Sect. 8.1.4.2.3 Eq. 33 default for tidal marsh and mangrove systems:
+  # 1.46 t C/ha/yr x 44/12 = 5.35 tCO2/ha/yr, full value only at >= 50% crown/vegetation cover, zero below 15%,
+  # linear interpolation in between; allochthonous deduction required (Sect. 8.1.4.2.7). The same section says IPCC
+  # emission factors may not be used for the SOC pool of mangroves, so IPCC Table 4.12 (1.62 t C/ha/yr) is kept only
+  # as an inventory comparison.
+  vm0033_eq33_soc_tc_ha_yr: 1.46
+  ipcc_t4_12_mangrove_soc_tc_ha_yr: 1.62
+  # ASSUMED crown-cover trajectory for restored mangroves (illustrative, NO primary source; replace with mapped
+  # crown/vegetation cover per monitoring period). Cover rises linearly from 0% (year 0) to 15% and then to 50%.
+  cover_trajectory:
+    years_to_15pct_cover: 3
+    years_to_50pct_cover: 8
+    averaging_horizon_years: 20
+  # AGB: IPCC Wetlands Supplement Table 4.4 AGB growth x Table 4.2 mangrove CF (0.451) x 44/12 (BGB excluded):
+  # - Tropical Wet (9.9 t dm/ha/yr x 0.451 x 44/12 = 16.37 tCO2/ha/yr)
+  # - Tropical Dry (3.3 t dm/ha/yr x 0.451 x 44/12 = 5.46 tCO2/ha/yr; Kwale coastal moist-dry sensitivity)
+  # Applied at the full rate from year one (not cover-phased). VM0033 estimates tree biomass from field plots.
   ipcc_mangrove_agb_wet_tco2_ha_yr: 16.37
   ipcc_mangrove_agb_dry_tco2_ha_yr: 5.46
-  # VM0033 v2.1 mandatory %C_alloch deduction (no IPCC fixed default — 25% is an illustrative placeholder requiring soil-core LOI/d13C)
+  # VM0033 v2.1 allochthonous deduction (Sect. 8.1.4.2.7): 25% is an illustrative placeholder requiring soil-core tests.
   illustrative_allochthonous_deduction_pct: 25.0
-  # VM0033 v2.1 / IPCC Table 4.14 CH4 (AR5 GWP100 = 28):
-  # - Saline (>18 ppt): 0.011 t CH4/ha/yr * 28 = 0.308 tCO2e/ha/yr (VM0033 v2.1 default; IPCC Table 4.14 = 0.0)
-  # - Brackish (<18 ppt): 193.7 kg CH4/ha/yr * 28 / 1000 = 5.42 tCO2e/ha/yr (IPCC Table 4.14)
-  vm0033_saline_ch4_tco2e_ha_yr: 0.308
-  ipcc_brackish_ch4_tco2e_ha_yr: 5.42
+  # CH4 (AR5 GWP100 = 28):
+  # - Saline (salinity average or low point > 18 ppt): VM0033 v2.1 Sect. 8.1.4.5.4 Eq. 60, 0.011 t CH4/ha/yr x 28
+  #   = 0.308 tCO2e/ha/yr. (IPCC Table 4.14 gives 0 for > 18 ppt; not used.)
+  # - Brackish (< 18 ppt): IPCC Table 4.14, 193.7 kg CH4/ha/yr x 28 / 1000 = 5.42 tCO2e/ha/yr. Sensitivity only:
+  #   VM0033 v2.1 has no default below 18 ppt (published values, models or field data required).
+  vm0033_eq60_saline_ch4_tco2e_ha_yr: 0.308
+  ipcc_t4_14_brackish_ch4_tco2e_ha_yr: 5.42
   # IPCC AR6 Regional Sea-Level Rise (2065 mid-century screening, coastal East Africa / Indian Ocean):
   slr_ssp245_2065_m: 0.34
   slr_ssp585_2065_m: 0.48

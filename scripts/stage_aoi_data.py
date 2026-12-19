@@ -371,7 +371,7 @@ def fuse_gem15_with_copdem_arrays(
     copdem_elev: np.ndarray,
     *,
     datum_offset_m: float,
-    gem15_vertical_datum: str = "EGM96",
+    gem15_vertical_datum: str = "EGM2008",
     copdem_vertical_datum: str = "EGM2008",
     gem15_nodata: float = -9999.0,
     copdem_nodata: float = -9999.0,
@@ -1329,25 +1329,35 @@ def stage_gee_topography_gem15_copdem(
             transform = src.transform
             src_crs = src.crs
 
-    # Empirically measure vertical datum offset (COPDEM EGM2008 - GEM-15 DTM) on valid non-water pixels
+    # Vertical datum: GEM-15 v1.1 and Copernicus GLO-30 are BOTH referenced to the EGM2008 geoid
+    # (EPSG:3855) per their Earth Engine catalog pages (checked 2026-12-19), so no datum shift applies.
+    # NOTE: COPDEM is a Digital Surface Model (includes canopy and buildings) while the GEM-15 `dtm`
+    # band is bare earth. Their median difference therefore measures surface height, NOT a datum
+    # offset. An earlier version applied that median as a "datum offset", which raised terrain by
+    # 1.2-17.5 m depending on canopy. It is now reported as a diagnostic only.
     gem_valid = np.isfinite(gem_dtm) & (gem_dtm != -9999.0)
     cop_valid = np.isfinite(cop_elev) & (cop_elev != -9999.0)
     overlap_land = gem_valid & cop_valid & (~water_mask)
     if not np.any(overlap_land):
-        raise RuntimeError("Zero valid land overlap pixels between GEM-15 and COPDEM in Jambi AOI.")
-    measured_offset_m = round(float(np.median(cop_elev[overlap_land] - gem_dtm[overlap_land])), 4)
+        raise RuntimeError("Zero valid land overlap pixels between GEM-15 and COPDEM in AOI.")
+    copdem_dsm_minus_gem_dtm_median_m = round(float(np.median(cop_elev[overlap_land] - gem_dtm[overlap_land])), 4)
+    datum_offset_m = 0.0
 
     fused_dtm, stats = fuse_gem15_with_copdem_arrays(
         gem_dtm,
         cop_elev,
-        datum_offset_m=measured_offset_m,
-        gem15_vertical_datum="GEM15_native_aligned_empirically",
+        datum_offset_m=datum_offset_m,
+        gem15_vertical_datum="EGM2008",
         copdem_vertical_datum="EGM2008",
         water_mask=water_mask,
     )
+    stats["copdem_dsm_minus_gem15_dtm_median_m"] = copdem_dsm_minus_gem_dtm_median_m
+    stats["copdem_fill_note"] = (
+        "COPDEM (a DSM) fills GEM-15 voids and JRC GSW water pixels; over land voids it carries canopy height."
+    )
 
     # Compute GEM-15 nDSM (DSM - DTM) strictly as a screening_proxy structural height layer
-    dsm_aligned = np.where(gem_valid & np.isfinite(gem_dsm) & (gem_dsm != -9999.0), gem_dsm + measured_offset_m, np.nan)
+    dsm_aligned = np.where(gem_valid & np.isfinite(gem_dsm) & (gem_dsm != -9999.0), gem_dsm + datum_offset_m, np.nan)
     ndsm = np.where(np.isfinite(dsm_aligned) & np.isfinite(fused_dtm), np.clip(dsm_aligned - fused_dtm, 0.0, 120.0), np.nan)
 
     # Store as int16 decimeters (scale=0.1 m) for crisp 15 m resolution + compact COG (~2-4 MB)
@@ -1370,6 +1380,7 @@ def stage_gee_topography_gem15_copdem(
             "datum_offset_applied_m": str(stats["datum_offset_applied_m"]),
             "overlap_median_bias_m": str(stats["overlap_median_bias_m"]),
             "overlap_rmse_m": str(stats["overlap_rmse_m"]),
+            "copdem_dsm_minus_gem15_dtm_median_m": str(stats["copdem_dsm_minus_gem15_dtm_median_m"]),
         },
     )
     info["fusion_stats"] = stats
@@ -1421,9 +1432,26 @@ def stage_gee_climate_historical(
             .get("BurnDate"),
             None,
         )
+        # MCD64A1 masks both unburned and unmapped pixels in BurnDate, so a zero burn sum can mean
+        # "no fire" or "could not map" (e.g. smoke haze in Oct 2015). QA bit 1 = "sufficient valid
+        # data in the reflectance time series" (GEE catalog, MODIS_061_MCD64A1); record its share of
+        # land pixels (QA bit 0) so consumers can treat low-coverage months as unmapped, not zero.
+        valid_pct = ee.Algorithms.If(
+            burned_month.size().gt(0),
+            ee.Image(burned_month.first())
+            .select("QA")
+            .bitwiseAnd(2)
+            .neq(0)
+            .multiply(100)
+            .updateMask(ee.Image(burned_month.first()).select("QA").bitwiseAnd(1).neq(0))
+            .reduceRegion(ee.Reducer.mean(), region, scale=500, maxPixels=1e7)
+            .get("QA"),
+            None,
+        )
         return ee.Feature(
             None,
             {
+                "mcd64a1_valid_data_pct": valid_pct,
                 "year_month": date.format("YYYY-MM"),
                 "era5_temp_2m_k": era_stats.get("temperature_2m"),
                 "era5_dewpoint_2m_k": era_stats.get("dewpoint_temperature_2m"),
@@ -1441,6 +1469,7 @@ def stage_gee_climate_historical(
     df["era5_precip_mm"] = pd.to_numeric(df["era5_precip_m"], errors="coerce") * 1000.0
     df["chirps_precip_mm"] = pd.to_numeric(df["chirps_precip_mm"], errors="coerce")
     df["mcd64a1_burned_ha"] = pd.to_numeric(df["mcd64a1_burned_area_m2"], errors="coerce") / 10000.0
+    df["mcd64a1_valid_data_pct"] = pd.to_numeric(df.get("mcd64a1_valid_data_pct"), errors="coerce")
     df["source"] = "GEE:ERA5_LAND+CHIRPS+MCD64A1"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)

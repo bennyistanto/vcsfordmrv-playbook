@@ -1,12 +1,12 @@
-"""Module 02 EO Fusion Engine: Merged HLS (L30+S30) + Sentinel-1 SAR + GEM-15/COPDEM Topography.
+"""Module 02 EO Fusion Engine: Merged HLS (L30+S30) + Sentinel-1 GRD sigma0 + GEM-15/COPDEM Topography.
 
 Computes physically interpretable vegetation & woody-structure indices on a common metric grid
 (default 30 m `EPSG:32748` aligned to the bundled Jambi HLS composite):
 - Optical (HLS L30+S30): NDVI, EVI, NBR, NDMI (surface reflectance scale factor 0.0001).
-- Radar (Sentinel-1 SAR): Converts dB -> linear power (`10**(dB/10)`) *before* spatial
+- Radar (Sentinel-1 GRD sigma0, `COPERNICUS/S1_GRD`): Converts dB -> linear power (`10**(dB/10)`) *before* spatial
   reprojection/resampling so spatial averaging strictly obeys linear-power physics, then
   computes bounded dual-pol Radar Vegetation Index (`RVI` in `[0, 1]`) and `VH/VV` ratio.
-- Topography (Google GEM-15 + COPDEM GLO-30, datum-aligned to EGM2008): Elevation (m),
+- Topography (Google GEM-15 + COPDEM GLO-30; raster tagged EGM2008, no offset applied): Elevation (m),
   metric slope (degrees), aspect (degrees clockwise from North; `NaN` on flat terrain),
   and GEM-15 `nDSM` canopy-height proxy (m), preserving vertical-datum provenance tags.
 - Fused Stocking Index (`SI`): Transparent physical composite `0.5 * clip(EVI, 0, 1) + 0.5 * RVI`.
@@ -15,10 +15,13 @@ Computes physically interpretable vegetation & woody-structure indices on a comm
 
 NOTE:
 - Remote-sensing Stocking Index (`SI`), GEM-15 `nDSM`, and Meta/WRI Global Canopy Height are
-  strictly `screening_proxy` indicators. Converting `SI` to issuance-ready carbon tonnes (tCO2e)
-  under Verra VM0047 requires calibration against local ground-measured allometric forest plots.
+  strictly `screening_proxy` indicators. In VM0047 v1.1 the SI is used only to derive the
+  performance benchmark (Appendix 1); credited removals come from field measurement (Section 8),
+  never from converting SI to tCO2e. VM0047 v1.1 A1.5 also requires the SI metric to be correlated
+  with aboveground biomass in published studies or validated locally; this EVI/RVI composite has
+  neither in this repository.
 - C-band Sentinel-1 SAR and optical EVI saturate at low-to-moderate tropical woody biomass
-  (~50-70 Mg/ha); high-biomass strata require L-band PALSAR-2 / GEDI / LiDAR or field plots.
+  (unsourced figure in this repository: ~50-70 Mg/ha); high-biomass strata require L-band PALSAR-2 / GEDI / LiDAR or field plots.
 - Bundled Jambi Sentinel-1 composites derive from `COPERNICUS/S1_GRD` (linear-power averaged,
   not terrain-flattened RTC across separated orbits); treat SAR shifts as screening signals.
 """
@@ -238,7 +241,7 @@ def build_fused_feature_stack(
     s1_db_scale: float = 0.01,
     topo_m_scale: float = 0.1,
 ) -> FusedFeatureStack:
-    """Load and co-register HLS (2023/2024), Sentinel-1 SAR (2023/2024), GEM-15/COPDEM, and Canopy Height."""
+    """Load and co-register HLS (2023/2024), Sentinel-1 GRD sigma0 (2023/2024), GEM-15/COPDEM, and Canopy Height."""
     with rasterio.open(hls_path) as hls_src:
         if hls_src.crs is None or not CRS.from_user_input(hls_src.crs).is_projected:
             raise ValueError(
@@ -382,7 +385,7 @@ def write_stocking_index_cog(stack: FusedFeatureStack, output_path: Path) -> dic
         dst.update_tags(
             compliance_level="screening_proxy",
             topo_vertical_datum=str(stack.metadata.get("topo_vertical_datum", "unknown")),
-            note="Fused HLS+S1 Stocking Index proxy; requires ground allometric plot calibration for VM0047 tCO2e.",
+            note="Fused HLS+S1 GRD Stocking Index proxy (screening only); VM0047 uses SI for the performance benchmark, not for tCO2e.",
         )
         if min(arr.shape[1], arr.shape[2]) >= 64:
             dst.build_overviews([2, 4, 8], Resampling.average)

@@ -1,6 +1,6 @@
 ---
-title: "Extension C: Coastal Blue Carbon (VM0033), CCB Gold & SD VISta"
-subtitle: "Kwale / Gazi Bay, Kenya (Mikoko Pamoja Corridor) - Proving 100% Cross-Continent Portability Outside Indonesia on Open Global Data (UTM 37S, IPCC Ch. 4 Coastal Wetlands & Sea-Level Rise)"
+title: "Extension C: Coastal Blue Carbon (VM0033 v2.1), CCB Gold & SD VISta"
+subtitle: "Kwale / Gazi Bay, Kenya - Running the Engine Outside Indonesia on Open Global Data (UTM 37S): VM0033 v2.1 Restoration Screening, Coastal Squeeze & Sea-Level Rise"
 sidebar: cases
 ---
 
@@ -19,34 +19,37 @@ budget = m08.vm0033_screening_carbon_budget
 clim = m08.climate_and_slr
 parcels = m08.parcels
 checks = bcData.twin_track.stress_test.checks
+fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d}))
+traj = budget.cover_trajectory_assumption
 ```
 
 ::: {.story-hook}
-**Proving the engine works on ANY continent:** Case Studies 1–3 all ran in Indonesia using rich national archives (`KLHK`, `PRIMS BRGM`, `BIG`, `BPS PODES 2024`). Can the **exact same Verra VCS v5 Core Engine** pack up, fly 8,000 km west across the Indian Ocean to **East Africa**, switch to `EPSG:32737` (UTM 37S), and run a full **Coastal Blue Carbon (`VM0033`) + `CCB Gold` + `SD VISta`** audit using **100% open global datasets** (`17.30 MB`) with zero local shapefiles?  
-**Yes: welcome to Gazi Bay & Funzi Bay, Kwale County, Kenya**, home of **Mikoko Pamoja**, the world's pioneer community-led Blue Carbon mangrove project [@kairo2018_mikoko]!
+**Proving the engine works on ANY continent:** Case Studies 1–3 all ran in Indonesia using rich national archives (`KLHK`, `PRIMS BRGM`, `BIG`, `BPS PODES 2024`). Can the **exact same Verra VCS v5 Core Engine** pack up, fly 8,000 km west across the Indian Ocean to **East Africa**, switch to `EPSG:32737` (UTM 37S), and run a **Coastal Blue Carbon (`VM0033` v2.1) + `CCB Gold` + `SD VISta`** screening using **open global datasets only**, with no local shapefiles?  
+**Welcome to Gazi Bay & Funzi Bay, Kwale County, Kenya.** Gazi Bay hosts **Mikoko Pamoja**, a community-led mangrove carbon project [@kairo2018_mikoko]. This page does **not** use Mikoko Pamoja's boundary or data: the four strata are synthetic boxes.
 :::
 
 ::: {.callout-important}
 **Verra Methodological Honesty (`screening_proxy` + `VM0033 v2.1` Restoration-Only + `GlobalFallback`):**
 
-* **`VM0033 v2.1` Covers Restoration ONLY (Intact Mangroves Are Baseline Stock):** Under Verra `VM0033 v2.1` [@verra_vm0033], crediting applies **strictly to tidal wetland restoration/creation** (`398 ha` restorable degraded intertidal/wetland zones here). The `1,730 ha` of existing intact mangroves are **non-additional baseline stock** (avoided mangrove deforestation requires `VM0007` WRC-CIW or future `VM0033 v3.0`).
-* **Satellite Maps ≠ Soil Cores or Olofsson Area:** `70%–85%` of tropical mangrove carbon sits belowground. Our `398 ha` restorable screen differences `USGS Global Mangrove 2000` (30 m Landsat) vs. `ESA WorldCover 2021` (10 m Sentinel) + class 90 wetlands: a cross-sensor proxy, NOT an Olofsson et al. (2014) sample-based area estimate [@olofsson2014]. **IPCC (2014) Ch. 4** defaults (Tables `4.2`, `4.4`, `4.12`, `4.14`; BGB omitted conservatively) [@ipcc2014_wetlands] remain strictly **`screening_proxy`** until backed by **1 m field soil cores**, LOI/δ¹³C allochthonous tests, and seasonal **porewater salinity logs**.
-* **GlobalFallback Honesty (`CCB Gold` & `SD VISta` Unverified Targets):** Open global GIS (`WorldPop Kenya`, `GEM-15`, `CCKP`) proves technical portability, and transparently flags unverified **Kenya Forest Service CFA** co-management, **Kenya's Climate Change (Amendment) Act, 2023 & Climate Change (Carbon Markets) Regulations, 2024 (Reg. 29: ≥40% mandatory community benefit-sharing for land-based projects on public/community land)** [@kenya_cmr_2024], and unverified **CCB Gold** / **SD VISta** baselines [@verra_ccb; @verra_sdvista].
+* **Restoration-only screen:** this page screens tidal wetland **restoration** under Verra `VM0033` v2.1 [@verra_vm0033] (active since 4 September 2023; a major revision was in independent expert review as of December 2026). Existing intact mangroves are not credited here; avoided conversion of intact mangroves is a different accounting case.
+* **Soil uses the VM0033 default, gated by cover:** `VM0033` v2.1 Sect. 8.1.4.2.3 Eq. 33 gives a default soil accumulation of `1.46 t C/ha/yr` for mangroves, usable only at ≥ 50% crown or vegetation cover, zero below 15%, linearly interpolated in between, with an allochthonous deduction (Sect. 8.1.4.2.7). The same section says IPCC emission factors may not be used for the mangrove soil pool, so IPCC Table 4.12 (`1.62 t C/ha/yr`) appears only as a comparison. Restored areas start unvegetated, so we apply an **assumed** cover trajectory (no primary source) that must be replaced by mapped cover.
+* **Satellite maps are not soil cores or a sample-based area:** the restorable screen differences the USGS 2000 global mangrove map (Giri et al. 2011 [@giri2011], 30 m Landsat; not Global Mangrove Watch) against `ESA WorldCover 2021` (10 m) plus class 90 wetlands: a cross-sensor proxy, not an Olofsson et al. (2014) sample-based area estimate [@olofsson2014]. IPCC Ch. 4 values used here (Tables 4.2 and 4.4 for biomass, Table 4.14 for brackish CH₄; BGB omitted) [@ipcc2014_wetlands] remain **`screening_proxy`** until backed by field soil cores, allochthonous tests, and seasonal porewater salinity logs.
+* **GlobalFallback Honesty (`CCB Gold` & `SD VISta` Unverified Targets):** Open global GIS (`WorldPop Kenya`, `GEM-15`, `CCKP`) proves technical portability, and transparently flags unverified **Kenya Forest Service CFA** co-management, **Kenya's Climate Change (Amendment) Act, 2023 & Climate Change (Carbon Markets) Regulations, 2024** [@kenya_cmr_2024] (Reg. 29(1): land-based projects on **public and community land** share at least 40% of the previous year's aggregate earnings, less the cost of doing business, with the community; Reg. 29(3): private land is exempt; land tenure of each stratum is not verified here), and unverified **CCB Gold** / **SD VISta** baselines [@verra_ccb; @verra_sdvista].
 :::
 
-## 1. Where Are We? Kwale / Gazi Bay, Kenya (`Mikoko Pamoja Corridor`)
+## 1. Where Are We? Kwale / Gazi Bay, Kenya
 
-Our `49,092 ha` coastal window (`bbox = [39.42, -4.55, 39.62, -4.35]`, `EPSG:32737`) sits on **Kenya's southern Indian Ocean coast** in **Kwale County** just south of Mombasa: spanning the **Mikoko Pamoja** mangrove creeks of Gazi Bay (`BC-01`), the densely populated **Msambweni / Kinondo** coral-rag coast (`BC-02`), the wide intertidal **Funzi Bay** mangrove delta (`BC-03`), and the northern **Ukunda / Diani** coastal edge (`BC-04`):
+Our `49,092 ha` coastal window (`bbox = [39.42, -4.55, 39.62, -4.35]`, `EPSG:32737`) sits on **Kenya's southern Indian Ocean coast** in **Kwale County** just south of Mombasa: with four **synthetic** boxes over Gazi Bay's mangrove creeks (`BC-01`, not the Mikoko Pamoja boundary), the **Msambweni / Kinondo** coast (`BC-02`), the **Funzi Bay** intertidal basin (`BC-03`), and the **Ukunda / Diani** coastal edge (`BC-04`):
 
 ```{ojs}
 html`<div class="kpi-grid">
   <div class="kpi-card">
     <div class="kpi-val">${Math.round(aoi.restorable_intertidal_ha).toLocaleString()} ha Restorable</div>
-    <div class="kpi-lbl">VM0033 v2.1 Restoration Scope (${Math.round(aoi.mangrove_2021_ha).toLocaleString()} ha intact mangroves = non-additional baseline stock)</div>
+    <div class="kpi-lbl">VM0033 v2.1 restoration scope (${Math.round(aoi.mangrove_2021_ha).toLocaleString()} ha intact mangroves not credited in this screen)</div>
   </div>
   <div class="kpi-card danger">
     <div class="kpi-val">-${budget.brackish_salinity_haircut_pct}% Brackish Haircut</div>
-    <div class="kpi-lbl">Wet Saline: ${Math.round(budget.annual_saline_tco2e_yr).toLocaleString()} vs. Brackish: ${Math.round(budget.annual_brackish_tco2e_yr).toLocaleString()} tCO₂e/yr (Dry Saline: ${Math.round(budget.annual_dry_climate_saline_tco2e_yr).toLocaleString()})</div>
+    <div class="kpi-lbl">${traj.averaging_horizon_years}-yr average, wet saline: ${fmt(budget.annual_saline_tco2e_yr)} vs. brackish: ${fmt(budget.annual_brackish_tco2e_yr)} tCO₂e/yr (dry saline: ${fmt(budget.annual_dry_climate_saline_tco2e_yr)})</div>
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">${aoi.coastal_squeeze_risk_pct}% Squeeze Risk</div>
@@ -122,7 +125,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(kwaleBarRows, {x: "ha", y: "zone", fill: "fill", rx: 4, tip: true}),
       Plot.text(kwaleBarRows, {x: "ha", y: "zone", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kenya-coastal-footprint-bars", "Native 30 m coastal footprint inside the 49,092 ha Kwale AOI (ESA WorldCover + USGS Mangrove + GEM-15).")}</div>
+  }), "kenya-coastal-footprint-bars", "Native 30 m coastal footprint inside the 49,092 ha Kwale AOI (ESA WorldCover + USGS 2000 mangroves (Giri et al. 2011) + GEM-15).")}</div>
 </div>`
 ```
 
@@ -132,7 +135,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 
 Before any Blue Carbon accounting begins, `Module 08` must solve two foundational remote-sensing problems across the `49,092 ha` coastal window:
 
-1. **Separating Intact Baseline Stock (`1,730 ha`) from Restorable Intertidal Flats (`398 ha`):** Under `VM0033 v2.1`, existing intact mangroves are **non-additional baseline stock**. We cross-compare `USGS Global Mangrove 2000` (`30 m` Landsat) against `ESA WorldCover 2021` (`10 m` Sentinel-1/2 mangrove + herbaceous wetland class `90`) to isolate degraded intertidal restoration targets. Because these two maps come from different sensors and spatial resolutions, this difference is explicitly flagged as a **cross-sensor screening proxy**, never an Olofsson et al. (2014) sample-based area estimate [@olofsson2014].
+1. **Separating intact mangroves (`1,730 ha`, not credited here) from restorable intertidal flats (`398 ha`):** We cross-compare the USGS 2000 global mangrove map (Giri et al. 2011, `30 m` Landsat) against `ESA WorldCover 2021` (`10 m` Sentinel-1/2 mangrove + herbaceous wetland class `90`) to isolate degraded intertidal restoration targets. Because these two maps come from different sensors and spatial resolutions, this difference is explicitly flagged as a **cross-sensor screening proxy**, never an Olofsson et al. (2014) sample-based area estimate [@olofsson2014].
 2. **Optical Mangrove Discrimination (`HLS 2024 CMRI = NDVI - NDWI`):** Does optical reflectance actually separate Gazi and Funzi Bay mangrove stands from coastal settlements and coral-rag uplands? Compare the four strata below: dense mangrove deltas (`BC-03` Funzi Bay at `1.25` and `BC-01` Gazi Bay at `0.82`) separate cleanly from the urbanizing `Ukunda / Diani` edge (`BC-04` at `0.47`), while `Msambweni / Kinondo` (`BC-02`, `0.69`) shows dense inland coastal tree cover that must be separated from intertidal flats using `GEM-15` elevation (`< 5 m`).
 
 ```{ojs}
@@ -159,7 +162,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
       Plot.barX(sensorCompRows, {x: "ha", y: "stage", fill: "fill", rx: 4, tip: true}),
       Plot.text(sensorCompRows, {x: "ha", y: "stage", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kenya-sensor-reconciliation", "Stage A1: Cross-epoch mangrove reconciliation (USGS 2000 vs. ESA 2021) separating non-additional intact stock (1,730 ha) from VM0033 restorable scope (398 ha).")}</div>
+  }), "kenya-sensor-reconciliation", "Stage A1: Cross-epoch mangrove reconciliation (USGS 2000 / Giri et al. 2011 vs. ESA 2021) separating intact mangroves (1,730 ha, not credited) from the VM0033 restorable scope (398 ha).")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 270, marginLeft: 55, marginBottom: 42,
     x: {label: "Kwale Diagnostic Stratum"},
@@ -236,7 +239,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
 
 ## 4. Spatial Synthesis: Interactive `250 m` Kwale / Gazi Bay Coastal Blue Carbon X-Ray Map
 
-Explore all **`7,921` coastal `250 m` cells** (`EPSG:32737`, UTM 37S) overlaid with our **4 Kwale diagnostic strata (`BC-01`–`BC-04`)**. Switch layers below to inspect **Blue Carbon & Coastal Squeeze Zones**, **HLS Combined Mangrove Recognition Index (`CMRI = NDVI − NDWI`)**, **Sentinel-1 Linear-Power `VH`**, **GEM-15 Coastal Elevation (Low-Elevation Coastal Zone `< 5 m`)**, and **WorldPop 2024 Kenya Population Density**:
+Explore all **`7,921` coastal `250 m` cells** (`EPSG:32737`, UTM 37S) overlaid with the **4 synthetic Kwale strata (`BC-01`–`BC-04`)**. Switch layers below to inspect **Blue Carbon & Coastal Squeeze Zones**, **HLS Combined Mangrove Recognition Index (`CMRI = NDVI − NDWI`)**, **Sentinel-1 Linear-Power `VH`**, **GEM-15 Coastal Elevation (Low-Elevation Coastal Zone `< 5 m`)**, and **WorldPop 2024 Kenya Population Density**:
 
 ```{ojs}
 viewof bcLayer = Inputs.select([
@@ -282,29 +285,32 @@ drawGridZoomMap({
 
 ---
 
-## 5. Intermediate Stage C: `VM0033 v2.1` Per-Hectare Carbon Waterfall & Interactive Salinity-CH₄ Sandbox (`screening_proxy`)
+## 5. Intermediate Stage C: `VM0033 v2.1` Per-Hectare Building Blocks & Interactive Cover / Salinity Sandbox (`screening_proxy`)
 
-Three accounting rules make **Verra `VM0033 v2.1`** uniquely strict compared with terrestrial forestry [@verra_vm0033]:
+Four accounting rules drive the restoration screen [@verra_vm0033]:
 
-1. **Restoration-Only Scope:** Only **restored degraded intertidal land (`398 ha`)** generates `VM0033 v2.1` removals: existing intact mangroves (`1,730 ha`) are baseline stock, never credited!
-2. **Allochthonous Carbon Deduction (`%C_alloch`):** Mangroves trap riverine/marine mineral-associated carbon washed in from *outside* the project boundary. `VM0033` deducts imported allochthonous soil carbon (illustrative `25%` screening placeholder on IPCC Table `4.12` `5.94 tCO₂/ha/yr` -> `4.46 tCO₂/ha/yr` autochthonous; actual site values require soil-core LOI/δ¹³C).
-3. **The `18 ppt` Salinity CH₄ Cliff (IPCC Table `4.14` & `VM0033`) + Climate Zone (IPCC Tables `4.4` & `4.2`):** Marine-saline mangroves (`> 18 ppt`) carry low CH₄ (`0.308 tCO₂e/ha/yr` under `VM0033`, `0.0` in IPCC Table `4.14`), whereas estuarine brackish zones (`< 18 ppt`, like the Kidogoweni and Mkurumuji river mouths inside Gazi Bay!) jump to **`5.42 tCO₂e/ha/yr`**, and switching Kwale's seasonal coast from IPCC **Tropical Wet** (`16.37 tCO₂/ha/yr` AGB, `CF = 0.451`) to **Tropical Dry** (`5.46 tCO₂/ha/yr`) cuts net removals by more than half!
+1. **Restoration-only scope:** only the restorable intertidal area generates removals here; intact mangroves are not credited.
+2. **Cover-gated soil default (Sect. 8.1.4.2.3, Eq. 33):** `1.46 t C/ha/yr × 44/12 = 5.35 tCO₂/ha/yr` at ≥ 50% crown/vegetation cover, zero below 15%, linear in between.
+3. **Allochthonous deduction (Sect. 8.1.4.2.7):** mangroves trap carbon produced outside the project; `VM0033` requires deducting it. `25%` is an illustrative placeholder; real values need soil-core tests.
+4. **Salinity and CH₄:** where salinity is > 18 ppt, `VM0033` Eq. 60 gives `0.011 t CH₄/ha/yr × 28 = 0.308 tCO₂e/ha/yr` (IPCC Table 4.14 gives `0` for > 18 ppt). Below 18 ppt `VM0033` has no default; we use IPCC Table 4.14 (`193.7 kg CH₄/ha/yr × 28 = 5.42 tCO₂e/ha/yr`) as a sensitivity only. Biomass uses IPCC Table 4.4 growth × Table 4.2 carbon fraction (`0.451`): Tropical Wet `16.37`, Tropical Dry `5.46 tCO₂/ha/yr`, applied at full rate from year one (this overstates early years).
 
-First inspect the **unit per-hectare emission/removal components** (`tCO₂e/ha/yr`) that drive `Module 08`, then slide the **Climate Zone**, **Allochthonous Deduction (%)**, and **Brackish Estuarine Share (%)** below to watch Kwale's **restoration-only (`398 ha`)** screening removals shift in real time (with **zero-clamping disabled**, so any stratum where CH₄ exceeds CO₂ removals properly shows a **net GHG source**!):
+```{ojs}
+md`With the assumed trajectory (15% cover after **${traj.years_to_15pct_cover}** years, 50% after **${traj.years_to_50pct_cover}** years), the autochthonous soil term averages **${fmt(budget.autochthonous_soil_horizon_avg_tco2_ha_yr, 2)} tCO₂/ha/yr** over ${traj.averaging_horizon_years} years (full cover: ${fmt(budget.autochthonous_soil_full_cover_tco2_ha_yr, 2)}). Year 1 net removals are **${fmt(budget.year1_saline_tco2e_yr)} tCO₂e/yr** (wet, saline) and full-cover net removals **${fmt(budget.full_cover_saline_tco2e_yr)} tCO₂e/yr**. For comparison, IPCC Table 4.12 applied from year one (not permitted by \`VM0033\` for mangrove soil) would give ${fmt(budget.ipcc_t4_12_inventory_comparison.annual_saline_tco2e_yr_if_applied_from_year_one)} tCO₂e/yr.`
+```
 
 ```{ojs}
 unitFactorRows = [
-  {comp: "Gross Soil Seq. (IPCC T4.12)", rate: budget.gross_soil_seq_tco2_ha_yr, fill: "#64748b"},
-  {comp: "Autochthonous Soil (-25% Allochth.)", rate: budget.autochthonous_soil_seq_tco2_ha_yr, fill: "#0284c7"},
+  {comp: "Soil, Eq. 33 at full cover (gross)", rate: budget.vm0033_eq33_soil_full_cover_gross_tco2_ha_yr, fill: "#64748b"},
+  {comp: `Soil, autochthonous, ${traj.averaging_horizon_years}-yr avg`, rate: budget.autochthonous_soil_horizon_avg_tco2_ha_yr, fill: "#0284c7"},
   {comp: "Restored AGB (Tropical Wet, T4.4)", rate: budget.restored_agb_wet_tco2_ha_yr, fill: "#15803d"},
   {comp: "Restored AGB (Tropical Dry, T4.4)", rate: budget.restored_agb_dry_tco2_ha_yr, fill: "#65a30d"},
-  {comp: "Marine Saline CH₄ (>18 ppt)", rate: -budget.saline_ch4_tco2e_ha_yr, fill: "#f59e0b"},
-  {comp: "Estuarine Brackish CH₄ (<18 ppt)", rate: -budget.brackish_ch4_tco2e_ha_yr, fill: "#b91c1c"}
+  {comp: "Saline CH₄ (>18 ppt, VM0033 Eq. 60)", rate: -budget.saline_ch4_tco2e_ha_yr, fill: "#f59e0b"},
+  {comp: "Brackish CH₄ (<18 ppt, IPCC T4.14)", rate: -budget.brackish_ch4_tco2e_ha_yr, fill: "#b91c1c"}
 ]
 
 withDownload(Plot.plot({
-  width: Math.min(width, 760), height: 245, marginLeft: 235, marginRight: 75,
-  x: {label: "Per-Hectare Flux Rate (tCO₂e/ha/yr; negative = CH₄ emission penalty)", domain: [-7.5, 19.5], grid: true},
+  width: Math.min(width, 760), height: 245, marginLeft: 255, marginRight: 75,
+  x: {label: "Per-hectare rate (tCO₂e/ha/yr; negative = CH₄ emission)", domain: [-7.5, 19.5], grid: true},
   y: {label: null, domain: unitFactorRows.map(d => d.comp)},
   marks: [
     Plot.barX(unitFactorRows, {x: "rate", y: "comp", fill: "fill", rx: 4, tip: true}),
@@ -317,39 +323,45 @@ withDownload(Plot.plot({
       fill: "currentColor", fontSize: 10, fontWeight: 600
     })
   ]
-}), "kenya-vm0033-unit-waterfall", "Stage C1: Per-hectare IPCC (2014) Ch. 4 & VM0033 v2.1 building blocks before scaling to 398 ha. Notice how brackish CH₄ (-5.42 tCO₂e/ha/yr) completely erases autochthonous soil sequestration (+4.46) under Tropical Dry growth!")
+}), "kenya-vm0033-unit-waterfall", "Stage C1: per-hectare building blocks (VM0033 v2.1 Eq. 33 soil and Eq. 60 saline CH4; IPCC Tables 4.2/4.4 biomass and Table 4.14 brackish CH4 sensitivity).")
 ```
 
 ```{ojs}
 viewof simClim = Inputs.radio(["Tropical Wet (16.37 tCO₂/ha/yr AGB)", "Tropical Dry (5.46 tCO₂/ha/yr AGB)"], {value: "Tropical Wet (16.37 tCO₂/ha/yr AGB)", label: "IPCC Table 4.4 Mangrove Climate Zone:"})
-viewof simAlloc = Inputs.range([0, 60], {value: 25, step: 5, label: "Illustrative Allochthonous Carbon Deduction (%)"})
-viewof simBrackishPct = Inputs.range([0, 100], {value: 30, step: 10, label: "Share of Restored Estuary Under Brackish Salinity (<18 ppt, %)"})
+viewof simAlloc = Inputs.range([0, 60], {value: 25, step: 5, label: "Illustrative allochthonous deduction (%, VM0033 Sect. 8.1.4.2.7)"})
+viewof simBrackishPct = Inputs.range([0, 100], {value: 30, step: 10, label: "Share of restored area under brackish salinity (<18 ppt, %)"})
+viewof simY15 = Inputs.range([1, 10], {value: traj.years_to_15pct_cover, step: 1, label: "Assumed years to 15% crown cover"})
+viewof simY50 = Inputs.range([2, 20], {value: traj.years_to_50pct_cover, step: 1, label: "Assumed years to 50% crown cover"})
 ```
 
 ```{ojs}
-soilAuto = 5.94 * (1 - simAlloc / 100)
-agbRest = simClim.startsWith("Tropical Wet") ? 16.37 : 5.46
-ch4Mix = (1 - simBrackishPct / 100) * 0.308 + (simBrackishPct / 100) * 5.42
+coverAt = (t) => t <= 0 ? 0 : (t <= simY15 ? 15 * t / simY15 : (t <= Math.max(simY50, simY15 + 1) ? 15 + 35 * (t - simY15) / (Math.max(simY50, simY15 + 1) - simY15) : 50))
+eq33Factor = (c) => c >= 50 ? 1 : (c < 15 ? 0 : (c - 15) / 35)
+horizonYears = d3.range(1, traj.averaging_horizon_years + 1)
+soilAuto = budget.vm0033_eq33_soil_full_cover_gross_tco2_ha_yr * (1 - simAlloc / 100) * d3.mean(horizonYears, t => eq33Factor(coverAt(t)))
+agbRest = simClim.startsWith("Tropical Wet") ? budget.restored_agb_wet_tco2_ha_yr : budget.restored_agb_dry_tco2_ha_yr
+ch4Mix = (1 - simBrackishPct / 100) * budget.saline_ch4_tco2e_ha_yr + (simBrackishPct / 100) * budget.brackish_ch4_tco2e_ha_yr
 
 netRestMix = aoi.restorable_intertidal_ha * (soilAuto + agbRest - ch4Mix)
-netAllSaline = aoi.restorable_intertidal_ha * (soilAuto + agbRest - 0.308)
-netAllBrackish = aoi.restorable_intertidal_ha * (soilAuto + agbRest - 5.42)
+netAllSaline = aoi.restorable_intertidal_ha * (soilAuto + agbRest - budget.saline_ch4_tco2e_ha_yr)
+netAllBrackish = aoi.restorable_intertidal_ha * (soilAuto + agbRest - budget.brackish_ch4_tco2e_ha_yr)
 
 bcSimRows = [
-  {regime: "100% Marine Saline (>18 ppt)", tco2e: Math.round(netAllSaline)},
-  {regime: `Active Mix (${simBrackishPct}% Brackish, ${simAlloc}% Allochth.)`, tco2e: Math.round(netRestMix)},
-  {regime: "100% Estuarine Brackish (<18 ppt)", tco2e: Math.round(netAllBrackish)}
+  {regime: "100% saline (>18 ppt)", tco2e: Math.round(netAllSaline)},
+  {regime: `Mix (${simBrackishPct}% brackish, ${simAlloc}% allochth.)`, tco2e: Math.round(netRestMix)},
+  {regime: "100% brackish (<18 ppt)", tco2e: Math.round(netAllBrackish)}
 ]
 
 withDownload(Plot.plot({
   width: Math.min(width, 760), height: 220, marginLeft: 250, marginRight: 95,
-  x: {label: "VM0033 v2.1 Restoration-Only Net Removals (tCO₂e/yr over 398 ha - screening_proxy)", grid: true},
+  x: {label: `Restoration-only net removals, ${traj.averaging_horizon_years}-yr average (tCO₂e/yr over ${fmt(aoi.restorable_intertidal_ha)} ha, screening_proxy)`, grid: true},
   y: {label: null, domain: bcSimRows.map(d => d.regime)},
   marks: [
     Plot.barX(bcSimRows, {x: "tco2e", y: "regime", fill: (d, i) => ["#15803d", "#0284c7", "#b91c1c"][i], rx: 4, tip: true}),
+    Plot.ruleX([0]),
     Plot.text(bcSimRows, {x: "tco2e", y: "regime", text: d => `${d.tco2e.toLocaleString()} t/yr`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
   ]
-}), "kenya-vm0033-salinity-sandbox", "Stage C2: Interactive VM0033 v2.1 restoration-only sensitivity to IPCC climate zone (Tables 4.4/4.2), allochthonous deduction (Table 4.12), and estuarine salinity CH₄ (Table 4.14).")
+}), "kenya-vm0033-salinity-sandbox", "Stage C2: sensitivity to IPCC climate zone (Tables 4.4/4.2), the VM0033 allochthonous deduction (Sect. 8.1.4.2.7), the assumed cover trajectory (Eq. 33 gate), and brackish CH4 (IPCC Table 4.14 sensitivity).")
 ```
 
 ---
@@ -373,36 +385,53 @@ withDownload(Plot.plot({
     Plot.barY(stratumBc, {fx: "parcel", x: "metric", y: "ha", fill: "metric", rx: 3, tip: true}),
     Plot.ruleY([0])
   ]
-}), "kenya-4strata-blue-carbon", "Gazi Bay (BC-01, 471 ha) and Funzi Bay (BC-03, 886 ha) hold the mangrove carbon core, while Funzi faces 304 ha of coastal squeeze.")
+}), "kenya-4strata-blue-carbon", "Intact mangrove, restorable intertidal area and coastal-squeeze barrier per synthetic stratum.")
 ```
 
-| Kwale Stratum | Intact Mangrove (Baseline Stock) | Restorable Intertidal (`VM0033` Scope) | Coastal Squeeze Barrier | WorldPop 2024 Residents | Wet Saline vs. Brackish Restoration (`tCO₂e/yr`) | Primary `VM0033` / `CCB` / `SD VISta` Focus |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`BC-01` (Gazi Bay / Mikoko Pamoja)** | `471.0 ha` | `80.6 ha` | `74.4 ha` | `1,391` | `1,654` vs. `1,242` | Pioneer community mangrove restoration (`SDG 1, 13, 14, 15`); Kidogoweni estuary salinity stratification |
-| **`BC-02` (Msambweni / Kinondo)** | `0.0 ha` | `0.0 ha` | `6.2 ha` | `13,377` | `0` vs. `0` | Dense coastal settlement belt (`SD VISta` livelihood leakage & fuelwood demand hub!) |
-| **`BC-03` (Funzi Bay Delta)** | `886.3 ha` | `86.8 ha` | `303.7 ha` | `1,272` | `1,781` vs. `1,337` | Largest intact baseline stock + restorable flats + highest coastal squeeze barrier (`304 ha`) under `+0.48 m` SLR |
-| **`BC-04` (Ukunda / Diani Edge)** | `0.0 ha` | `6.2 ha` | `0.0 ha` | `2,015` | `127` vs. `96` | Northern urban/tourism development boundary (`GlobalFallback` tenure blind-spot test) |
+```{ojs}
+html`<table class="table table-sm" style="font-size:0.83rem;">
+  <thead><tr>
+    <th>Stratum (synthetic box)</th><th>Intact mangrove (not credited)</th><th>Restorable intertidal (VM0033 scope)</th>
+    <th>Coastal squeeze barrier</th><th>SLR accommodation space</th><th>WorldPop 2024</th><th>Wet saline vs brackish (tCO₂e/yr, ${traj.averaging_horizon_years}-yr avg)</th>
+  </tr></thead>
+  <tbody>
+    ${parcels.map(p => html`<tr>
+      <td><strong>${p.parcel_id.replace("KENYA-", "")}</strong> <small>${p.stratum_name}</small></td>
+      <td>${fmt(p.mangrove_ha, 1)} ha</td>
+      <td>${fmt(p.restorable_intertidal_ha, 1)} ha</td>
+      <td>${fmt(p.coastal_squeeze_ha, 1)} ha</td>
+      <td>${fmt(p.accommodation_space_ha, 1)} ha</td>
+      <td>${fmt(p.coastal_population_2024)}</td>
+      <td>${fmt(p.annual_saline_tco2e_yr)} vs ${fmt(p.annual_brackish_tco2e_yr)}</td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
+
 
 ---
 
 ## 7. Adversarial Twin-Track Verdict: Cross-Continent Portability & Six Stress-Tests
 
-::: {.twin-grid}
-::: {.claim-box}
-#### Track A - Cross-Continent `VM0033` Screening (`screening_proxy`)
-* **100% Open Global Proof:** Staged `7` layers (`17.30 MB`) in `EPSG:32737` (Kenya) with zero Indonesian archives, mapping **`1,730 ha`** intact baseline mangroves + **`398 ha`** restorable intertidal/wetland zones serving **`45,334`** coastal residents.
-* **Restoration-Only Blue Carbon Scope (`398 ha`):** **`8,157 tCO₂e/yr`** (Tropical Wet saline `>18 ppt`, after `25%` illustrative allochthonous deduction) vs. **`6,125 tCO₂e/yr`** (brackish `<18 ppt`, `-24.9%`) or **`3,820 tCO₂e/yr`** (Tropical Dry saline).
-* **Coastal Climate Context:** Ocean-moderated Kwale avoids `> 35 °C` inland spikes (`+0.0 d`), but still faces **`+2.29 °C` SSP5-8.5 mean coastal warming (`2060–2079`)** compounding **`+0.48 m`** 2065 sea-level rise.
-:::
-::: {.redteam-box}
-#### Track B - Red-Team Stress-Test (`FAIL_NEEDS_MITIGATION`)
-* **3 FAIL / 3 WARN / 0 PASS** across `ST-08-*`:
-  1. **`ST-08-NO-SOIL-CORES-OR-SALINITY-LOGS` (FAIL):** Belowground soil cores (`1 m`), LOI/δ¹³C allochthonous tests, and porewater salinity logs are mandatory for `VM0033` issuance.
-  2. **`ST-08-SLR-COASTAL-SQUEEZE-2065` (FAIL):** **`68.9%`** of the landward mangrove margin faces coastal squeeze under `+0.48 m` 2065 SLR (requires Rod Surface Elevation Tables!).
-  3. **`ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA` (FAIL):** Open global GIS cannot verify **Kenya Forest Service CFA** co-management, **Kenya's Carbon Markets Regulations 2024 Reg. 29 (`≥40%` community benefit-sharing)**, **CCB Gold** biodiversity, or **SD VISta** household SDG baselines.
-  4. **3 WARNs:** Brackish `<18 ppt` CH₄ (`-24.9%` Wet / `-53.2%` Dry), `3.5 m` tidal aliasing, and `+2.29 °C` SSP5-8.5 coastal warming (`2060–2079`).
-:::
-:::
+```{ojs}
+statusCount = d3.rollup(checks, v => v.length, c => c.status)
+html`<div class="twin-grid">
+<div class="claim-box">
+<h4>Track A - Restoration-Only <code>VM0033</code> v2.1 Screening (<code>screening_proxy</code>)</h4>
+<ul>
+<li><strong>Open global data only:</strong> <code>EPSG:32737</code>, mapping ${fmt(aoi.mangrove_2021_ha)} ha intact mangroves (not credited) and <strong>${fmt(aoi.restorable_intertidal_ha)} ha</strong> restorable intertidal/wetland area; ${fmt(aoi.coastal_population_2024)} coastal residents (WorldPop 2024).</li>
+<li><strong>Net removals (${traj.averaging_horizon_years}-yr average, assumed cover trajectory):</strong> <strong>${fmt(budget.annual_saline_tco2e_yr)} tCO₂e/yr</strong> (Tropical Wet, saline) vs ${fmt(budget.annual_brackish_tco2e_yr)} (brackish sensitivity, -${budget.brackish_salinity_haircut_pct}%) or ${fmt(budget.annual_dry_climate_saline_tco2e_yr)} (Tropical Dry, saline).</li>
+<li><strong>Coastal climate:</strong> SSP5-8.5 adds +${clim.ssp585_2060_2079_tas_delta_c} °C mean warming by 2060-2079 (HD35 change +${clim.ssp585_horizon_2040_2079_hd35_delta_days} d) alongside +${clim.slr_ssp585_2065_m} m sea-level rise by 2065.</li>
+</ul>
+</div>
+<div class="redteam-box">
+<h4>Track B - Red-Team Stress-Test (<code>${bcData.twin_track.stress_test.overall_status}</code>)</h4>
+<ul>
+<li><strong>${statusCount.get("FAIL") || 0} FAIL / ${statusCount.get("WARN") || 0} WARN / ${statusCount.get("PASS") || 0} PASS</strong> across <code>ST-08-*</code>: no soil cores, allochthonous tests, cover mapping or salinity logs; <strong>${aoi.coastal_squeeze_risk_pct}%</strong> of the landward mangrove margin faces coastal squeeze; land tenure, KFS CFA agreements, Reg. 29 benefit sharing (public and community land only), CCB Gold and SD VISta baselines unverified; tidal-stage aliasing and coastal warming warnings.</li>
+</ul>
+</div>
+</div>`
+```
 
 ```{ojs}
 Inputs.table(checks.map(c => ({
@@ -412,8 +441,10 @@ Inputs.table(checks.map(c => ({
 })), {layout: "auto"})
 ```
 
-**Run every line of Python live:** [Notebook 08 - Kwale, Kenya Blue Carbon (VM0033 + CCB + SD VISta) Code Walkthrough](notebooks/08-blue-carbon-code.qmd).
+**Run every line of Python live:** [Notebook 08 - Kwale, Kenya Blue Carbon (VM0033 v2.1 + CCB + SD VISta) Code Walkthrough](notebooks/08-blue-carbon-code.qmd).
 
 ## References
 ::: {#refs}
 :::
+
+**Flagship counterpart:** [Chapter 08 - Jambi VM0033 Gate & CCB / SD VISta](jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) · **End of the playbook:** return to [Start Here](guide/index.qmd) or the [Notebooks overview](notebooks/index.qmd).

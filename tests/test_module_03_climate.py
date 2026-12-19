@@ -119,6 +119,36 @@ def test_mece_fire_conservation_complete_year_denominator_and_fail_closed_nprt()
         nprt.summarize_cmip6_longevity(cckp_dup)
 
 
+def test_low_valid_mcd64a1_months_are_unmapped_not_zero_burn() -> None:
+    """A month MODIS could not map (QA bit 1 share < 50%, e.g. Oct 2015 haze) must not count as 0 ha."""
+    hist = _load("m03_hist", "historical_forensics.py")
+    dates = pd.date_range("2012-01-01", periods=72, freq="MS")
+    rng = np.random.default_rng(3)
+    pr = rng.gamma(5.0, 45.0, size=72)
+    burned = np.zeros(72, dtype=float)
+    burned[45] = 900.0  # 2015-10 burn reported by a degraded month (would be underestimated)
+    valid = np.full(72, 100.0)
+    valid[44:47] = [0.6, 0.0, 0.0]  # 2015-09..11 unmapped
+    df_hist = pd.DataFrame(
+        {
+            "year_month": [d.strftime("%Y-%m") for d in dates],
+            "chirps_precip_mm": pr,
+            "era5_precip_mm": pr,
+            "era5_temp_2m_c": rng.normal(26.2, 0.5, size=72),
+            "era5_dewpoint_2m_c": rng.normal(23.8, 0.4, size=72),
+            "mcd64a1_burned_ha": burned,
+            "mcd64a1_valid_data_pct": valid,
+        }
+    )
+    summary = hist.analyze_historical_climate_and_fire(df_hist, aoi_total_area_ha=40000.0, monitoring_start="2017-01")
+    assert summary.unmapped_burn_months == 3
+    assert summary.missing_burn_months == 0  # product exists; it is unmapped, not missing
+    assert summary.fire_season_unmapped_years == [2015]
+    assert summary.fire_forensics["total_burned_ha_observed"] == 0.0  # unmapped burn excluded, not counted
+    assert summary.complete_fire_years == 6  # completeness follows product availability
+    assert summary.monthly_df.loc[44:46, "mcd64a1_burned_ha"].isna().all()
+
+
 def test_spatial_burn_forensics_clips_to_aoi_handles_bowtie_and_computes_area_weighted_canal() -> None:
     hist = _load("m03_hist", "historical_forensics.py")
     aoi_bbox = [103.68, -1.54, 103.90, -1.34]

@@ -39,6 +39,32 @@ jobs:
         with:
           version: "1.11.9"
 
+      - name: Verify every Python page has committed frozen output
+        # CI has no Python stack, so a page with a {python} cell and no docs/_freeze entry would make
+        # Quarto try to execute it and fail (or publish without outputs). Fail early with a clear message.
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          docs = pathlib.Path("docs")
+          cell = re.compile(r"^```\{python", re.MULTILINE)
+          missing, checked = [], 0
+          for qmd in sorted(docs.rglob("*.qmd")):
+              rel = qmd.relative_to(docs)
+              if rel.parts[0] in {"_site", "_freeze"}:
+                  continue
+              if not cell.search(qmd.read_text(encoding="utf-8")):
+                  continue
+              checked += 1
+              frozen = docs / "_freeze" / rel.with_suffix("") / "execute-results" / "html.json"
+              if not frozen.exists():
+                  missing.append(f"{rel} -> {frozen}")
+          if missing:
+              print("ERROR: Python pages without committed frozen output. Run a local full render with QUARTO_PYTHON set, then commit docs/_freeze/:")
+              print("\n".join(missing))
+              sys.exit(1)
+          print(f"Verified committed frozen output for {checked} Python pages.")
+          EOF
+
       - name: Render Quarto site (reuse committed _freeze, zero Python in CI)
         run: quarto render docs -M freeze:true
 

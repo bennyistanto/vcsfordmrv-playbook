@@ -5,13 +5,18 @@ Implements the Adversarial Twin-Track contract for Module 01:
    - Internal parcel topology & equal-area CRS validation (`EPSG:6933` for area, `EPSG:32748`
      for local metric distances/compactness, `EPSG:4326` for VCS v5 export).
    - Strict Indonesia Mineral-Soil Peatland Screening Gate using PRIMS BRGM + KLHK KHG.
-   - Optional 10-year pre-project historical non-forest eligibility screen (multi-band JRC TMF
-     `AnnualChanges` reduced conservatively across all bands/years).
+   - Optional pre-project forest-history eligibility screen. Default rule follows VM0047 v1.1
+     (2025-05-14) Sec 4.4.1(1): exclude area-based land that was managed forest (for wood products)
+     in the prior 10 years (managed-forest proxy layer); JRC TMF forest presence (classes 1/2/4)
+     is reported and flagged for verification. A stricter `conservative_non_forest` playbook rule
+     is available but is not a VM0047 v1.1 area-based requirement.
 2. VVB Red-Team Stress-Test Artifact:
    - `ST-01-TOPOLOGY`: Invalid geometries, duplicates, overlaps, and slivers audit.
    - `ST-01-PEAT-EDGE`: Metric distance from eligible mineral parcels to nearest peat boundary.
    - `ST-01-PEAT-SOURCE-DRIFT`: Symmetric-difference disagreement between PRIMS BRGM and KLHK KHG.
    - `ST-01-FOREST-DEF-DRIFT`: Indonesia forest-definition drift (JRC TMF vs. loss-adjusted Hansen 30%).
+   - `ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT`: forest present in the window whose management
+     history (wood products or not) must be verified.
 
 NOTE:
 - Internal topology checks + authoritative PRIMS BRGM / KLHK peatland screening are tagged
@@ -45,6 +50,14 @@ from shapely.ops import unary_union
 from vcsdmrv.schemas import build_twin_track_envelope, validate_against_schema
 
 AREA_EPSILON_HA = 1e-4  # 1 m^2 tolerance to ignore touching edges
+
+# JRC TMF AnnualChanges forest classes (JRC TMF Data Users Guide v2025, "Annual change collection"):
+# 1 undisturbed TMF, 2 degraded TMF, 4 forest regrowth. Class 3 is "deforested land" (non-forest),
+# 5 water, 6 other land cover.
+JRC_TMF_FOREST_CLASSES: tuple[int, ...] = (1, 2, 4)
+
+# KLHK national land-cover class used as a managed-forest (wood production) proxy.
+KLHK_MANAGED_FOREST_CLASSES: tuple[str, ...] = ("Hutan Tanaman",)
 
 
 @dataclass(frozen=True)
@@ -426,26 +439,49 @@ def screen_historical_forest_eligibility(
     *,
     jrc_tmf_raster_path: Path,
     hansen_comparison_raster_path: Path | None = None,
-    jrc_forest_classes: tuple[int, ...] = (1, 2, 3, 4),
+    jrc_forest_classes: tuple[int, ...] = JRC_TMF_FOREST_CLASSES,
     hansen_forest_threshold: int = 30,
     max_historical_forest_pct: float = 10.0,
     max_peat_overlap_pct: float = 0.0,
+    managed_forest_gdf: gpd.GeoDataFrame | None = None,
+    max_managed_forest_pct: float = 0.0,
+    eligibility_rule: str = "vm0047_v1_1_area_based",
+    equal_area_crs: str = "EPSG:6933",
 ) -> tuple[gpd.GeoDataFrame, list[dict[str, Any]]]:
-    """Screen 10-year pre-project non-forest eligibility (VM0047) and test forest-definition drift.
+    """Screen pre-project forest history for VM0047 eligibility and test forest-definition drift.
 
-    For multi-band JRC TMF `AnnualChanges` stacks (e.g., 10 annual bands for 2014-2023), reduces
-    conservatively across time: a pixel counts as historically forested if ANY valid annual band
-    falls in `jrc_forest_classes` (default `(1, 2, 3, 4)` = undisturbed, degraded, deforested,
-    and regrowth, catching recent clearing/harvest within the 10-year window).
+    Two rules are available (`eligibility_rule`):
+
+    * ``"vm0047_v1_1_area_based"`` (default). VM0047 v1.1 (2025-05-14) Section 4.4.1(1) excludes
+      area-based project land that "met the definition of managed forest at any point in the
+      10-year period" before the start date; "managed forest" (Section 3) is forest land managed
+      for wood products. Forest that was NOT so managed is not excluded (v1.1 allows enhancement of
+      existing forest). The parcel is excluded when it overlaps `managed_forest_gdf` by more than
+      `max_managed_forest_pct`. JRC TMF forest presence is reported, and flagged for verification,
+      but does not by itself exclude the parcel.
+    * ``"conservative_non_forest"``. A stricter PLAYBOOK choice, not a VM0047 v1.1 area-based
+      requirement: exclude parcels whose JRC TMF ever-forest share exceeds
+      `max_historical_forest_pct`. (The "<10% pre-existing woody cover" test in VM0047 applies to
+      the census-based approach, Section 4.3(8).)
+
+    JRC TMF `AnnualChanges` classes (JRC TMF Data Users Guide v2025, "Annual change collection"):
+    1 undisturbed TMF, 2 degraded TMF, 3 deforested land, 4 forest regrowth, 5 water, 6 other land
+    cover. Class 3 is NON-forest, so the forest set is (1, 2, 4). A pixel counts as forested in the
+    window if ANY valid annual band is in `jrc_forest_classes`.
 
     NOTE:
     - Raster-only screening is `screening_proxy` and MUST NOT be claimed as issuance-ready
       compliance without high-resolution visual interpretation (e.g., Planet NICFI) or field plots.
+    - `managed_forest_gdf` is a proxy: national land cover such as KLHK `Hutan Tanaman` is a single
+      snapshot, not 10-year management records. Management history must be verified from
+      concession, harvest and land-use records.
     - Parcels with 0 valid pixels or outside the raster extent are marked conservatively as
       `NaN` / ineligible (never silently treated as 0% forest).
     - `hansen_comparison_raster_path` should represent loss-adjusted pre-project tree cover so
       pre-2014 clearing is not conflated with monoculture plantation drift.
     """
+    if eligibility_rule not in ("vm0047_v1_1_area_based", "conservative_non_forest"):
+        raise ValueError(f"Unknown eligibility_rule: {eligibility_rule!r}")
     out_gdf = parcels_wgs84.reset_index(drop=True).copy()
     jrc_pcts: list[float] = []
     hansen_pcts: list[float | None] = []
@@ -505,28 +541,83 @@ def screen_historical_forest_eligibility(
     if hansen_comparison_raster_path is not None:
         out_gdf["hansen_tree_cover_pct"] = hansen_pcts
 
+    # Managed-forest overlap (VM0047 v1.1 Section 4.4.1(1) proxy), computed in equal-area CRS.
+    managed_pcts: list[float | None]
+    if managed_forest_gdf is not None and len(managed_forest_gdf):
+        mf = managed_forest_gdf.to_crs(equal_area_crs)
+        mf_union = mf.geometry.union_all() if hasattr(mf.geometry, "union_all") else mf.geometry.unary_union
+        parcels_ea = out_gdf.to_crs(equal_area_crs)
+        managed_pcts = [
+            round(100.0 * float(g.intersection(mf_union).area) / float(g.area), 2) if g.area > 0 else 0.0
+            for g in parcels_ea.geometry
+        ]
+    else:
+        managed_pcts = [None] * len(out_gdf)
+    out_gdf["managed_forest_proxy_pct"] = managed_pcts
+
     eligible = list(out_gdf["eligible_mineral_arr"])
     reasons = list(out_gdf["exclusion_reason"])
+    forest_present_ids: list[str] = []
     for idx, pct in enumerate(jrc_pcts):
         if not eligible[idx]:
             continue
+        pid = str(out_gdf.loc[idx, "parcel_id"])
         if math.isnan(pct):
             eligible[idx] = False
             reasons[idx] = (
                 "JRC TMF historical eligibility indeterminate (all-NoData or outside raster extent); "
                 "conservatively marked ineligible pending high-res verification."
             )
-        elif pct > max_historical_forest_pct:
+            continue
+        mpct = managed_pcts[idx]
+        if mpct is not None and mpct > max_managed_forest_pct:
             eligible[idx] = False
             reasons[idx] = (
-                f"Historical forest/clearing cover ({pct:.2f}% JRC TMF classes {jrc_forest_classes}) "
-                f"exceeds VM0047 non-forest screening threshold ({max_historical_forest_pct:.1f}%)."
+                f"Overlaps a managed-forest proxy ({mpct:.2f}% of parcel); VM0047 v1.1 Sec 4.4.1(1) "
+                "excludes land that was managed forest (for wood products) in the prior 10 years. "
+                "Verify management records."
             )
+            continue
+        if pct > max_historical_forest_pct:
+            if eligibility_rule == "conservative_non_forest":
+                eligible[idx] = False
+                reasons[idx] = (
+                    f"JRC TMF forest presence ({pct:.2f}%, classes {jrc_forest_classes}) exceeds the "
+                    f"playbook's conservative non-forest screen ({max_historical_forest_pct:.1f}%); "
+                    "this is stricter than VM0047 v1.1 for the area-based approach."
+                )
+            else:
+                forest_present_ids.append(pid)
 
     out_gdf["eligible_mineral_arr"] = eligible
     out_gdf["exclusion_reason"] = reasons
 
     stress_checks: list[dict[str, Any]] = []
+    if eligibility_rule == "vm0047_v1_1_area_based":
+        stress_checks.append(
+            {
+                "check_id": "ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT",
+                "attack_vector": (
+                    "Forest present in the 10-year window: was it managed for wood products "
+                    "(VM0047 v1.1 Sec 4.4.1(1))?"
+                ),
+                "status": "WARN" if forest_present_ids else "PASS",
+                "observed_value": forest_present_ids,
+                "threshold": max_historical_forest_pct,
+                "interpretation": (
+                    f"{len(forest_present_ids)} eligible parcel(s) have >{max_historical_forest_pct:.0f}% JRC TMF "
+                    "forest (classes 1/2/4) in the window. Under VM0047 v1.1 this does not exclude them unless "
+                    "the forest was managed for wood products; VVB will ask for management records. "
+                    + (
+                        "No managed-forest layer was supplied, so management could not be screened."
+                        if managed_forest_gdf is None
+                        else "The managed-forest proxy is a single land-cover snapshot, not 10-year records."
+                    )
+                    if forest_present_ids
+                    else "No eligible parcel has material JRC TMF forest presence in the window."
+                ),
+            }
+        )
     if nodata_parcel_ids:
         stress_checks.append(
             {
@@ -543,9 +634,17 @@ def screen_historical_forest_eligibility(
         )
 
     if hansen_comparison_raster_path is not None:
-        jrc_elig_ha = float(out_gdf.loc[out_gdf["eligible_mineral_arr"], "area_ha"].sum())
+        # Compare the two forest maps directly (independent of the eligibility rule): area of
+        # non-peat parcels each map calls non-forest (forest share <= max_historical_forest_pct).
+        non_peat = out_gdf["peat_overlap_pct"] <= max_peat_overlap_pct
+        jrc_nonforest_mask = (
+            non_peat
+            & out_gdf["jrc_tmf_forest_pct"].notna()
+            & (out_gdf["jrc_tmf_forest_pct"] <= max_historical_forest_pct)
+        )
+        jrc_elig_ha = float(out_gdf.loc[jrc_nonforest_mask, "area_ha"].sum())
         hansen_elig_mask = (
-            (out_gdf["peat_overlap_pct"] <= max_peat_overlap_pct)
+            non_peat
             & out_gdf["hansen_tree_cover_pct"].notna()
             & (out_gdf["hansen_tree_cover_pct"] <= max_historical_forest_pct)
         )
@@ -563,7 +662,7 @@ def screen_historical_forest_eligibility(
                 "interpretation": (
                     f"JRC TMF ({jrc_elig_ha:.1f} ha) and Hansen ({hansen_elig_ha:.1f} ha) agree within {drift_pct:.1f}%."
                     if status == "PASS"
-                    else f"Eligible ARR area diverges by {drift_pct:.1f}% (JRC TMF={jrc_elig_ha:.1f} ha vs. "
+                    else f"Non-forest (non-peat) parcel area diverges by {drift_pct:.1f}% (JRC TMF={jrc_elig_ha:.1f} ha vs. "
                     f"Hansen={hansen_elig_ha:.1f} ha), indicating likely oil palm/rubber/pulpwood monoculture "
                     "confusion; verify against KLHK land cover and high-res Planet NICFI."
                 ),
@@ -589,6 +688,8 @@ def run_module_01(
     max_peat_overlap_pct: float = 0.0,
     repair_topology: bool = True,
     output_dir: Path | None = None,
+    managed_forest_gdf: gpd.GeoDataFrame | None = None,
+    eligibility_rule: str = "vm0047_v1_1_area_based",
 ) -> dict[str, Any]:
     """Execute full Module 01 Twin-Track pipeline and optionally write validated outputs."""
     topo = validate_vcs_boundaries(
@@ -619,6 +720,9 @@ def run_module_01(
             jrc_tmf_raster_path=jrc_tmf_raster_path,
             hansen_comparison_raster_path=hansen_comparison_raster_path,
             max_peat_overlap_pct=max_peat_overlap_pct,
+            managed_forest_gdf=managed_forest_gdf,
+            eligibility_rule=eligibility_rule,
+            equal_area_crs=equal_area_crs,
         )
 
     used_global_peat_fallback = "GLOBAL_PEATMAP_FALLBACK" in gate_summary["sources_checked"]
@@ -664,7 +768,11 @@ def run_module_01(
     )
     verra_clauses = ["VCS-v5-GeoReq-CRS", "VCS-v5-GeoReq-Topology"]
     if used_raster_proxy:
-        verra_clauses.append("VM0047-Applicability-NonForest")
+        verra_clauses.append(
+            "VM0047-v1.1-4.4.1(1)-ManagedForest"
+            if eligibility_rule == "vm0047_v1_1_area_based"
+            else "Playbook-Conservative-NonForest-Screen"
+        )
 
     all_stress_checks = [topo_check, *peat_checks, *forest_checks]
     vvb_flags = [
@@ -728,8 +836,10 @@ def run_module_01(
         )
     if used_raster_proxy:
         assumptions.append(
-            "NOTE: Historical non-forest screening uses medium-resolution JRC TMF proxy; "
-            "independent high-resolution interpretation (e.g., Planet NICFI) or field evidence is required for issuance-ready VM0047 audit."
+            f"NOTE: Forest-history screening (rule={eligibility_rule}) uses medium-resolution JRC TMF "
+            "(forest = classes 1/2/4) and, if supplied, a land-cover managed-forest proxy; management "
+            "records plus high-resolution interpretation (e.g., Planet NICFI) or field evidence are "
+            "required for issuance-ready VM0047 audit."
         )
 
     summary_parts = [
@@ -738,7 +848,7 @@ def run_module_01(
         f"excluded {excluded_peat_count} peatland parcel(s)",
     ]
     if used_raster_proxy:
-        summary_parts.append(f"excluded {excluded_forest_count} historical-forest/NoData parcel(s)")
+        summary_parts.append(f"excluded {excluded_forest_count} managed-forest/forest-history/NoData parcel(s)")
 
     twin_track = build_twin_track_envelope(
         module_id="01_boundaries_eligibility",

@@ -240,8 +240,9 @@ docs/_freeze/site_libs/
 docs/_freeze/**/libs/
 # Internal local workspace notes and tooling (kept local, excluded from public repo)
 .agents/
+.claude/
 AGENTS.md
 HANDOFF.md
 !.env.example
-
+AUDIT_REPORT.md
 

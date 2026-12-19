@@ -1,22 +1,23 @@
 """CLI & Python orchestrator for Module 08: Coastal Blue Carbon (VM0033 v2.1) + CCB Gold + SD VISta.
 
-Runs 100% offline against `data/aois/kenya_vm0033_ccb/` (Kwale / Gazi Bay — Mikoko Pamoja Corridor,
-Kenya, `EPSG:32737` UTM Zone 37S) using 100% open global datasets (`GlobalFallback` mode — zero
-Indonesian national files required, proving true cross-continent portability!):
+Runs offline against `data/aois/kenya_vm0033_ccb/` (Kwale / Gazi Bay, Kenya, `EPSG:32737` UTM Zone 37S)
+using open global datasets only (`GlobalFallback` mode: no Indonesian national files required):
 1. Builds an AOI-clipped 250 m coastal lattice (`EPSG:32737`) sampling ESA WorldCover v200 (class 95
-   Mangroves, 80 Water, 50 Built-up), USGS Global Mangrove 2000, JRC Global Surface Water occurrence,
+   Mangroves, 80 Water, 50 Built-up), the USGS 2000 global mangrove map (Giri et al. 2011; not Global Mangrove Watch), JRC Global Surface Water occurrence,
    HLS optical Combined Mangrove Recognition Index (`CMRI = NDVI - NDWI`), linear-power Sentinel-1 VH,
    Google GEM-15 + COPDEM (`EGM2008`) coastal elevation & inland slope, and WorldPop 2024 Kenya density.
-2. Evaluates 4 Kwale coastal diagnostic strata (`KENYA-BC-01`..`04`) spanning Gazi Bay (Mikoko Pamoja),
-   Kinondo / Msambweni coastal settlement edge, Funzi Bay estuarine mangroves, and inland accommodation zone.
-3. Computes screening-only VM0033 v2.1 & IPCC Ch. 4 Coastal Wetlands carbon budgets (enforcing mandatory
-   25% allochthonous deduction + comparing saline >18 ppt vs brackish <18 ppt CH4), coastal squeeze
+2. Evaluates 4 SYNTHETIC Kwale diagnostic strata (`KENYA-BC-01`..`04`, hand-drawn boxes, not project
+   boundaries): Gazi Bay, Kinondo / Msambweni coastal edge, Funzi Bay, and the Ukunda / Diani edge. The Gazi Bay
+   box is NOT the boundary of the Mikoko Pamoja project.
+3. Computes screening-only VM0033 v2.1 restoration budgets (Eq. 33 soil default gated by an assumed crown-cover
+   trajectory, 25% placeholder allochthonous deduction, Eq. 60 saline CH4 vs IPCC Table 4.14 brackish CH4
+   sensitivity), coastal squeeze
    vulnerability under +0.48 m 2065 sea-level rise, and 2040-2079 CCKP CMIP6 Kenya extremes.
 4. Emits strict RFC-8259 JSON Twin-Track outputs (`twin_track_report.json` validated against
    `stress_test_schema.json`) and web bundles under `docs/data/kenya_vm0033_ccb/`.
 
 NOTE (`screening_proxy` ONLY):
-- Satellite mangrove extent & IPCC Ch. 4 defaults NEVER substitute for 1 m field soil cores,
+- Satellite mangrove extent & default factors NEVER substitute for field soil cores, crown-cover mapping,
   allochthonous mineral-sediment testing, porewater salinity logs, local allometric plots, KFS CFA
   co-management agreements, or verified SD VISta household impact surveys.
 """
@@ -88,30 +89,30 @@ def _sample_raster_crs_safe(
 
 
 def _build_default_kwale_strata() -> gpd.GeoDataFrame:
-    """Four Kwale / Gazi Bay diagnostic strata across Kenya's Mikoko Pamoja & Funzi Bay Blue Carbon corridor."""
+    """Four SYNTHETIC Kwale diagnostic strata (hand-drawn boxes; none is a project boundary)."""
     specs = [
         (
             "KENYA-BC-01",
-            "Gazi_Bay_Mikoko_Pamoja_Core",
-            "Gazi Bay intertidal mangrove creek & Kidogoweni estuary (Mikoko Pamoja pioneer Blue Carbon zone); tests brackish salinity CH4 & tidal aliasing.",
+            "Gazi_Bay_Synthetic_Box",
+            "Synthetic box over Gazi Bay creeks and the Kidogoweni estuary (NOT the Mikoko Pamoja project boundary); tests brackish salinity CH4 & tidal aliasing.",
             39.495, -4.448, 39.535, -4.408,
         ),
         (
             "KENYA-BC-02",
             "Kinondo_Msambweni_Coastal_Squeeze",
-            "Msambweni / Kinondo coastal fringe with dense settlements & coral-rag elevation; tests 2065 sea-level rise coastal squeeze & SD VISta community reach.",
+            "Synthetic box over the Msambweni / Kinondo coastal fringe; tests 2065 sea-level rise coastal squeeze & SD VISta community reach.",
             39.465, -4.495, 39.505, -4.455,
         ),
         (
             "KENYA-BC-03",
             "Funzi_Bay_Southern_Mangrove_Delta",
-            "Funzi Bay southern intertidal mangrove basin & mudflats; tests VM0033 restorable tidal-flat potential & allochthonous sediment deduction.",
+            "Synthetic box over the Funzi Bay intertidal basin & mudflats; tests VM0033 restorable tidal-flat potential & allochthonous deduction.",
             39.425, -4.545, 39.468, -4.502,
         ),
         (
             "KENYA-BC-04",
             "Ukunda_Diani_Northern_Edge",
-            "Northern coastal urban/tourism edge near Ukunda/Diani; tests GlobalFallback tenure blind spots & built-up landward barrier.",
+            "Synthetic box over the Ukunda / Diani coastal edge; tests GlobalFallback tenure blind spots & built-up landward barrier.",
             39.535, -4.405, 39.575, -4.365,
         ),
     ]
@@ -163,6 +164,121 @@ def _summarize_cckp_kenya(cckp: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web: bool) -> dict[str, Any]:
+    """Gate 0 only (e.g. inland Jambi, Chapter 08): decide VM0033 applicability from bundled land cover and coast distance."""
+    bc = _load_bc()
+    bc_params = cfg.get("blue_carbon_parameters", {})
+    aoi_wgs = box(*ctx.bbox_wgs84)
+    aoi_ea = gpd.GeoSeries([aoi_wgs], crs="EPSG:4326").to_crs(ctx.equal_area_crs).iloc[0]
+    aoi_ea_ha = float(aoi_ea.area / 10_000.0)
+
+    lc_path = Path(catalog.resolve("klhk_landcover_2024", resolution_order=["bundled"]).uri)
+    lc = gpd.read_parquet(lc_path).to_crs(ctx.equal_area_crs)
+    lc = lc[lc.intersects(aoi_ea)].copy()
+    lc["geometry"] = lc.geometry.intersection(aoi_ea)
+    lc["ha"] = lc.geometry.area / 10_000.0
+    code_col, name_col = "ID_Penutu4", "KELAS_PL"
+    by_class = (
+        lc.groupby([code_col, name_col])["ha"].sum().reset_index().sort_values("ha", ascending=False)
+    )
+    landcover_by_class = [
+        {"klhk_code": int(r[code_col]), "class_name": str(r[name_col]), "area_ha": round(float(r["ha"]), 1),
+         "share_pct": round(100.0 * float(r["ha"]) / aoi_ea_ha, 2)}
+        for _, r in by_class.iterrows()
+    ]
+    codes = lc[code_col].astype(int)
+    mangrove_ha = float(lc.loc[codes.isin(list(bc.KLHK_MANGROVE_CODES)), "ha"].sum())
+    pond_ha = float(lc.loc[codes == bc.KLHK_AQUACULTURE_POND_CODE, "ha"].sum())
+    lc_covered_ha = float(lc["ha"].sum())
+
+    coast_cfg = bc_params.get("coastline", {})
+    coast_km = None
+    coast_src = "not available"
+    coast_path = REPO_ROOT / str(coast_cfg.get("source_path", ""))
+    if coast_cfg.get("source_path") and coast_path.exists():
+        from shapely.ops import unary_union
+
+        land = gpd.read_file(coast_path).to_crs(ctx.local_metric_crs)
+        merged = unary_union(land.geometry.buffer(50.0))  # close sliver gaps between simplified province polygons
+        parts = list(getattr(merged, "geoms", [merged]))
+        aoi_m = gpd.GeoSeries([aoi_wgs], crs="EPSG:4326").to_crs(ctx.local_metric_crs).iloc[0]
+        coast_km = min(aoi_m.distance(g.exterior) for g in parts) / 1000.0  # exteriors only: interior holes are slivers
+        coast_src = str(coast_cfg.get("description", coast_cfg["source_path"]))
+
+    gate, check, flag = bc.evaluate_vm0033_gate0(
+        mangrove_ha=mangrove_ha,
+        aquaculture_pond_ha=pond_ha,
+        coast_distance_km=coast_km,
+        coast_tolerance_km=float(coast_cfg.get("tolerance_km", 5.0)),
+        min_coast_distance_km=float(bc_params.get("gate0_min_coast_distance_km", 10.0)),
+        land_cover_source="KLHK national land cover 2024 (bundled klhk_landcover_2024), clipped to the AOI in EPSG:6933",
+        coastline_source=coast_src,
+    )
+    limits_check = {
+        "check_id": "ST-08-GATE0-EVIDENCE-LIMITS",
+        "attack_vector": "Treating a land-cover and coast-distance screen as proof that no tidal influence exists",
+        "status": "WARN",
+        "observed_value": {
+            "land_cover_covered_share_pct": round(100.0 * lc_covered_ha / aoi_ea_ha, 2),
+            "coast_tolerance_km": gate["coast_tolerance_km"],
+            "not_assessed": gate["not_assessed"],
+        },
+        "threshold": {"tide_and_salinity_survey_required_to_overturn": True},
+        "interpretation": (
+            "Gate 0 relies on a national land-cover map (minimum mapping unit applies) and a simplified province coastline. "
+            "It does not measure river tidal reach or salinity. The block holds for mapped evidence only."
+        ),
+    }
+    checks = [check, limits_check]
+    flags = [f for f in [flag] if f]
+
+    envelope = build_twin_track_envelope(
+        module_id="08_blue_carbon_vm0033",
+        project_id=ctx.project_id,
+        compliance_level="screening_proxy",
+        verra_clauses=["VCS-v5-VM0033-v2.1-Applicability-Screen-Gate0", "CCB-v3.1-Gold-Target-Unverified", "SD-VISta-v1.0-Target-Unverified"],
+        claim_summary=(
+            f"Gate 0 on {aoi_ea_ha:,.0f} ha ({ctx.aoi_id}): KLHK 2024 land cover maps {mangrove_ha:,.1f} ha mangrove and "
+            f"{pond_ha:,.1f} ha aquaculture ponds; nearest coast {('%.1f km' % coast_km) if coast_km is not None else 'not measured'}. "
+            f"Outcome: {gate['outcome']}. No VM0033 carbon budget is computed."
+        ),
+        claim_metrics=_sanitize_json({
+            "aoi_summary": {"aoi_id": ctx.aoi_id, "aoi_area_ha": round(aoi_ea_ha, 1), "land_cover_covered_ha": round(lc_covered_ha, 1)},
+            "vm0033_gate0": gate,
+            "landcover_by_class": landcover_by_class,
+        }),
+        assumptions=[
+            "NOTE (Gate 0 rule): the 0 ha mangrove/pond test and the minimum coast distance are playbook screening choices, not Verra text.",
+            f"NOTE (Coastline): {coast_src}; distance accurate to about +/- {gate['coast_tolerance_km']:.0f} km.",
+            "NOTE (CCB / SD VISta): village co-benefit screening for this AOI comes from Module 04 (BPS PODES 2024 villages), not from this gate.",
+        ],
+        stress_checks=_sanitize_json(checks),
+        vvb_priority_flags=flags,
+        validate=True,
+    )
+    report_path = out_dir / "twin_track_report.json"
+    report_path.write_text(json.dumps(_sanitize_json(envelope), indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+    if export_web:
+        sub = cfg.get("data_mode", {}).get("web_export_subdir", ctx.aoi_id)
+        web_dir = REPO_ROOT / "docs" / "data" / sub
+        web_dir.mkdir(parents=True, exist_ok=True)
+        (web_dir / "bc_gate_summary.json").write_text(
+            json.dumps(_sanitize_json({"project_id": ctx.project_id, "aoi_id": ctx.aoi_id, "bbox_wgs84": list(ctx.bbox_wgs84), "twin_track": envelope}), allow_nan=False),
+            encoding="utf-8",
+        )
+    return {
+        "project_id": ctx.project_id,
+        "mode": "gate0_only",
+        "overall_status": envelope["stress_test"]["overall_status"],
+        "gate0_outcome": gate["outcome"],
+        "mangrove_ha": gate["mangrove_ha"],
+        "aquaculture_pond_ha": gate["aquaculture_pond_ha"],
+        "coast_distance_km": gate["coast_distance_km"],
+        "report_path": str(report_path),
+    }
+
+
 def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     """Execute Module 08 (Kwale / Gazi Bay, Kenya Coastal Blue Carbon VM0033 + CCB + SD VISta) offline."""
     ctx = load_project_context(config_path, repo_root=REPO_ROOT)
@@ -171,6 +287,8 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     bc_params = cfg.get("blue_carbon_parameters", {})
     out_dir = ctx.outputs_dir / "08_blue_carbon_vm0033"
     out_dir.mkdir(parents=True, exist_ok=True)
+    if bc_params.get("run_mode") == "gate0_only":
+        return _run_gate0_only(ctx, catalog, cfg, out_dir, export_web)
 
     def _res(ds_id: str) -> Path:
         return Path(catalog.resolve(ds_id, resolution_order=["bundled"]).uri)
@@ -346,6 +464,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                 "coastal_squeeze_ha": sq_ha,
                 "coastal_population_2024": pop_p,
                 "mean_cmri_2024": round(float(np.nanmean(sub["cmri_2024"])), 3) if sub["cmri_2024"].notna().any() else None,
+                "analysis_unit_type": "synthetic_box_not_a_project_parcel",
                 "annual_saline_tco2e_yr": p_bud["annual_saline_tco2e_yr"],
                 "annual_brackish_tco2e_yr": p_bud["annual_brackish_tco2e_yr"],
             }
@@ -378,6 +497,16 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         climate_summary=climate_summary,
         cfg=cfg,
     )
+    gate0, gate0_check, _ = bc.evaluate_vm0033_gate0(
+        mangrove_ha=mangrove_2021_ha,
+        aquaculture_pond_ha=0.0,
+        coast_distance_km=0.0 if bool(is_ocean.any()) else None,
+        coast_tolerance_km=0.25,
+        min_coast_distance_km=float(bc_params.get("gate0_min_coast_distance_km", 10.0)),
+        land_cover_source="ESA WorldCover v200 class 95 (Mangroves), 30 m stack",
+        coastline_source="AOI lattice contains open-water / ocean cells (WorldCover 80 or JRC GSW >= 75%)",
+    )
+    checks = [gate0_check] + checks
 
     envelope = build_twin_track_envelope(
         module_id="08_blue_carbon_vm0033",
@@ -385,25 +514,29 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         compliance_level="screening_proxy",
         verra_clauses=[
             "VCS-v5-VM0033-v2.1-Restoration-Only",
-            "VM0033-Allochthonous-Deduction",
-            "IPCC-2013-Wetlands-Ch4-Tables-4.2-4.4-4.12-4.14",
+            "VM0033-v2.1-Sect-8.1.4.2.3-Eq33-Cover-Gated-SOC",
+            "VM0033-v2.1-Sect-8.1.4.2.7-Allochthonous-Deduction",
+            "VM0033-v2.1-Eq60-Saline-CH4",
+            "IPCC-2013-Wetlands-Ch4-Tables-4.2-4.4-4.14-Sensitivity",
             "NPRT-v5-SLR-Coastal-Squeeze",
             "CCB-v3.1-Gold-Target-Unverified",
             "SD-VISta-v1.0-Target-Unverified",
         ],
         claim_summary=(
-            f"Demonstrated 100% non-Indonesia cross-continent portability across {aoi_ea_ha:,.0f} ha of Kwale / Gazi Bay, Kenya "
-            f"(EPSG:32737, open global data only): mapped {mangrove_2021_ha:,.0f} ha of intact mangroves (non-additional baseline stock "
-            f"under VM0033 v2.1) and {wetland_restorable_ha:,.0f} ha of restorable degraded intertidal/wetland zones serving ~{aoi_pop:,.0f} "
+            f"Ran outside Indonesia across {aoi_ea_ha:,.0f} ha of Kwale / Gazi Bay, Kenya "
+            f"(EPSG:32737, open global data only): mapped {mangrove_2021_ha:,.0f} ha of intact mangroves (not credited in this "
+            f"restoration-only screen) and {wetland_restorable_ha:,.0f} ha of restorable degraded intertidal/wetland zones serving ~{aoi_pop:,.0f} "
             f"coastal residents. On VM0033 v2.1 restoration-only scope ({wetland_restorable_ha:,.0f} ha), Tropical Wet screening net removals "
-            f"are {aoi_budget['annual_saline_tco2e_yr']:,.0f} tCO2e/yr (saline >18 ppt) vs {aoi_budget['annual_brackish_tco2e_yr']:,.0f} tCO2e/yr "
-            f"(brackish <18 ppt, -{aoi_budget['brackish_salinity_haircut_pct']}% CH4 haircut; Tropical Dry saline = "
-            f"{aoi_budget['annual_dry_climate_saline_tco2e_yr']:,.0f} tCO2e/yr). Strictly screening_proxy pending 1 m soil cores, "
-            "salinity logs, KFS CFA tenure, Kenya Carbon Markets Regulations 2024 Reg. 29 compliance, and verified SD VISta / CCB Gold surveys."
+            f"average {aoi_budget['annual_saline_tco2e_yr']:,.0f} tCO2e/yr over {aoi_budget['cover_trajectory_assumption']['averaging_horizon_years']} years "
+            f"(VM0033 Eq. 33 soil gated by an ASSUMED cover trajectory; saline >18 ppt, Eq. 60) vs {aoi_budget['annual_brackish_tco2e_yr']:,.0f} tCO2e/yr "
+            f"(brackish <18 ppt IPCC Table 4.14 sensitivity, -{aoi_budget['brackish_salinity_haircut_pct']}%; Tropical Dry saline = "
+            f"{aoi_budget['annual_dry_climate_saline_tco2e_yr']:,.0f} tCO2e/yr). Strictly screening_proxy pending soil cores, cover mapping, "
+            "salinity logs, land tenure and KFS CFA agreements, Reg. 29 benefit sharing where the land is public or community land, and verified SD VISta / CCB Gold surveys."
         ),
         claim_metrics=_sanitize_json(
             {
                 "aoi_summary": aoi_summary,
+                "vm0033_gate0": gate0,
                 "vm0033_screening_carbon_budget": aoi_budget,
                 "climate_and_slr": {
                     **climate_summary,
@@ -415,8 +548,10 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         ),
         assumptions=[
             aoi_budget["note"],
-            f"NOTE (Cross-Sensor & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) is screened by differencing USGS Global Mangrove 2000 (30 m Landsat) against ESA WorldCover 2021 (10 m Sentinel-1/2) plus class 90 herbaceous wetlands—a pixel-counted cross-sensor proxy, NOT an Olofsson et al. (2014) sample-based area estimate. Field restoration feasibility & tide-level verification are mandatory.",
-            "NOTE (Cross-Continent GlobalFallback): Zero local Kenyan shapefiles were required to execute the full dMRV screening pipeline, proving engine portability—while ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA transparently flags every national tenure (KFS CFA), benefit-sharing (Kenya Climate Change Amendment Act 2023 & Carbon Markets Regulations 2024 Reg. 29 >=40%), CCB Gold biodiversity, and SD VISta household survey gap.",
+            f"NOTE (Cross-Sensor & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) is screened by differencing the USGS 2000 global mangrove map (Giri et al. 2011, 30 m Landsat; GEE LANDSAT/MANGROVE_FORESTS) against ESA WorldCover 2021 (10 m Sentinel-1/2) plus class 90 herbaceous wetlands: a pixel-counted cross-sensor proxy, NOT an Olofsson et al. (2014) sample-based area estimate. Field restoration feasibility & tide-level verification are mandatory.",
+            "NOTE (Cross-Continent GlobalFallback): No local Kenyan shapefiles were required to run the screening pipeline; ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA flags the national tenure (KFS CFA), benefit-sharing (Climate Change (Amendment) Act 2023 and Carbon Markets Regulations 2024 Reg. 29: at least 40% of previous-year aggregate earnings less cost of doing business, on public and community land only; private land exempt under Reg. 29(3)), CCB Gold biodiversity, and SD VISta household survey gaps.",
+            "NOTE (Synthetic Analysis Units): The four KENYA-BC strata are hand-drawn rectangles. The Gazi Bay box is not the Mikoko Pamoja project boundary and no Mikoko Pamoja data are used.",
+            "NOTE (Methodology Currency): VM0033 v2.1 (active since 2023-09-04) is the current version; a major revision (M0167) was in independent expert review as of December 2026 and may change defaults used here.",
         ],
         stress_checks=_sanitize_json(checks),
         vvb_priority_flags=flags,
@@ -496,7 +631,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run Module 08: Kwale / Gazi Bay, Kenya Blue Carbon (VM0033 + CCB + SD VISta).")
+    parser = argparse.ArgumentParser(description="Run Module 08: Kwale / Gazi Bay, Kenya Blue Carbon (VM0033 v2.1 + CCB + SD VISta).")
     parser.add_argument(
         "--config",
         type=Path,

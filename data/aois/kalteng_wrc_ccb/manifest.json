@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-16T15:50:50.870227+00:00",
-  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "generated_at_utc": "2026-12-19T08:48:15.000320+00:00",
+  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
   "aoi_id": "pulang_pisau_jabiren_block_c_peat",
   "bbox_wgs84": [
     114.06,
@@ -10,7 +10,7 @@
     -2.42
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 22.4478,
+  "total_size_mb": 22.4429,
   "status": "staged_ready",
   "files": [
     {
@@ -18,7 +18,7 @@
       "path": "data/aois/kalteng_wrc_ccb/boundaries/admin_boundaries.parquet",
       "size_mb": 0.0335,
       "sha256": "bf03f28b9d5bcff2c43de1e969f900de3dfbc7a8434b5680b6bb95e2d2f9e388",
-      "license": "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)",
+      "license": "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
@@ -36,9 +36,9 @@
     {
       "dataset_id": "climate_historical_fire",
       "path": "data/aois/kalteng_wrc_ccb/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0263,
-      "sha256": "2179eaa83a983b7b96e892ae0f74fa560cb8573467d9710ee98b0dd664027950",
-      "license": "Copernicus Open Access / NASA & UCSB Public Domain",
+      "size_mb": 0.0276,
+      "sha256": "f1b2d6f5c597621f80e85465e7555c8687e77376ddc2c7a6b75144aac33ca114",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
@@ -58,7 +58,7 @@
       "path": "data/aois/kalteng_wrc_ccb/eo/jrc_tmf_annual.tif",
       "size_mb": 0.4659,
       "sha256": "81fe00368cae4507f747ea6d692f4222733cd2601054197fefcc15ad34b7442e",
-      "license": "CC BY 4.0 (European Commission JRC)",
+      "license": "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
@@ -78,7 +78,7 @@
       "path": "data/aois/kalteng_wrc_ccb/eo/sentinel1_rtc_composites.tif",
       "size_mb": 4.3717,
       "sha256": "fe70c890c5dcc572a99ae0733c02de5d8a3112f879fbe2e9a4bbe3136e0126a3",
-      "license": "Copernicus Open Access",
+      "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
@@ -98,7 +98,7 @@
       "path": "data/aois/kalteng_wrc_ccb/peatland/peatland_klhk_khg.parquet",
       "size_mb": 0.0883,
       "sha256": "47b4b55cbd71fb9a1a8930750a1dbd0b758392a815d900590974a04d1dd81bda",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
+      "license": "Indonesian Government Public Spatial Data (BBSDLP Kementan / KLHK; accessed via Geoserver and/or ArcGIS REST Services)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_bbsdlp.geojson"
@@ -156,12 +156,12 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/aois/kalteng_wrc_ccb/topography/gem15_copdem_fused.tif",
-      "size_mb": 5.2572,
-      "sha256": "9a96db6dd6d9432b5dca2c169e3c419bbbe19676c22c6fdba5fd9e4cba6ece6c",
-      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "size_mb": 5.2511,
+      "sha256": "f943b8a6def400a5b75f3e644275be4cd9bc2aaf8def77482b5b38c0aaca9a6d",
+      "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",
-      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=1.9404)"
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=0.0)"
     }
   ]
 }

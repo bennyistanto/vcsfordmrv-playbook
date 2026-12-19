@@ -15,7 +15,7 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2023-2025"
-    license: "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)"
+    license: "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)"
     compliance_level: "audit_ready"
     note: "BIG standardized boundaries apply to administrative context only; VCS v5 submission requires parcel-level legal boundaries. geoBoundaries fallback downgrades legal-boundary authority to screening_proxy."
     modules: ["01_boundaries_eligibility", "04_socioeconomic_safeguards"]
@@ -73,7 +73,7 @@ datasets:
     crs: "EPSG:32748"
     resolution_m: 20
     temporal_coverage: "2015-2025"
-    license: "Copernicus Open Access"
+    license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
     note: "Provides cloud-penetrating woody structure signal; requires ground calibration and linear-power (not dB) averaging for biomass/SI modeling."
     modules: ["02_eo_biophysical", "05_triangulation_audit"]
@@ -88,7 +88,7 @@ datasets:
     crs: "EPSG:4326"
     resolution_m: 30
     temporal_coverage: "2014-2023"
-    license: "CC BY 4.0 (European Commission JRC)"
+    license: "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021"
     compliance_level: "screening_proxy"
     note: "Medium-resolution eligibility screening proxy; independent high-resolution visual interpretation (e.g., Planet NICFI) or field verification is required for issuance-ready VM0047 eligibility."
     modules: ["01_boundaries_eligibility", "02_eo_biophysical", "05_triangulation_audit"]
@@ -98,7 +98,7 @@ datasets:
     description: "Official Indonesian Ministry of Forestry (KLHK/Kemhut) 2024 national land-cover polygons clipped to Jambi AOI"
     bundled_path: "data/eo/klhk_landcover_2024.parquet"
     local_env_var: "VCS_LOCAL_PEAT_DIR"
-    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
@@ -153,11 +153,11 @@ datasets:
     temporal_coverage: "2011-2024"
     vertical_datum: "EGM2008_harmonized"
     source_datums:
-      gem15: "EGM96_verify_per_asset"
+      gem15: "EGM2008"
       copdem: "EGM2008"
-    license: "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)"
+    license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
-    note: "Tagged screening_proxy until per-asset EGM96-vs-EGM2008 datum offset and overlap RMSE are verified during staging. Once datum-verified, terrain covariates (elevation/slope/aspect) qualify as audit_ready while GEM-15 (DSM - DTM) nDSM remains strictly screening_proxy. Optional non-commercial FABDEM (CC BY-NC-SA 4.0) is excluded from the open git bundle."
+    note: "GEM-15 v1.1 and COPDEM GLO-30 are both on EGM2008 (GEE catalog pages, checked 2026-12-19), so no datum shift is applied; COPDEM is a DSM and fills only GEM-15 voids and water. Terrain covariates stay screening_proxy (GEM-15 is marked experimental); GEM-15 (DSM - DTM) nDSM remains strictly screening_proxy. Optional non-commercial FABDEM (CC BY-NC-SA 4.0) is excluded from the open git bundle."
     modules: ["02_eo_biophysical", "03_climate_risk", "05_triangulation_audit"]
 
   climate_historical_fire:
@@ -174,7 +174,7 @@ datasets:
     crs: "EPSG:4326"
     native_resolution_m: 5566
     temporal_coverage: "2000-2025"
-    license: "Copernicus Open Access / NASA & UCSB Public Domain"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction"
     compliance_level: "forensic_signal"
     note: "Contextual forensic evidence only; in Indonesia, drought + fire anomalies must NEVER auto-classify as unavoidable natural reversals without ignition and post-fire land-conversion forensics."
     modules: ["03_climate_risk", "05_triangulation_audit"]
@@ -199,7 +199,7 @@ datasets:
     description: "PRIMS BRGM Indonesian governance & hazard vectors (concessions, 2015-2019 burn scars, drainage canals, PRIMS forest-estate overlay)"
     bundled_path: "data/socio/socio_layers.parquet"
     local_env_var: "VCS_LOCAL_PEAT_DIR"
-    cloud_fallback: "https://prims.brgm.go.id/"
+    cloud_fallback: "https://prims.brgm.go.id/geoserver"  # PRIMS GeoServer (WMS/WFS) access point
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2015-2024"
@@ -213,7 +213,7 @@ datasets:
     description: "Official KLHK/Kemenhut 2025 Forest Estate (Kawasan Hutan) legal designations (APL, HP, HPT, HPK, HL, TAHURA, HK) and SK gazettement remarks"
     bundled_path: "data/socio/kawasan_hutan_2025.parquet"
     local_env_var: "VCS_LOCAL_SOCIO_DIR"
-    cloud_fallback: "https://geoportal.menlhk.go.id/"
+    cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2025"

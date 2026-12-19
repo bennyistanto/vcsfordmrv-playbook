@@ -124,32 +124,71 @@ def test_exact_peat_canal_kse_intersection_prevents_mineral_overcounting() -> No
     assert res["sbo_boreholes_count"] == 1
 
 
-def test_wrc_ipcc_ch4_units_and_2060_2079_cmip6_fail_trigger() -> None:
-    # CAR-02 & CC-03/04/05: Verify corrected IPCC CH4 net penalty (-0.12 tCO2e/ha/yr) and shrubland 19.43 tCO2/ha/yr
-    wrc_params = {
-        "hooijer_co2_slope_tco2_per_ha_yr_per_m": 91.0,
-        "ipcc_drained_co2_shrub_tco2_ha_yr": 19.43,
-        "ipcc_drained_co2_grassland_tco2_ha_yr": 35.20,
-        "ipcc_drained_co2_cropland_tco2_ha_yr": 51.33,
-        "ipcc_rewetted_co2_tco2_ha_yr": 0.0,
-        "ipcc_drained_ch4_ditch_tco2e_ha_yr": 1.27,
-        "ipcc_drained_ch4_land_tco2e_ha_yr": 0.14,
-        "ipcc_rewetted_ch4_tco2e_ha_yr": 1.53,
-        "ipcc_doc_delta_tco2_ha_yr": 0.92,
-        "fire_burn_depth_cm": 25.0,
-        "fire_single_event_tco2e_per_ha": 571.0,
-    }
-    budget = hydro.compute_wrc_screening_carbon_budget(
-        drained_peat_ha=600.0,
-        rewetted_screened_ha=300.0,
-        wrc_params=wrc_params,
-    )
-    ipcc = budget["ipcc_tier1_screening"]
-    assert ipcc["net_ch4_delta_tco2e_ha_yr"] == pytest.approx(-0.12, abs=0.01)
-    assert ipcc["net_tco2e_per_ha_yr"] == pytest.approx(20.23, abs=0.02)
-    # Partial Hooijer lift must not exceed CO2-only rate (no full ditch-CH4 credit!)
-    assert budget["hooijer_scenarios"]["conservative_20cm"]["net_tco2e_per_ha_yr"] <= 91.0 * 0.20
+def _kalteng_wrc_params() -> dict:
+    import yaml
 
+    cfg = yaml.safe_load((REPO_ROOT / "config" / "projects" / "kalteng_wrc_ccb.yaml").read_text(encoding="utf-8"))
+    return dict(cfg["wrc_parameters"])
+
+
+def test_wrc_ipcc_doc_fire_and_table_2_1_ci() -> None:
+    """IPCC Wetlands Supplement Tier 1 screening: DOC Table 2.2 (0.82) vs Table 3.2 (0.51); fire Table 2.6 x 2.7."""
+    wrc_params = _kalteng_wrc_params()
+    budget = hydro.compute_wrc_screening_carbon_budget(drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params)
+    ipcc = budget["ipcc_tier1_screening"]
+    # DOC delta = (0.82 - 0.51) x 44/12 = 1.14 tCO2/ha/yr (not 0.92)
+    assert ipcc["avoided_doc_tco2_ha_yr"] == pytest.approx(1.14, abs=0.005)
+    # CH4: drained 1.41 (ditch 1.27 + land 0.14) vs rewetted 1.53 -> -0.12 tCO2e/ha/yr
+    assert ipcc["net_ch4_delta_tco2e_ha_yr"] == pytest.approx(-0.12, abs=0.01)
+    # Shrubland 5.3 t C x 44/12 = 19.43; net = 19.43 + 1.14 - 0.12 = 20.45
+    assert ipcc["avoided_co2_tco2_ha_yr"] == pytest.approx(19.43, abs=0.01)
+    assert ipcc["net_tco2e_per_ha_yr"] == pytest.approx(20.45, abs=0.02)
+    assert ipcc["annual_tco2e_yr"] == pytest.approx(20.45 * 300.0, abs=5.0)
+    # Credited reduction never exceeds the baseline emission
+    assert ipcc["net_tco2e_per_ha_yr"] <= ipcc["baseline_emission_tco2e_ha_yr"]
+    # Table 2.1 shrubland 95% CI (-0.7 to 9.5 t C) replaces the arbitrary +/-50%; lower bound is negative
+    lo, hi = ipcc["table_2_1_co2_95ci_net_tco2e_ha_yr"]
+    assert lo == pytest.approx(-0.7 * 44 / 12 + 1.14 - 0.12, abs=0.02)
+    assert hi == pytest.approx(9.5 * 44 / 12 + 1.14 - 0.12, abs=0.02)
+    # Cropland is 14 t C (51.33 tCO2), not grassland; plantations listed separately
+    sens = ipcc["land_cover_ef_sensitivity"]
+    assert sens["cropland"]["drained_co2_tco2_ha_yr"] == pytest.approx(51.33, abs=0.01)
+    assert sens["grassland"]["drained_co2_tco2_ha_yr"] == pytest.approx(35.2, abs=0.01)
+    assert {"oil_palm_plantation", "acacia_plantation"} <= set(sens)
+
+    # Fire: 353 t d.m./ha x (464 g CO2-C x 44/12 + 21 g CH4 x 28) / 1000 = 808.1 tCO2e/ha
+    fire = budget["fire_reversal_payback"]
+    expected = 353.0 * (0.464 * 44 / 12 + 0.021 * 28)
+    assert fire["single_fire_tco2e_per_ha"] == pytest.approx(expected, abs=0.1)
+    assert fire["single_fire_tco2e_per_ha_ci95"][0] == pytest.approx(170.0 * expected / 353.0, abs=0.1)
+    assert fire["years_of_ipcc_primary_wiped_out"] == pytest.approx(expected / 20.45, abs=0.1)
+
+
+def test_hooijer_domain_gate_and_cap() -> None:
+    """Hooijer et al. 2010 (agricultural sites, WTD > 0.3 m) must not be applied to shrubland, nor extrapolated."""
+    wrc_params = _kalteng_wrc_params()
+    shrub = hydro.compute_wrc_screening_carbon_budget(drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params)
+    assert shrub["hooijer_domain"]["applicable"] is False
+    assert shrub["hooijer_scenarios"]["lift_20cm"]["net_tco2e_per_ha_yr"] is None
+    assert shrub["hooijer_vs_ipcc_divergence_pct"] is None
+
+    palm = hydro.compute_wrc_screening_carbon_budget(
+        drained_peat_ha=600.0, rewetted_screened_ha=300.0,
+        wrc_params={**wrc_params, "baseline_land_use_class": "oil_palm_plantation", "hooijer_assumed_baseline_wtd_m": 0.6},
+    )
+    assert palm["hooijer_domain"]["applicable"] is True
+    sc = palm["hooijer_scenarios"]
+    # Lift limited to baseline WTD - 0.30 m (the shallowest fitted depth): 0.35 and 0.50 m lifts both cap at 0.30 m
+    assert sc["lift_20cm"]["co2_only_tco2_per_ha_yr"] == pytest.approx(91.0 * 0.20)
+    assert sc["lift_35cm"]["effective_lift_within_fitted_domain_m"] == pytest.approx(0.30)
+    assert sc["lift_50cm"]["co2_only_tco2_per_ha_yr"] == pytest.approx(91.0 * 0.30)
+    # Partial Hooijer lift must not exceed the CO2-only rate (no full ditch-CH4 credit)
+    assert sc["lift_20cm"]["net_tco2e_per_ha_yr"] <= 91.0 * 0.20
+
+
+def test_wrc_2060_2079_cmip6_fail_trigger() -> None:
+    wrc_params = _kalteng_wrc_params()
+    budget = hydro.compute_wrc_screening_carbon_budget(drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params)
     # CAR-05: 2060-2079 hd35 (+65.35 d) must trigger FAIL on ST-06-CMIP6-40YR-PEAT-DRYING
     checks, flags = hydro.evaluate_wrc_ccb_stress_tests(
         parcel_records=[
@@ -170,9 +209,15 @@ def test_wrc_ipcc_ch4_units_and_2060_2079_cmip6_fail_trigger() -> None:
             "sbo_boreholes_total": 1025,
             "unblocked_drained_share_pct": 75.0,
             "dmpg_villages_total": 7,
-            "fire_payback_years_hooijer": 18.0,
-            "fire_payback_years_ipcc_shrub": 28.2,
-            "hooijer_vs_ipcc_divergence_pct": 56.8,
+            "baseline_land_use_class": "shrubland",
+            "hooijer_applicable": False,
+            "fire_single_event_tco2e_per_ha": 808.1,
+            "fire_single_event_tco2e_per_ha_ci95": [389.2, 1227.1],
+            "fire_payback_years_hooijer": None,
+            "fire_payback_years_ipcc_primary": 39.5,
+            "fire_payback_years_ipcc_primary_ci95": [19.0, 60.0],
+            "ipcc_table_2_1_co2_95ci_annual_tco2e_yr": [-465.0, 10755.0],
+            "hooijer_vs_ipcc_divergence_pct": None,
         },
         climate_summary={
             "peak_el_nino_burned_ha": 4200.0,
@@ -194,12 +239,14 @@ def test_wrc_ipcc_ch4_units_and_2060_2079_cmip6_fail_trigger() -> None:
     )
     cmip_chk = next(c for c in checks if c["check_id"] == "ST-06-CMIP6-40YR-PEAT-DRYING")
     assert cmip_chk["status"] == "FAIL"
+    ch4_chk = next(c for c in checks if c["check_id"] == "ST-06-CH4-AND-MODEL-UNCERTAINTY")
+    assert ch4_chk["status"] == "WARN"  # Table 2.1 CI lower bound <= 0 and Hooijer not applicable
 
     env = build_twin_track_envelope(
         module_id="06_peatland_wrc_ccb",
         project_id="IDN-KALTENG-WRC-PILOT-02",
         compliance_level="screening_proxy",
-        verra_clauses=["VCS-v5-WRC-Eligibility", "VM0007-VMD0042-BL-PEAT", "VM0007-VMD0046-M-PEAT"],
+        verra_clauses=["VCS-v5-WRC-Eligibility", "VM0007-v1.8-VMD0042-v1.1-BL-PEAT", "VM0007-v1.8-VMD0046-v1.1-M-PEAT"],
         claim_summary="Verified screening budget.",
         claim_metrics={"rewetted_screened_ha": 300.0},
         assumptions=[budget["note"]],

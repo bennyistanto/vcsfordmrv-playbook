@@ -1,0 +1,44 @@
+# Chapter 08 (Jambi flagship): Module 08 run in Gate-0-only mode.
+# Decides VM0033 applicability on the inland Jambi AOI from bundled data before any carbon calculator runs.
+# CCB / SD VISta village screening for this AOI comes from Module 04 (BPS PODES 2024), not from this run.
+
+project:
+  id: "IDN-JAMBI-VM0033-GATE-01C"
+  name: "Jambi Muaro Jambi / Batanghari - VM0033 v2.1 Applicability Gate (Chapter 08)"
+  methodology:
+    anchor: "VM0033_v2.1"
+    approach: "gate0_applicability_screen_only"
+    standard_version: "VCS_v5.0"
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Jambi"
+    regencies: ["Muaro Jambi", "Batanghari"]
+
+aoi:
+  name: "muaro_jambi_batanghari_londerang_edge"
+  bbox_wgs84: [103.68, -1.54, 103.90, -1.34]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32748"
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalog.yaml"
+  data_dir: "data"
+  outputs_dir: "outputs/jambi_vm0033_gate"
+  web_export_subdir: "jambi_vm0033_gate"
+
+blue_carbon_parameters:
+  run_mode: "gate0_only"
+  # Playbook rule (not Verra text): block VM0033 when no mangrove / pond class is mapped and the AOI is more than
+  # this far from the coast after subtracting the coastline tolerance.
+  gate0_min_coast_distance_km: 10.0
+  coastline:
+    # Union of Sumatra province polygons (BIG/BPS administrative boundaries) exported for the site locator map,
+    # simplified at 0.04 degrees (about 4.4 km), so distances carry about +/- 5 km.
+    source_path: "docs/data/sumatra_provinces.geojson"
+    description: "Sumatra coastline from the union of province polygons (docs/data/sumatra_provinces.geojson, simplified 0.04 deg)"
+    tolerance_km: 5.0
+
+stress_test:
+  enable_adversarial_twin_track: true

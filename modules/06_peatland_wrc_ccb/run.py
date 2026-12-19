@@ -1,10 +1,10 @@
-"""CLI & Python orchestrator for Module 06: Tropical Peatland Rewetting (VM0007 WRC-RWE) & CCB v3.1.
+"""CLI & Python orchestrator for Module 06: Tropical Peatland Rewetting (VM0007 v1.8 WRC-RWE) & CCB v3.1.
 
 Runs 100% offline against `data/aois/kalteng_wrc_ccb/` (resolved via `config/projects/kalteng_wrc_ccb.yaml`
 and `config/catalogs/kalteng_wrc_ccb.yaml`):
-1. Evaluates 4 deterministic Pulang Pisau (Ex-Mega Rice Project Block C) diagnostic strata spanning
-   Sebangau/TAHURA ultra-deep peat dome, rewetted KSE canal core, burn-scar/drainage frontier, and
-   high-canal-density shallow-peat concession/APL margin.
+1. Evaluates 4 SYNTHETIC diagnostic strata: hand-drawn rectangles placed across the Pulang Pisau
+   (Ex-Mega Rice Project Block C) AOI. They are not real project parcels and carry no ownership,
+   permit or project-boundary meaning; they only sample contrasting peat-dome conditions.
 2. Computes exact EPSG:6933 peat depth, symmetric-difference drift, and geometric `peat ∩ drained ∩ kse`
    rewetting area (zero spatial-independence approximation), separating R1.2 KSE canal blocks from
    R1.1 SBO fire boreholes.
@@ -19,8 +19,8 @@ and `config/catalogs/kalteng_wrc_ccb.yaml`):
 
 NOTE:
 - Every remote-sensing wetness index, canal-block hydraulic radius, and IPCC/Hooijer flux estimate is
-  tagged `compliance_level = "screening_proxy"`. Issuance-ready Verra VM0007 (VMD0042 BL-PEAT /
-  VMD0046 M-PEAT) crediting requires continuous dipwell/piezometer WTD logs, ground peat-depth auger
+  tagged `compliance_level = "screening_proxy"`. Issuance-ready Verra VM0007 v1.8 (VMD0042 BL-PEAT v1.1 /
+  VMD0046 M-PEAT v1.1) crediting requires continuous dipwell/piezometer WTD logs, ground peat-depth auger
   transects, engineering inspections of built KSE blocks, household FPIC, and CCB HCV/Red-List audits.
 """
 
@@ -82,30 +82,34 @@ def _sanitize_json(obj: Any) -> Any:
 
 
 def _build_default_kalteng_strata() -> gpd.GeoDataFrame:
-    """Four diagnostic Pulang Pisau (Ex-Mega Rice Block C) strata along the West->East peat-dome transect."""
+    """Four SYNTHETIC diagnostic strata (hand-drawn boxes) along the West->East Block C peat-dome transect.
+
+    The boxes are not project parcels. Their descriptions state only the intended test; every measured
+    quantity (peat depth, KSE/SBO counts, burn share, population) is computed at run time.
+    """
     specs = [
         (
             "KALTENG-WRC-01",
             "Deep_Dome_Statutory_Sebangau_Edge",
-            "Ultra-deep (5-7 m) peat dome overlapping TAHURA / HL near Sebangau NP; tests PP 57/2016 Pasal 23 ayat 2 additionality & peat-swamp habitat.",
+            "Synthetic box on the western deep peat dome near Sebangau / TAHURA; tests PP 57/2016 statutory-protection additionality and peat-swamp habitat.",
             114.070, -2.535, 114.100, -2.505,
         ),
         (
             "KALTENG-WRC-02",
             "BlockC_Rewetted_KSE_GWL_Core",
-            "Ex-Mega Rice Block C APL settled canal core (~527 residents) hosting 17 built KSE canal blocks & 2 BRGM GWL stations (BRG_621107_02/06).",
+            "Synthetic box on the Block C settled canal core where KSE canal blocks and GWL station points cluster; tests the rewetting screen and FPIC exposure.",
             114.165, -2.565, 114.198, -2.532,
         ),
         (
             "KALTENG-WRC-03",
             "North_BlockC_BurnScar_SBO_Frontier",
-            "Deep-peat (4.4 m) drainage & 2015-2019 burn-scar (49.4%) frontier with 130 SBO boreholes vs. only 8 KSE blocks; tests SBO-vs-KSE confusion & fire payback.",
+            "Synthetic box on the northern Block C burn-scar and drainage frontier; tests SBO-borehole vs KSE canal-block confusion and fire payback.",
             114.155, -2.470, 114.188, -2.437,
         ),
         (
             "KALTENG-WRC-04",
             "East_BlockC_ShallowPeat_Concession_Edge",
-            "Shallow-peat (0.75 m, 44.8% peat) highest-canal-density (2.53 km/km2) APL/HL/concession mosaic with only 1 in-parcel KSE block (8 more within 750 m).",
+            "Synthetic box on the eastern shallow-peat APL/HL/concession margin; tests high canal density with sparse KSE coverage.",
             114.225, -2.585, 114.258, -2.552,
         ),
     ]
@@ -138,10 +142,10 @@ def _build_wrc_strata(cfg: dict[str, Any], bbox_wgs84: tuple[float, float, float
     minx, miny, maxx, maxy = bbox_wgs84
     tag = aoi_id.split("_")[0].upper()
     specs = [
-        (f"{tag}-WRC-01", f"{tag}_NW_Peat_Stratum", "North-west diagnostic peatland/upland stratum.", minx + 0.025, maxy - 0.055, minx + 0.058, maxy - 0.022),
-        (f"{tag}-WRC-02", f"{tag}_NE_Peat_Stratum", "North-east diagnostic peatland dome/canal stratum.", maxx - 0.060, maxy - 0.055, maxx - 0.027, maxy - 0.022),
-        (f"{tag}-WRC-03", f"{tag}_SW_Peat_Stratum", "South-west diagnostic transition stratum.", minx + 0.025, miny + 0.022, minx + 0.058, miny + 0.055),
-        (f"{tag}-WRC-04", f"{tag}_SE_Peat_Stratum", "South-east diagnostic drained peat dome stratum.", maxx - 0.060, miny + 0.022, maxx - 0.027, miny + 0.055),
+        (f"{tag}-WRC-01", f"{tag}_NW_Peat_Stratum", "Synthetic north-west box (diagnostic peatland/upland stratum).", minx + 0.025, maxy - 0.055, minx + 0.058, maxy - 0.022),
+        (f"{tag}-WRC-02", f"{tag}_NE_Peat_Stratum", "Synthetic north-east box (diagnostic peatland dome/canal stratum).", maxx - 0.060, maxy - 0.055, maxx - 0.027, maxy - 0.022),
+        (f"{tag}-WRC-03", f"{tag}_SW_Peat_Stratum", "Synthetic south-west box (diagnostic transition stratum).", minx + 0.025, miny + 0.022, minx + 0.058, miny + 0.055),
+        (f"{tag}-WRC-04", f"{tag}_SE_Peat_Stratum", "Synthetic south-east box (diagnostic drained peat dome stratum).", maxx - 0.060, miny + 0.022, maxx - 0.027, miny + 0.055),
     ]
     return gpd.GeoDataFrame(
         {"parcel_id": [s[0] for s in specs], "stratum_name": [s[1] for s in specs], "diagnostic_role": [s[2] for s in specs]},
@@ -535,11 +539,24 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         h_df = hist.copy()
         h_df["year"] = h_df["year_month"].astype(str).str.slice(0, 4).astype(int)
         h_df["burned_ha"] = h_df["mcd64a1_burned_area_m2"] / 10_000.0
+        # Months with < 50% MCD64A1 valid data (QA bit 1, e.g. Oct 2015 haze) are UNMAPPED, not 0 ha;
+        # annual sums cover mapped months only and years with an unmapped Aug-Oct month are flagged.
+        if "mcd64a1_valid_data_pct" in h_df.columns:
+            _unm = pd.to_numeric(h_df["mcd64a1_valid_data_pct"], errors="coerce") < 50.0
+        else:
+            _unm = pd.Series(False, index=h_df.index)
+        h_df["mcd64a1_unmapped"] = _unm & h_df["burned_ha"].notna()
+        h_df.loc[h_df["mcd64a1_unmapped"], "burned_ha"] = float("nan")
+        h_df["month"] = h_df["year_month"].astype(str).str.slice(5, 7).astype(int)
+        h_df["fire_season_unmapped"] = h_df["mcd64a1_unmapped"] & h_df["month"].isin([8, 9, 10])
         ann = h_df.groupby("year").agg(
-            burned_ha=("burned_ha", "sum"),
+            burned_ha=("burned_ha", lambda x: x.sum(min_count=1)),
             precip_mm=("chirps_precip_mm", "sum"),
             temp_c=("era5_temp_2m_c", "mean"),
+            unmapped_months=("mcd64a1_unmapped", "sum"),
+            fire_season_unmapped=("fire_season_unmapped", "any"),
         ).reset_index()
+        ann["burned_ha"] = ann["burned_ha"].fillna(0.0)
         el_nino_yrs = cfg.get("stress_test", {}).get("el_nino_replay_years", [2015, 2019, 2023])
         el_sub = ann[ann["year"].isin(el_nino_yrs)]
         peak_el_nino_ha = float(el_sub["burned_ha"].max()) if not el_sub.empty else float(ann["burned_ha"].max())
@@ -550,6 +567,8 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                 "precip_mm": round(float(r["precip_mm"]), 1),
                 "temp_c": round(float(r["temp_c"]), 2),
                 "is_el_nino": int(r["year"]) in el_nino_yrs,
+                "mcd64a1_unmapped_months": int(r["unmapped_months"]),
+                "fire_season_unmapped_lower_bound": bool(r["fire_season_unmapped"]),
             }
             for _, r in ann.iterrows()
         ]
@@ -628,6 +647,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
         rec = {
             "parcel_id": str(row["parcel_id"]),
+            "analysis_unit_type": "synthetic_box_not_a_project_parcel",
             "stratum_name": str(row["stratum_name"]),
             "diagnostic_role": str(row["diagnostic_role"]),
             "dominant_kh_code": dom_kh,
@@ -636,8 +656,8 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             "burnscar_2015_2019_pct": bs_pct,
             **{k: v for k, v in p_peat.items() if k != "depth_breakdown_ha"},
             **p_drain,
-            "hooijer_target_tco2e_yr": p_budget["hooijer_scenarios"]["target_35cm_pp57"]["annual_tco2e_yr"],
-            "ipcc_shrub_tco2e_yr": p_budget["ipcc_tier1_screening"]["annual_tco2e_yr"],
+            "hooijer_lift_35cm_tco2e_yr": p_budget["hooijer_scenarios"]["lift_35cm"]["annual_tco2e_yr"],
+            "ipcc_primary_class_tco2e_yr": p_budget["ipcc_tier1_screening"]["annual_tco2e_yr"],
             **zonal,
         }
         parcel_records.append(rec)
@@ -664,9 +684,15 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "unblocked_drained_share_pct": aoi_drain["unblocked_drained_share_pct"],
         "gwl_stations_total": aoi_drain["gwl_stations_in_parcel"],
         "dmpg_villages_total": podes_summary["dmpg_villages_in_aoi"],
+        "baseline_land_use_class": aoi_budget["baseline_land_use_class"],
+        "hooijer_applicable": aoi_budget["hooijer_domain"]["applicable"],
         "hooijer_vs_ipcc_divergence_pct": aoi_budget["hooijer_vs_ipcc_divergence_pct"],
-        "fire_payback_years_hooijer": aoi_budget["fire_reversal_payback"]["years_of_hooijer_target_wiped_out"],
-        "fire_payback_years_ipcc_shrub": aoi_budget["fire_reversal_payback"]["years_of_ipcc_shrub_wiped_out"],
+        "ipcc_table_2_1_co2_95ci_annual_tco2e_yr": aoi_budget["ipcc_tier1_screening"]["table_2_1_co2_95ci_annual_tco2e_yr"],
+        "fire_single_event_tco2e_per_ha": aoi_budget["fire_reversal_payback"]["single_fire_tco2e_per_ha"],
+        "fire_single_event_tco2e_per_ha_ci95": aoi_budget["fire_reversal_payback"]["single_fire_tco2e_per_ha_ci95"],
+        "fire_payback_years_hooijer": aoi_budget["fire_reversal_payback"]["years_of_hooijer_lift_35cm_wiped_out"],
+        "fire_payback_years_ipcc_primary": aoi_budget["fire_reversal_payback"]["years_of_ipcc_primary_wiped_out"],
+        "fire_payback_years_ipcc_primary_ci95": aoi_budget["fire_reversal_payback"]["years_of_ipcc_primary_wiped_out_ci95"],
     }
 
     checks, flags = hydro.evaluate_wrc_ccb_stress_tests(
@@ -684,9 +710,9 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         compliance_level="screening_proxy",
         verra_clauses=[
             "VCS-v5-WRC-Eligibility",
-            "VM0007-VMD0042-BL-PEAT",
-            "VM0007-VMD0046-M-PEAT",
-            "VM0007-VMD0016-X-STR",
+            "VM0007-v1.8-VMD0042-v1.1-BL-PEAT",
+            "VM0007-v1.8-VMD0046-v1.1-M-PEAT",
+            "VM0007-v1.8-VMD0016-X-STR",
             "IPCC-2013-Wetlands-Tables-2.1-3.3",
             "NPRT-v5-PeatFire-Avoidable-Attribution",
             "CCB-v3.1-Climate-Community-Biodiversity",
@@ -697,7 +723,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             f"{aoi_peat['peat_union_pct']:.1f}% organic peat, {aoi_peat['deep_peat_gt300cm_pct']:.1f}% >=3 m deep, "
             f"{aoi_drain['drained_peat_ha']:,.0f} ha drained peat, {aoi_drain['rewetted_screened_ha']:,.0f} ha within 750 m of "
             f"{aoi_drain['kse_canal_blocks_count']} KSE canal blocks separated from {aoi_drain['sbo_boreholes_count']} SBO boreholes, "
-            f"{aoi_drain['gwl_stations_in_parcel']} BRGM GWL station locations, and {podes_summary['core_villages_matched']} matched PODES 2024 villages). "
+            f"{aoi_drain['gwl_stations_in_parcel']} PRIMS GWL station point locations without readings, and {podes_summary['core_villages_matched']} matched PODES 2024 villages). "
             "All carbon flux and wetness metrics remain strictly screening_proxy pending continuous dipwell WTD logs, village FPIC, and CCB HCV surveys."
         ),
         claim_metrics=_sanitize_json(
@@ -710,10 +736,13 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             }
         ),
         assumptions=[
-            "NOTE (Verra Methodology Scope): VM0036 applies strictly to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on active VM0007 WRC-RWE modules (VMD0042 BL-PEAT, VMD0046 M-PEAT, VMD0016 X-STR).",
+            "NOTE (Verra Methodology Scope): VM0036 applies strictly to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on VM0007 v1.8 (active since 2024-06-04) WRC-RWE modules (VMD0042 BL-PEAT v1.1, VMD0046 M-PEAT v1.1, VMD0016 X-STR). VM0027 (tropical peat rewetting) was inactivated on 2023-09-11. The VM0007 v1.8 Sect. 4.3 RWE applicability conditions are not screened here.",
+            "NOTE (Synthetic Analysis Units): The four strata are hand-drawn rectangles, not real project parcels; they only sample contrasting conditions inside the AOI.",
+            f"NOTE (Baseline Class & Hooijer Domain): Baseline land use is assumed '{aoi_budget['baseline_land_use_class']}' for the whole AOI (not mapped per stratum). {aoi_budget['hooijer_domain']['reason']}.",
+            "NOTE (GWL Points): The PRIMS GWL layer holds station point locations and labels only; no water-table readings are bundled.",
             aoi_budget["note"],
             "NOTE (3R Asset Separation): PRIMS R1.1 SBO (Sumur Bor / deep fire boreholes) are explicitly excluded from hydrological canal-blocking coverage; only R1.2 KSE (Sekat Kanal) points enter the exact EPSG:6933 `peat ∩ drained ∩ kse` screening intersection.",
-            "NOTE (Peat Source Lineage): PRIMS BRGM and BBSDLP 1:50k share national peat-soil lineage in Central Kalimantan (~0.04% symmetric diff), so low GIS drift does not replace ground peat-depth auger transects.",
+            f"NOTE (Peat Source Lineage): PRIMS BRGM and KLHK/BBSDLP peat maps differ by {aoi_peat['peat_source_drift_pct']}% (symmetric difference) in this AOI; low GIS drift between maps of shared lineage does not replace ground peat-depth auger transects.",
             "NOTE (CCB Biodiversity & PODES Scope): CCB Biodiversity (HCV / IUCN Red-List species such as Sebangau Pongo pygmaeus) is NOT yet audited beyond JRC TMF habitat-extent proxy; PODES r517 agri_burning=0 carries legal under-reporting bias under Indonesian anti-burning law (UU 32/2009) and never replaces household FPIC.",
         ],
         stress_checks=_sanitize_json(checks),

@@ -3,12 +3,14 @@
 NOTE (Verra VCS v5 / VM0047 / VMD0054 / NPRT Honesty):
 - Module 05 inherits the **most conservative** compliance level across Modules 01-04
   (capped at ``forensic_signal`` whenever any upstream module is missing or carries proxy/forensic status).
-- Statistical uncertainty deductions under **VM0047 Section 8.5** (Olofsson area + plot/SI +
-  allometric calibration error propagation, including the 100% zero-crediting cap when
-  combined uncertainty >=100% or net signal does not exceed 90% CI) are strictly separated
-  from **AFOLU NPRT v4.2/v5.0** permanence buffer withholding and **VMD0054** leakage deductions.
-- Any hypothetical calibration-sensitivity scenario in the uncertainty table is explicitly
-  tagged ``hypothetical_sensitivity_only`` and NEVER represents project compliance.
+- The VM0047 statistical uncertainty deduction follows **VM0047 v1.1 Section 8.5.1, Eq. (28)**:
+  UNC_t comes from field-plot carbon stock sampling error only; project area uncertainty and
+  performance-benchmark uncertainty are zero by that section. Module 02 reports UNC_t as not
+  computable when no field plots exist, and this module passes that through rather than building a
+  deduction from Olofsson area error or Stocking Index noise (those stay as labelled diagnostics).
+  It is kept separate from **AFOLU NPRT** permanence buffer withholding and **VMD0054** leakage.
+- Hypothetical rows in the uncertainty table are tagged ``hypothetical_sensitivity_only``, apply
+  Eq. (28) to stated illustrative field-inventory inputs, and NEVER represent project compliance.
 """
 
 from __future__ import annotations
@@ -202,18 +204,34 @@ def _finite_float(val: Any) -> float | None:
         return None
 
 
+def _unc_eq28_pct(se_t0: float, se_t: float, rho: float, d_c: float, n_plots: int) -> tuple[float, float]:
+    """VM0047 v1.1 Section 8.5.1 Eq. (28). Returns (half-width % of removals, UNC_t %).
+
+    T = two-tailed Student t critical value at alpha = 0.10 with df = n_plots - 1 (VM0047 does not
+    state the df; same implementation choice as Module 02).
+    """
+    from scipy.stats import t as student_t
+
+    t_crit = float(student_t.ppf(0.95, df=n_plots - 1))
+    rel_hw = t_crit * float(np.sqrt(max(se_t0**2 + se_t**2 - 2.0 * rho * se_t0 * se_t, 0.0))) / d_c
+    return round(100.0 * rel_hw, 2), round(min(100.0, max(0.0, (rel_hw - 0.10) * 100.0)), 2)
+
+
 def build_integrated_uncertainty_budget(
     upstream_reports: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    """Synthesize VM0047 Section 8.5 statistical uncertainty budget cleanly separated from NPRT & VMD0054.
+    """Synthesize the VM0047 v1.1 Sec. 8.5.1 uncertainty position, separated from NPRT & VMD0054.
 
-    Enforces Module 02's exact zero-crediting cap (deduction = 100.0%, conservative_multiplier = 0.0
-    whenever ``combined_rel_uncertainty_pct >= 100.0`` or ``positive_signal_exceeds_ci`` is False),
-    eliminates truthiness/hardcoded fallbacks, and separates NPRT buffer & VMD0054 leakage blocks.
+    Reads Module 02 ``vm0047_uncertainty_eq28`` (UNC_t from field-plot stock change) and
+    ``performance_benchmark`` (PB_t, Eqs. A5-A8). No deduction is synthesised from Olofsson area
+    error or SI noise: VM0047 v1.1 Sec. 8.5.1 sets area and PB uncertainty to zero, so those values
+    are carried only under ``eo_uncertainty_diagnostics_not_vm0047``.
     """
     m02 = upstream_reports.get("02_eo_biophysical", {})
     m02_metrics = m02.get("claim", {}).get("metrics", {})
-    m02_ub = m02_metrics.get("uncertainty_budget", {})
+    m02_unc = m02_metrics.get("vm0047_uncertainty_eq28", {}) or {}
+    m02_pb = m02_metrics.get("performance_benchmark", {}) or {}
+    m02_diag = m02_metrics.get("eo_uncertainty_diagnostics_not_vm0047", {}) or {}
 
     m03 = upstream_reports.get("03_climate_risk", {})
     m03_metrics = m03.get("claim", {}).get("metrics", {})
@@ -231,87 +249,76 @@ def build_integrated_uncertainty_budget(
     m04 = upstream_reports.get("04_socioeconomic_safeguards", {})
     m04_metrics = m04.get("claim", {}).get("metrics", {})
 
-    has_m02_ub = bool(m02_ub)
-    u_area = _finite_float(m02_ub.get("area_rel_uncertainty_pct")) if has_m02_ub else None
-    u_si = _finite_float(m02_ub.get("stock_or_si_rel_uncertainty_pct")) if has_m02_ub else None
-    u_calib = _finite_float(m02_ub.get("calibration_rel_uncertainty_pct")) if has_m02_ub else None
-    allowance = _finite_float(m02_ub.get("vm0047_sec85_allowance_pct")) or 10.0
-    positive_detectable = bool(m02_ub.get("positive_signal_exceeds_ci", False))
     olofsson_src = str(m02_metrics.get("olofsson_reference_source", "missing"))
+    unc_status = str(m02_unc.get("status", "missing")) if m02_unc else "missing"
+    unc_t = _finite_float(m02_unc.get("unc_t_pct")) if unc_status == "computed" else None
+    multiplier = round(max(0.0, 1.0 - unc_t / 100.0), 4) if unc_t is not None else None
+    pb_t = _finite_float(m02_pb.get("pb_t"))
 
-    if u_area is not None and u_si is not None and u_calib is not None:
-        u_comb = round(float(np.sqrt(u_area**2 + u_si**2 + u_calib**2)), 2)
-        if u_comb >= 100.0 or not positive_detectable:
-            deduction_pct = 100.0
-        else:
-            deduction_pct = round(min(100.0, max(0.0, u_comb - allowance)), 2)
-        multiplier = round(max(0.0, 1.0 - deduction_pct / 100.0), 4)
-    else:
-        u_comb = None
-        deduction_pct = None
-        multiplier = None
-
+    # Hypothetical Eq. (28) illustrations: stated, invented field-inventory inputs (NOT project data).
     hypothetical_scenarios: list[dict[str, Any]] = []
-    if u_area is not None and u_si is not None and u_calib is not None and u_comb is not None:
-        hypothetical_scenarios.append(
-            {
-                "scenario": "Current screening proxy (observed Module 02 uncalibrated SI)",
-                "status_tag": "observed_screening_proxy",
-                "u_area_pct": round(u_area, 2),
-                "u_area_source_note": f"Olofsson reference source='{olofsson_src}'",
-                "u_stock_or_si_pct": round(u_si, 2),
-                "u_calibration_pct": round(u_calib, 2),
-                "combined_rel_uncertainty_pct": u_comb,
-                "vm0047_sec85_deduction_pct": deduction_pct,
-                "conservative_multiplier": multiplier,
-            }
-        )
-
-    base_area = u_area if u_area is not None else 12.0
-    area_note = (
-        f"Held at Module 02 Olofsson area uncertainty ({olofsson_src})"
-        if u_area is not None
-        else "Illustrative placeholder (12.0%) — Module 02 unavailable"
-    )
-    for label, s_si, s_cal in [
-        ("Hypothetical: 60 ground plots + local allometry (moderate precision)", 14.0, 10.0),
-        ("Hypothetical: 120 ground plots + LiDAR/local allometry (high precision)", 8.0, 6.0),
+    for label, se_t0, se_t, rho, d_c, n_plots in [
+        ("Hypothetical: 30 temporary plots, independent t=0 and t inventories", 4.0, 9.0, 0.0, 60.0, 30),
+        ("Hypothetical: 60 permanent plots, rho = 0.6 between t=0 and t", 3.0, 6.0, 0.6, 60.0, 60),
     ]:
-        comb = round(float(np.sqrt(base_area**2 + s_si**2 + s_cal**2)), 2)
-        ded = 100.0 if comb >= 100.0 else round(min(100.0, max(0.0, comb - allowance)), 2)
+        hw_pct, unc_pct = _unc_eq28_pct(se_t0, se_t, rho, d_c, n_plots)
         hypothetical_scenarios.append(
             {
                 "scenario": label,
                 "status_tag": "hypothetical_sensitivity_only",
-                "u_area_pct": round(base_area, 2),
-                "u_area_source_note": area_note,
-                "u_stock_or_si_pct": s_si,
-                "u_calibration_pct": s_cal,
-                "combined_rel_uncertainty_pct": comb,
-                "vm0047_sec85_deduction_pct": ded,
-                "conservative_multiplier": round(max(0.0, 1.0 - ded / 100.0), 4),
+                "eq28_inputs": {
+                    "se_stock_t0_tco2e": se_t0,
+                    "se_stock_t_tco2e": se_t,
+                    "rho": rho,
+                    "mean_stock_change_tco2e": d_c,
+                    "n_field_plots": n_plots,
+                },
+                "half_width_90ci_pct_of_removals": hw_pct,
+                "unc_t_pct": unc_pct,
+                "vm0047_sec85_deduction_pct": unc_pct,
+                "conservative_multiplier": round(max(0.0, 1.0 - unc_pct / 100.0), 4),
             }
         )
 
     return {
         "statistical_uncertainty_vm0047": {
-            "available": has_m02_ub,
+            "available": bool(m02_unc),
+            "method": "VM0047 v1.1 Section 8.5.1, Eq. (28)",
             "compliance_level": m02.get("claim", {}).get("compliance_level", "missing"),
-            "olofsson_reference_source": olofsson_src,
-            "confidence_level": _finite_float(m02_ub.get("confidence_level")) or 0.9,
-            "area_rel_uncertainty_pct": u_area,
-            "stock_or_si_rel_uncertainty_pct": u_si,
-            "calibration_rel_uncertainty_pct": u_calib,
-            "combined_rel_uncertainty_pct": u_comb,
-            "vm0047_sec85_allowance_pct": allowance,
-            "vm0047_sec85_deduction_pct": deduction_pct,
+            "status": unc_status,
+            "confidence_level": 0.90,
+            "area_uncertainty_pct": 0.0,
+            "performance_benchmark_uncertainty_pct": 0.0,
+            "unc_t_pct": unc_t,
+            "vm0047_sec85_deduction_pct": unc_t,
             "conservative_multiplier": multiplier,
-            "positive_signal_exceeds_ci": positive_detectable,
+            "crediting_blocked_halfwidth_exceeds_100pct": m02_unc.get("crediting_blocked_halfwidth_exceeds_100pct"),
+            "performance_benchmark_pb_t": pb_t,
+            "performance_benchmark_z": _finite_float(m02_pb.get("z")),
+            "performance_benchmark_pathway": m02_pb.get("pathway"),
+            "performance_benchmark_status": m02_pb.get("status", "missing"),
+            "removals_creditable_under_eq32": bool(m02_pb.get("removals_creditable_under_eq32", False)),
+            "olofsson_reference_source": olofsson_src,
+            "note": (
+                "UNC_t needs field-plot carbon stock change; when Module 02 reports it as not computable, no "
+                "VM0047 deduction is stated here. PB_t enters Eq. (32) as (1 - PB_t); PB_t = 1 credits nothing."
+            ),
+        },
+        "eo_uncertainty_diagnostics_not_vm0047": {
+            "note": "Map-accuracy and SI-noise diagnostics; VM0047 v1.1 Sec. 8.5.1 does not use them.",
+            "olofsson_reference_source": olofsson_src,
+            "olofsson_confidence_level": _finite_float(m02_diag.get("olofsson_confidence_level")),
+            "olofsson_target_class": m02_diag.get("olofsson_target_class"),
+            "olofsson_area_rel_uncertainty_pct": _finite_float(m02_diag.get("olofsson_area_rel_uncertainty_pct")),
+            "si_slope_difference_rel_halfwidth_90pct": _finite_float(
+                m02_diag.get("si_slope_difference_rel_halfwidth_90pct")
+            ),
+            "si_mde_80pct_power_slope_difference": _finite_float(m02_diag.get("si_mde_80pct_power_slope_difference")),
         },
         "permanence_buffer_nprt_separate": {
             "note": (
-                "Verra AFOLU NPRT v4.2/v5.0 permanence buffer pool withholding is STRICTLY SEPARATE from "
-                "VM0047 Section 8.5 statistical uncertainty deductions. Official buffer % (>=12% floor; fail caps "
+                "Verra AFOLU NPRT (Procedure v5.0) permanence buffer pool withholding is STRICTLY SEPARATE from "
+                "VM0047 v1.1 Section 8.5.1 statistical uncertainty deductions. Official buffer % (>=12% floor; fail caps "
                 "Internal >35, External >20, Natural >35, Overall >60) and all unassessed categories MUST be "
                 "scored on the live Verra Project Hub Calculator."
             ),
@@ -593,7 +600,9 @@ def design_vvb_targeted_sampling_plan(
             _record(row, "purposive_p2_forensic", None)
             p2_added += 1
 
-    # --- Phase B: Probability-Sampled P3_ROUTINE Stratum (Unbiased Audit Coverage) ---
+    # --- Phase B: Randomly ordered P3_ROUTINE add-on. The stamped p3_pi is NOMINAL: sequential
+    # rejection by _can_place (500 m spacing vs. already-chosen plots) makes true inclusion
+    # probabilities unequal, so p3_pi is not a valid Horvitz-Thompson weight. ---
     p3_pool = mineral[mineral["vvb_priority_tier"] == "P3_ROUTINE"].copy()
     p3_already = sum(1 for r, _, _ in selected_rows if str(r["vvb_priority_tier"]) == "P3_ROUTINE")
     p3_need = max(0, n_p3_target - p3_already)
@@ -729,7 +738,7 @@ def design_vvb_targeted_sampling_plan(
         "cross_domain_contradiction_samples": actual_contra,
         "sampling_inference_note": (
             "Purposive P1/P2/peat-edge/control plots are non-probabilistic forensic audits (cannot enter "
-            "design-unbiased Olofsson/Horvitz-Thompson estimators); P3_ROUTINE plots carry explicit inclusion probabilities."
+            "design-unbiased Olofsson/Horvitz-Thompson estimators); P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on."
         ),
         "parcel_audit_disposition": parcel_disposition,
         "srs_comparison": {
@@ -1142,7 +1151,7 @@ def evaluate_module_05_stress_tests(
         prov_msg,
     )
 
-    # 5. ST-05-ISSUANCE-READINESS-GATE (Dynamically driven from Modules 01-04 — zero silent overclaiming!)
+    # 5. ST-05-ISSUANCE-READINESS-GATE (Dynamically driven from Modules 01-04 - zero silent overclaiming!)
     loaded_reps = upstream_summary["loaded_reports"]
     stat_ub = uncertainty_budget["statistical_uncertainty_vm0047"]
     blockers: list[str] = []
@@ -1166,10 +1175,19 @@ def evaluate_module_05_stress_tests(
         blockers.append(
             f"Module 02 Olofsson accuracy uses '{stat_ub.get('olofsson_reference_source')}' (requires 'independent_field_or_highres')."
         )
-    if not bool(stat_ub.get("positive_signal_exceeds_ci", False)):
-        blockers.append("Net Stocking Index signal does not exceed reuse-adjusted 90% CI half-width (zero conservative credit).")
+    if stat_ub.get("status") != "computed":
+        blockers.append(
+            f"VM0047 v1.1 Sec. 8.5.1 Eq. (28) UNC_t not computed (Module 02 status '{stat_ub.get('status')}'): "
+            "field-plot carbon stock change is required."
+        )
+    if not bool(stat_ub.get("removals_creditable_under_eq32", False)):
+        blockers.append(
+            f"VM0047 performance benchmark PB_t = {stat_ub.get('performance_benchmark_pb_t')} "
+            f"(pathway '{stat_ub.get('performance_benchmark_pathway')}', status "
+            f"'{stat_ub.get('performance_benchmark_status')}'): Eq. (32) credits no removals unless PB_t < 1."
+        )
     if uncertainty_budget["permanence_buffer_nprt_separate"]["official_buffer_withholding_pct"] is None:
-        blockers.append("Official AFOLU NPRT v4.2/v5.0 buffer withholding must be scored on the live Verra Project Hub Calculator.")
+        blockers.append("Official AFOLU NPRT (Procedure v5.0) buffer withholding must be scored on the live Verra Project Hub Calculator.")
     if uncertainty_budget["leakage_deduction_vmd0054_separate"]["official_vmd0054_leakage_deduction_pct"] is None:
         blockers.append("Official VMD0054 foregone-production leakage deduction has not been quantified via ground household surveys.")
 

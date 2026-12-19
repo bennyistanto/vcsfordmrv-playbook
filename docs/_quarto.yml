@@ -17,6 +17,7 @@ project:
     - jambi-06-peatland-rewetting.qmd
     - jambi-07-redd-jnr-biocf.qmd
     - jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd
+    - jambi-decision-brief.qmd
     - 06-peatland-rewetting-ccb.qmd
     - 07-redd-jnr-vm0048.qmd
     - 08-blue-carbon-kenya.qmd
@@ -90,6 +91,8 @@ website:
             text: "Ch 07 - Jurisdictional REDD+ (JNR + VM0048 BioCF-ISFL)"
           - href: jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd
             text: "Ch 08 - VM0033 Applicability Gate & CCB / SD VISta"
+          - href: jambi-decision-brief.qmd
+            text: "Jambi Decision Brief - Ch 01 to 08 in One Page"
           - text: "---"
           - text: "Cross-AOI Transferability Extensions"
           - href: 06-peatland-rewetting-ccb.qmd
@@ -119,7 +122,7 @@ website:
           - href: notebooks/jambi-06-peatland-wrc-code.qmd
             text: "Notebook 06 - Jambi Peatland Rewetting (VM0007 WRC & CCB)"
           - href: notebooks/jambi-07-redd-jnr-code.qmd
-            text: "Notebook 07 - Jambi JNR & VM0048 Shadow Risk (BioCF-ISFL)"
+            text: "Notebook 07 - Jambi VM0048 / VMD0055 Deforestation Screening"
           - href: notebooks/jambi-08-blue-carbon-ccb-code.qmd
             text: "Notebook 08 - Jambi VM0033 Gate & CCB / SD VISta"
           - text: "---"
@@ -127,7 +130,7 @@ website:
           - href: notebooks/06-peatland-wrc-code.qmd
             text: "Extension A - Central Kalimantan Peatland WRC & CCB"
           - href: notebooks/07-redd-jnr-code.qmd
-            text: "Extension B - East Kalimantan JNR & VM0048 Shadow Risk"
+            text: "Extension B - East Kalimantan VM0048 / VMD0055 Screening"
           - href: notebooks/08-blue-carbon-code.qmd
             text: "Extension C - Kwale, Kenya Blue Carbon (VM0033 + SD VISta)"
     right:
@@ -181,6 +184,8 @@ website:
               text: "07. JNR REDD+ (BioCF-ISFL)"
             - href: jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd
               text: "08. VM0033 Gate & CCB / SD VISta"
+            - href: jambi-decision-brief.qmd
+              text: "Decision Brief (Ch 01 to 08)"
         - section: "Cross-AOI Transferability Extensions"
           contents:
             - href: 06-peatland-rewetting-ccb.qmd

@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-16T16:23:40.940518+00:00",
-  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "generated_at_utc": "2026-12-19T08:49:11.200925+00:00",
+  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
   "aoi_id": "kwale_gazi_bay_mangrove_corridor",
   "bbox_wgs84": [
     39.42,
@@ -10,7 +10,7 @@
     -4.35
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 17.2973,
+  "total_size_mb": 17.2932,
   "status": "staged_ready",
   "files": [
     {
@@ -26,9 +26,9 @@
     {
       "dataset_id": "climate_historical_fire",
       "path": "data/aois/kenya_vm0033_ccb/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0262,
-      "sha256": "f22c58783d2b4aa9721f62e6497e2b66fe69ff51a00cc3e038636b272071fdd7",
-      "license": "Copernicus Open Access / UCSB Public Domain",
+      "size_mb": 0.027,
+      "sha256": "dc424206e65486154b9503bd5471b1f69832da018092476b096b162dd40ecc28",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC): open, no restriction",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
@@ -58,7 +58,7 @@
       "path": "data/aois/kenya_vm0033_ccb/eo/sentinel1_rtc_composites.tif",
       "size_mb": 3.693,
       "sha256": "cc93e11df483ef060d28b364e4f1506a603efb04a36290b6e9faf8957e946073",
-      "license": "Copernicus Open Access",
+      "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
@@ -76,12 +76,12 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/aois/kenya_vm0033_ccb/topography/gem15_copdem_fused.tif",
-      "size_mb": 2.8755,
-      "sha256": "3a09f9b2a812f0bb0eacecc25debd42213368c435db4805a2f52d02144628a0b",
-      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "size_mb": 2.8706,
+      "sha256": "a0c3edca9ff4bc80a96273f7176e4d0161e5a157c559ea38210bf4d55032d1dc",
+      "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",
-      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=1.5433)"
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=0.0)"
     }
   ]
 }

@@ -12,8 +12,8 @@ NOTE (Verra VCS v5 / VMD0054 / Safeguards Honesty):
   **spatial forensic proxy** of surrounding demographic/accessibility/receiving-ecosystem
   pressure (and a forward readiness hook for v2 **VMD0055** REDD+ leakage belts).
 - Under **VCS v5 Safeguards** (Right-to-Operate / IPLC FPIC) and **AFOLU NPRT External
-  Risk** (scored on the live Verra Project Hub Calculator; fail caps External >20,
-  Overall >60), absence of mapped GIS overlaps NEVER proves clear BPN cadastral title,
+  Risk** (NPRT Procedure v5.0, 2025-12-16, scored in Verra's Project Hub; category
+  maximum External 20, minimum overall rating 12, overall rating above 60 fails), absence of mapped GIS overlaps NEVER proves clear BPN cadastral title,
   absence of customary (``adat`` / BRWA) land claims, or FPIC.
 """
 

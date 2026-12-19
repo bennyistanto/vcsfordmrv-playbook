@@ -202,17 +202,74 @@ def test_multiband_jrc_tmf_catches_single_year_clearing_nodata_and_hansen_drift(
         hansen_comparison_raster_path=hansen_path,
     )
 
+    # Default rule = VM0047 v1.1 area-based (Sec 4.4.1(1)): forest presence alone does NOT exclude
+    # (only managed forest does); it is flagged for management-record verification instead.
     out_gdf = res["validated_gdf"].set_index("parcel_id")
     assert bool(out_gdf.loc["P-SCRUB", "eligible_mineral_arr"]) is True
-    assert bool(out_gdf.loc["P-CLEARED", "eligible_mineral_arr"]) is False
+    assert bool(out_gdf.loc["P-CLEARED", "eligible_mineral_arr"]) is True
     assert bool(out_gdf.loc["P-OUTSIDE", "eligible_mineral_arr"]) is False
     assert res["twin_track"]["claim"]["compliance_level"] == "screening_proxy"
-    assert "VM0047-Applicability-NonForest" in res["boundary_claim"]["verra_clauses"]
-    assert res["twin_track"]["claim"]["metrics"]["excluded_forest_count"] == 2
+    assert "VM0047-v1.1-4.4.1(1)-ManagedForest" in res["boundary_claim"]["verra_clauses"]
+    assert res["twin_track"]["claim"]["metrics"]["excluded_forest_count"] == 1
 
     checks = {c["check_id"]: c for c in res["twin_track"]["stress_test"]["checks"]}
     assert checks["ST-01-FOREST-NODATA"]["status"] == "WARN"
-    assert checks["ST-01-FOREST-DEF-DRIFT"]["status"] == "WARN"
+    assert checks["ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT"]["status"] == "WARN"
+    assert "P-CLEARED" in checks["ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT"]["observed_value"]
+
+    # Stricter playbook rule excludes any forest presence (not a VM0047 v1.1 area-based requirement).
+    res_cons = val.run_module_01(
+        parcels,
+        project_id="IDN-JAMBI-ARR-PILOT-01",
+        prims_brgm_gdf=peat_far,
+        jrc_tmf_raster_path=jrc_path,
+        hansen_comparison_raster_path=hansen_path,
+        eligibility_rule="conservative_non_forest",
+    )
+    cons_gdf = res_cons["validated_gdf"].set_index("parcel_id")
+    assert bool(cons_gdf.loc["P-CLEARED", "eligible_mineral_arr"]) is False
+    assert res_cons["twin_track"]["claim"]["metrics"]["excluded_forest_count"] == 2
+    cons_checks = {c["check_id"]: c for c in res_cons["twin_track"]["stress_test"]["checks"]}
+    assert cons_checks["ST-01-FOREST-DEF-DRIFT"]["status"] == "WARN"
+
+
+def test_jrc_tmf_class3_is_non_forest_and_managed_forest_proxy_excludes(tmp_path: Path) -> None:
+    """JRC TMF AnnualChanges class 3 = deforested land (non-forest); managed forest excludes."""
+    val = _load_module("m01_validator", VALIDATOR_PATH)
+    p_cleared_long_ago = box(103.70, -1.46, 103.72, -1.44)
+    p_managed = box(103.73, -1.46, 103.75, -1.44)
+    parcels = gpd.GeoDataFrame(
+        {"parcel_id": ["P-CLASS3", "P-MANAGED"], "role": ["project_area"] * 2},
+        geometry=[p_cleared_long_ago, p_managed],
+        crs="EPSG:4326",
+    )
+    peat_far = gpd.GeoDataFrame(
+        {"source": ["PRIMS_BRGM"]}, geometry=[box(103.86, -1.50, 103.90, -1.35)], crs="EPSG:4326"
+    )
+    transform = from_bounds(103.68, -1.50, 103.78, -1.40, 100, 100)
+    jrc_path = tmp_path / "jrc_tmf_class3.tif"
+    jrc_arr = np.full((10, 100, 100), 3, dtype=np.uint8)  # deforested land in every year
+    with rasterio.open(
+        jrc_path, "w", driver="GTiff", height=100, width=100, count=10,
+        dtype="uint8", nodata=0, crs="EPSG:4326", transform=transform
+    ) as dst:
+        dst.write(jrc_arr)
+    managed = gpd.GeoDataFrame(
+        {"KELAS_PL": ["Hutan Tanaman"]}, geometry=[box(103.73, -1.46, 103.75, -1.44)], crs="EPSG:4326"
+    )
+    res = val.run_module_01(
+        parcels,
+        project_id="IDN-JAMBI-ARR-PILOT-01",
+        prims_brgm_gdf=peat_far,
+        jrc_tmf_raster_path=jrc_path,
+        managed_forest_gdf=managed,
+    )
+    out = res["validated_gdf"].set_index("parcel_id")
+    assert float(out.loc["P-CLASS3", "jrc_tmf_forest_pct"]) == 0.0
+    assert bool(out.loc["P-CLASS3", "eligible_mineral_arr"]) is True
+    assert bool(out.loc["P-MANAGED", "eligible_mineral_arr"]) is False
+    assert float(out.loc["P-MANAGED", "managed_forest_proxy_pct"]) > 99.0
+    assert "4.4.1(1)" in str(out.loc["P-MANAGED", "exclusion_reason"])
 
 
 def test_validator_rejects_missing_crs_non_projected_crs_and_duplicate_ids() -> None:

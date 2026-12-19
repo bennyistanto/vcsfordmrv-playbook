@@ -264,7 +264,7 @@ def compute_weighted_conflict_scores(
       or positive EO greening on >=50% monoculture) can NEVER be downgraded to ``P3_ROUTINE``.
     - ``P1_CRITICAL``: selective top-priority mineral stratum (~15-30% target) combining severe
       composite risk (`>=0.52`), OR true cross-domain contradiction with elevated risk (`>=0.44`),
-      OR hard single-domain red-line with `>=0.38` composite risk.
+      OR hard single-domain red-line with `>=0.42` composite risk (the threshold the code applies below).
     - ``P2_ELEVATED``: moderate composite risk (`>=0.30`), OR any hard red-line below P1, OR
       mineral-peat edge `<250 m` requiring soil-auger check.
     - ``P3_ROUTINE``: genuinely low-conflict mineral strata (preserves unbiased audit coverage).
@@ -395,13 +395,13 @@ def build_canonical_audit_grid_250m(
     )
     near_peat_edge_250m = (peat_union_pct <= 0.0) & (dist_to_peat_m <= float(peat_edge_warn_m))
 
-    # JRC TMF 10-year ever-forest union (aligned with Module 01 validator.py: classes 1,2,3,4 across all bands)
+    # JRC TMF 10-year ever-forest union (aligned with Module 01 validator.py: forest classes 1,2,4 across all bands; JRC TMF Data Users Guide v2025)
     jrc_forest_pct = np.zeros(coarse_shape, dtype=np.float32)
     if jrc_tmf_path is not None and jrc_tmf_path.exists():
         with rasterio.open(jrc_tmf_path) as src:
             stack = src.read()  # (bands, H, W)
             valid = np.any((stack > 0) & (stack != 255), axis=0)
-            ever_forest = np.any(np.isin(stack, [1, 2, 3, 4]), axis=0)
+            ever_forest = np.any(np.isin(stack, [1, 2, 4]), axis=0)  # JRC TMF: 3 = deforested land (non-forest)
             forest_bin = np.where(valid, ever_forest.astype(np.float32) * 100.0, np.nan)
             reproject(
                 source=forest_bin,

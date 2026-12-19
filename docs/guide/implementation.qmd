@@ -10,6 +10,9 @@ summary = FileAttachment("../data/summary.json").json()
 ktWrc = FileAttachment("../data/kalteng_wrc_ccb/wrc_summary.json").json()
 ktJnr = FileAttachment("../data/kaltim_jnr_vm0048/jnr_summary.json").json()
 kenBc = FileAttachment("../data/kenya_vm0033_ccb/bc_summary.json").json()
+jbWrc = FileAttachment("../data/jambi_wrc_ccb/wrc_summary.json").json()
+jbJnr = FileAttachment("../data/jambi_jnr_vm0048/jnr_summary.json").json()
+jbGate = FileAttachment("../data/jambi_vm0033_gate/bc_gate_summary.json").json()
 ```
 
 ::: {.story-hook}
@@ -135,44 +138,50 @@ Before any module (`01` to `08`) or playbook chapter is finalized, every calcula
 | :--- | :--- | :--- |
 | **Geospatial & Math Review** | Lead VVB technical lens checking CRS projections, datum offsets, linear-power SAR math, covariate matching, Olofsson estimators, and unit test coverage. | Caught `db100` (`0.01 dB`) SAR scaling & `0.1 m` GEM-15 decimeter scaling in Module 05; enforced linear-power SAR reprojection and Kish ESS reuse-adjusted SE in Module 02. |
 | **Verra Clause & Proxy Audit** | Checks Verra VCS v5, VM0047, VM0007, VM0048, VM0033, and NPRT clauses to catch silent proxy-as-compliance overclaiming and numerical drift across docs and JSON. | Enforced `VM0033 v2.1` restoration-only scope, separated clear-cut vs. degradation EFs in Berau, updated Indonesia law to Perpres No. 110/2025, modeled nested `PBPH` companies under provincial ER-Ps, and enforced three-ledger separation. |
-| **Adversarial Red-Team Stress-Test** | Carbon-ratings skeptic lens designing counterfactual attacks to break baselines, fire attribution, leakage assumptions, and triangulation weights. | Pushed MECE 4-way fire conservation, pairwise extreme weight Jaccard stability, non-compensatory red-line gating (`0` leaks to `P3`), and recalibration from `0.89×` to `1.92×` P1 capture efficiency. |
+| **Adversarial Red-Team Stress-Test** | Carbon-ratings skeptic lens designing counterfactual attacks to break baselines, fire attribution, leakage assumptions, and triangulation weights. | Pushed MECE 4-way fire conservation, pairwise extreme weight Jaccard stability, non-compensatory red-line gating (`0` leaks to `P3`), and recalibration from `0.89×` to `1.97×` P1 capture efficiency. |
 | **Data Provenance & Licensing** | Guards `catalog.yaml`, `.env` hygiene, SHA-256 manifests, vertical datums, and open-license boundaries across all 4 AOIs. | Caught settlement-constrained WorldPop unmasking inflation (`5×` to `69×`), anonymized `PBPH` concession company names, and verified zero hardcoded path leaks across all 4 manifests. |
 | **Safeguards & Triangulation** | Audits Indonesian forest law (`HP`/`HPT`/`HPK`/`HL`/`TAHURA`/`APL`), Kenya 2024 Reg. 29 benefit-sharing rules, MAUP bias, FPIC ethics, and VVB conflict sampling. | Caught `r1403b` (*Tanah Kas Desa* vs. *ulayat*) conflation, boundary-sliver SKTM/BLT inflation on `JAMBI-ARR-04`, and upgraded the `250 m` PODES join to `50 m` sub-grid area-majority mode. |
 
 ---
 
-## 5. Full 8-Module Automated Stress-Test Coverage (`53` Live Checks)
+## 5. Automated Stress-Test Coverage: 8 Chapters + 3 Extensions
 
-Every module across all four AOIs emits schema-validated `PASS`, `WARN`, and `FAIL` checks. Below is the live rollup across **all 8 modules (`01` through `08`)** directly from the site's JSON artifacts [@verra_vcs_v5]:
+Every module run emits schema-validated `PASS`, `WARN`, and `FAIL` checks. Below is the live rollup for the Jambi flagship (Chapters 01 to 08; Chapter 08 runs Module 08 in Gate-0 mode) and the three cross-AOI extensions, read directly from the site's JSON artifacts [@verra_vcs_v5]:
 
 ```{ojs}
 allChecks = [
   ...Object.entries(summary.modules).flatMap(([mid, m]) =>
     m.stress_test.checks.map(c => ({
       module: ({
-        "01_boundaries_eligibility": "01 Boundaries & Peat Gate",
-        "02_eo_biophysical": "02 EO, SAR & Olofsson",
-        "03_climate_risk": "03 Climate & Fire Forensics",
-        "04_socioeconomic_safeguards": "04 Socio, MAUP & PODES",
-        "05_triangulation_audit": "05 Triangulation & VVB Plan"
+        "01_boundaries_eligibility": "Ch 01 Boundaries & Peat Gate",
+        "02_eo_biophysical": "Ch 02 EO, SAR & Olofsson",
+        "03_climate_risk": "Ch 03 Climate & Fire Forensics",
+        "04_socioeconomic_safeguards": "Ch 04 Socio, MAUP & PODES",
+        "05_triangulation_audit": "Ch 05 Triangulation & VVB Plan"
       })[mid] || mid,
       status: c.status
     }))
   ),
-  ...ktWrc.twin_track.stress_test.checks.map(c => ({module: "06 Peatland WRC & CCB", status: c.status})),
-  ...ktJnr.twin_track.stress_test.checks.map(c => ({module: "07 JNR & VM0048 REDD+", status: c.status})),
-  ...kenBc.twin_track.stress_test.checks.map(c => ({module: "08 Blue Carbon VM0033", status: c.status}))
+  ...jbWrc.twin_track.stress_test.checks.map(c => ({module: "Ch 06 Jambi Peatland WRC", status: c.status})),
+  ...jbJnr.twin_track.stress_test.checks.map(c => ({module: "Ch 07 Jambi JNR & VM0048", status: c.status})),
+  ...jbGate.twin_track.stress_test.checks.map(c => ({module: "Ch 08 Jambi VM0033 Gate 0", status: c.status})),
+  ...ktWrc.twin_track.stress_test.checks.map(c => ({module: "Ext A Kalteng Peatland WRC", status: c.status})),
+  ...ktJnr.twin_track.stress_test.checks.map(c => ({module: "Ext B Kaltim JNR & VM0048", status: c.status})),
+  ...kenBc.twin_track.stress_test.checks.map(c => ({module: "Ext C Kenya Blue Carbon", status: c.status}))
 ]
 
 modOrder = [
-  "01 Boundaries & Peat Gate",
-  "02 EO, SAR & Olofsson",
-  "03 Climate & Fire Forensics",
-  "04 Socio, MAUP & PODES",
-  "05 Triangulation & VVB Plan",
-  "06 Peatland WRC & CCB",
-  "07 JNR & VM0048 REDD+",
-  "08 Blue Carbon VM0033"
+  "Ch 01 Boundaries & Peat Gate",
+  "Ch 02 EO, SAR & Olofsson",
+  "Ch 03 Climate & Fire Forensics",
+  "Ch 04 Socio, MAUP & PODES",
+  "Ch 05 Triangulation & VVB Plan",
+  "Ch 06 Jambi Peatland WRC",
+  "Ch 07 Jambi JNR & VM0048",
+  "Ch 08 Jambi VM0033 Gate 0",
+  "Ext A Kalteng Peatland WRC",
+  "Ext B Kaltim JNR & VM0048",
+  "Ext C Kenya Blue Carbon"
 ]
 
 groupedChecks = Array.from(
@@ -181,14 +190,14 @@ groupedChecks = Array.from(
 ).flat()
 
 withDownload(Plot.plot({
-  width: Math.min(width, 780), height: 300, marginLeft: 185, marginRight: 25,
+  width: Math.min(width, 780), height: 385, marginLeft: 200, marginRight: 25,
   x: {label: "Automated Red-Team Checks Executed", grid: true, tickFormat: "d"},
   y: {label: null, domain: modOrder},
   color: {legend: true, domain: ["PASS", "WARN", "FAIL"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
   marks: [
     Plot.barX(groupedChecks, {x: "count", y: "module", fill: "status", rx: 3, tip: true})
   ]
-}), "guide-implementation-checks", `All ${allChecks.length} automated Twin-Track checks enforced across Modules 01 through 08 (Jambi, Kalimantan, and Kenya).`)
+}), "guide-implementation-checks", `All ${allChecks.length} automated Twin-Track checks across the Jambi flagship (Ch 01 to 08) and Extensions A to C.`)
 ```
 
 ---
@@ -197,7 +206,7 @@ withDownload(Plot.plot({
 
 Why does this interactive playbook load instantly on GitHub Pages with **zero cloud hosting bills**?
 
-1. **Heavy geospatial Python runs offline** against the four SHA-256-verified bundles (`88.35 MB` total) and passes **`50` `pytest` unit, schema, manifest, and cross-AOI transferability tests**.
+1. **Heavy geospatial Python runs offline** against the four SHA-256-verified bundles (`94.12 MB` total) and passes **`68` `pytest` unit, schema, manifest, and cross-AOI transferability tests**.
 2. **Compact web-export distillation (`docs/scripts/export_site_data.py` + per-module exporters)** writes lightweight JSON, CSV, and simplified GeoJSON bundles under `docs/data/`.
 3. **Quarto + Observable JS + Observable Plot + D3** execute every interactive threshold slider, zoomable `250 m` map, and audit table client-side in the reader's browser, while `Notebooks 00–08` preserve full reproducible Python execution logs.
 

@@ -1,18 +1,18 @@
-# Case Study 2 — Central Kalimantan, Indonesia: Tropical Peatland Rewetting (WRC) + CCB Standards
-# Verra VCS v5 + VM0007 (REDD+ MF — WRC / RWE: BL-PEAT & M-PEAT) + IPCC 2013 Wetlands Supplement + CCB v3.1
+# Case Study 2 - Central Kalimantan, Indonesia: Tropical Peatland Rewetting (WRC) + CCB Standards
+# Verra VCS v5 + VM0007 v1.8 (REDD+ MF - WRC / RWE: VMD0042 BL-PEAT v1.1 & VMD0046 M-PEAT v1.1) + IPCC 2013 Wetlands Supplement + CCB v3.1
 # Note: VM0036 applies strictly to temperate peatlands; tropical peatland rewetting under VCS uses VM0007 (WRC-RWE).
 
 project:
   id: "IDN-KALTENG-WRC-PILOT-02"
   name: "Pulang Pisau (Ex-Mega Rice Project Block C) Tropical Peatland Rewetting & CCB dMRV Pilot"
   methodology:
-    anchor: "VM0007_WRC_RWE"
+    anchor: "VM0007_v1.8_WRC_RWE"
     approach: "rewetting_drained_tropical_peatland"
     cobenefit_standard: "CCB_v3.1"
     standard_version: "VCS_v5.0"
     nprt_version: "NPRT_v5.0"
     statutory_reference: "GoI_PP57_2016_minus_40cm_WTD"
-    temperate_counterpart_note: "VM0036 covers temperate peatlands only; tropical peatland RWE anchors on VM0007 (BL-PEAT / M-PEAT)."
+    temperate_counterpart_note: "VM0036 covers temperate peatlands only; tropical peatland RWE anchors on VM0007 v1.8 (VMD0042 BL-PEAT v1.1 / VMD0046 M-PEAT v1.1)."
   jurisdictional_context:
     country_iso3: "IDN"
     province: "Kalimantan Tengah"
@@ -53,36 +53,45 @@ data_mode:
   outputs_dir: "outputs/kalteng_wrc_ccb"
 
 wrc_parameters:
-  # GoI PP 57/2016 Pasal 23:
-  # - Fungsi Lindung (TN/HL/TAHURA & deep peat >=3 m, Pasal 23 ayat 2): ZERO artificial drainage permitted.
-  # - Fungsi Budidaya (APL/concessions, Pasal 23 ayat 3): -0.40 m groundwater-table (WTD) damage ceiling.
+  # GoI PP 57/2016: Pasal 9(4)a lists peat >= 3 m as a ground for DESIGNATING Fungsi Lindung; Pasal 23(2)a makes
+  # artificial drainage a damage criterion in designated Fungsi Lindung; Pasal 23(3)a sets a 0.4 m maximum
+  # water-table depth at compliance points (titik penaatan) in Fungsi Budidaya. Not read by the code (documentation only).
   pp57_budidaya_wtd_threshold_m: -0.40
   # Canal hydrological drainage influence radius (m) for screening drainage intensity
   canal_drainage_radius_m: 500.0
   # Effective hydraulic rewetting radius around a single canal block (sekat kanal, R1.2 KSE) for screening only
   canal_block_influence_radius_m: 750.0
-  # Hooijer et al. (2010) screening slope: tCO2/ha/yr per 1.0 m of WTD lift (CO2-only screening proxy)
+  # Baseline land use for IPCC Table 2.1 (one of: shrubland, grassland, cropland, oil_palm_plantation,
+  # acacia_plantation). ASSUMPTION for the whole AOI, not mapped per stratum: degraded / cleared forest shrubland.
+  baseline_land_use_class: "shrubland"
+  # Hooijer et al. (2010) slope: 91 tCO2/ha/yr per m groundwater depth (R2 = 0.71, n = 8), fitted ONLY on
+  # agricultural sites on peat (incl. oil palm) deeper than 0.3 m (Fig. 4 caption). Applied only when
+  # baseline_land_use_class is cropland or a plantation class; otherwise reported as out of its fitted domain.
   hooijer_co2_slope_tco2_per_ha_yr_per_m: 91.0
-  # IPCC (2014) 2013 Wetlands Supplement Tables 2.1-2.4 & 3.1-3.3 (Tropical organic soils; Table 2.5 N2O omitted conservatively)
-  # Table 2.1 Forest land / cleared forest (shrubland), drained: 5.3 tCO2-C/ha/yr * 44/12 = 19.43 tCO2/ha/yr
-  ipcc_drained_co2_shrub_tco2_ha_yr: 19.43
-  # Table 2.1 Grassland, drained (sensitivity): 9.6 tCO2-C/ha/yr * 44/12 = 35.20 tCO2/ha/yr
-  ipcc_drained_co2_grassland_tco2_ha_yr: 35.20
-  # Table 2.1 Cropland / drained plantation (upper sensitivity): 14.0 tCO2-C/ha/yr * 44/12 = 51.33 tCO2/ha/yr
-  ipcc_drained_co2_cropland_tco2_ha_yr: 51.33
-  # Table 3.1 Rewetted tropical organic soil CO2: 0.0 tC/ha/yr (empirical data gap in IPCC 2014)
+  # Assumed baseline water-table depth (m below surface): Hooijer et al. (2010) Table 1 "likely" value for
+  # shrubland / recently cleared and burnt areas (0.25 / 0.33 / 0.40 m min / likely / max). Not measured here.
+  hooijer_assumed_baseline_wtd_m: 0.33
+  # IPCC (2014) 2013 Wetlands Supplement, tropical organic soils (Table 2.5 N2O omitted conservatively).
+  # Table 2.1 drained-soil CO2 EFs are held in modules/06_peatland_wrc_ccb/hydrology_wrc.py (IPCC_T2_1_TROPICAL_CO2_C).
+  # Table 3.1 rewetted tropical organic soil CO2: 0.0 (data for rewetted tropical soils lacking; value from undrained sites)
   ipcc_rewetted_co2_tco2_ha_yr: 0.0
-  # Table 2.4 Tropical ditch CH4: 2,259 kg CH4/ha_ditch/yr * Frac_ditch(0.02) * AR5 GWP100(28) / 1000 = 1.27 tCO2e/ha/yr
+  # Table 2.4 tropical ditch CH4: 2,259 kg CH4/ha_ditch/yr * Frac_ditch(0.02) * AR5 GWP100(28) / 1000 = 1.27 tCO2e/ha/yr
   ipcc_drained_ch4_ditch_tco2e_ha_yr: 1.27
-  # Table 2.3 Drained tropical land-surface CH4: 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr
+  # Table 2.3 drained tropical forest/shrubland land-surface CH4: 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr
   ipcc_drained_ch4_land_tco2e_ha_yr: 0.14
-  # Table 3.3 Rewetted tropical organic soil CH4: 41 kg CH4-C/ha/yr * (16/12) * 28 / 1000 = 1.53 tCO2e/ha/yr (year-round wet)
+  # Table 3.3 rewetted tropical organic soil CH4: 41 kg CH4-C/ha/yr * (16/12) * 28 / 1000 = 1.53 tCO2e/ha/yr
   ipcc_rewetted_ch4_tco2e_ha_yr: 1.53
-  # Tables 2.2 (0.82) minus 3.2 (0.57) DOC export reduction: 0.25 tC/ha/yr * 44/12 = 0.92 tCO2/ha/yr
-  ipcc_doc_delta_tco2_ha_yr: 0.92
-  # IPCC Wetlands Tables 2.6 & 2.7: ~25 cm burn (~250 t dm/ha) => CO2 (~426) + CH4 (~145) = ~571 tCO2e/ha
-  fire_burn_depth_cm: 25.0
-  fire_single_event_tco2e_per_ha: 571.0
+  # DOC: Table 2.2 drained 0.82 and Table 3.2 rewetted (EF_DOC_REWETTED) 0.51 t CO2-C/ha/yr; delta 0.31 * 44/12 = 1.14 tCO2/ha/yr
+  ipcc_doc_drained_tc_ha_yr: 0.82
+  ipcc_doc_rewetted_tc_ha_yr: 0.51
+  # Fire: Table 2.6 tropical "wildfire (drained peat)" fuel consumption 353 t d.m./ha (95% CI 170-536);
+  # Table 2.7 tropical EFs CO2-C 464 g/kg d.m. and CH4 21 g/kg d.m. => ~808 tCO2e/ha at the mean.
+  fire_fuel_consumed_t_dm_ha: 353.0
+  fire_fuel_consumed_ci95_t_dm_ha: [170.0, 536.0]
+  fire_ef_co2_c_g_per_kg_dm: 464.0
+  fire_ef_ch4_g_per_kg_dm: 21.0
+  # Alternative (comparison only): 25 cm burn depth x 0.1 g/cm3 bulk density (Table 2.6 note) = 250 t d.m./ha
+  fire_alt_burn_depth_cm: 25.0
 
 stress_test:
   enable_adversarial_twin_track: true

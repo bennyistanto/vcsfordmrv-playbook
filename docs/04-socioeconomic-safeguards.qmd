@@ -22,6 +22,10 @@ m04m = m04.claim.metrics
 podesSum = m04m.podes_2024_aoi_summary
 ```
 
+::: {.callout-warning title="Synthetic analysis units"}
+Parcels on this page are **hand-drawn demonstration rectangles**. Village records come from BPS PODES 2024, which BPS distributes as microdata under a data use agreement; see the audit report (finding C-1) before redistributing them.
+:::
+
 ::: {.story-hook}
 **The Scene:** Satellite pixels don't sign land leases, collect firewood, or hold customary *adat* rights: **people do**. A global dMRV script downloading OpenStreetMap roads and WorldPop grids [@worldpop] sees our four Jambi parcels as quiet rural lowlands (`~65` residents total) with **zero flagged legal conflicts**.  
 **The Twist:** Plug in Indonesia's national layers (**KLHK *Kawasan Hutan 2025*** [@klhk_kh2025], **PRIMS concessions** [@brgm_prims], **KLHK 2024 land cover**, and **BPS PODES 2024 village census** [@bps_podes2024]) for **VMD0054** [@verra_vmd0054] screening and the picture flips overnight: **3 out of 4 parcels** overlap state production forest (`HP`), `SK Pelepasan KH` gazettement conflicts, or concessions; **23,021 people** live inside the `5 km` surrounding frontier; **12 of 29 core villages** still lack an official Regent/Governor village boundary decree; and aggregating statistics to the *Kabupaten* (district) level erases peak parcel risks by **`61.4%`** (the **MAUP** ecological fallacy [@openshaw1984_maup]).
@@ -376,4 +380,4 @@ Inputs.table(
 
 ---
 
-**Final Chapter:** Now we bring Chapters 1, 2, 3, and 4 together onto one single `250 m` X-Ray grid to uncover cross-domain contradictions and hand the field auditor an exact **30-plot VVB battle plan**. Continue to [**Chapter 05: The VVB Verdict →**](05-audit-package.qmd), or inspect the Python adapter & PODES code in [**Notebook 04 →**](notebooks/04-socio-code.qmd).
+**Next in the Investigation:** Now we bring Chapters 1, 2, 3, and 4 together onto one single `250 m` X-Ray grid to uncover cross-domain contradictions and hand the field auditor an exact **30-plot VVB battle plan**. Continue to [**Chapter 05: The VVB Verdict →**](05-audit-package.qmd), or inspect the Python adapter & PODES code in [**Notebook 04 →**](notebooks/04-socio-code.qmd).

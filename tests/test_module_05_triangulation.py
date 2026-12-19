@@ -183,7 +183,7 @@ def test_raster_scaling_padded_edt_and_no_klhk_double_counting_synthetic(tmp_pat
 
 
 def test_upstream_rollup_uncertainty_zero_cap_and_truthiness(tmp_path: Path) -> None:
-    """CAR-05 + CC-02/05 regression: missing module caps compliance, 100<=u<110 caps at 0 multiplier, u_si=0.0 preserved."""
+    """CAR-05 regression: missing module caps compliance; VM0047 Eq. (28) UNC_t passed through (None without field plots, 0.0 preserved)."""
     pkg = _load_mod("m05_pkg_t2", "modules/05_triangulation_audit/audit_package.py")
 
     m01_dir = tmp_path / "01_boundaries_eligibility"
@@ -212,12 +212,22 @@ def test_upstream_rollup_uncertainty_zero_cap_and_truthiness(tmp_path: Path) -> 
                     "compliance_level": "screening_proxy",
                     "metrics": {
                         "olofsson_reference_source": "unverified_synthetic_demo",
-                        "uncertainty_budget": {
-                            "area_rel_uncertainty_pct": 10.0,
-                            "stock_or_si_rel_uncertainty_pct": 102.0,
-                            "calibration_rel_uncertainty_pct": 15.0,
-                            "vm0047_sec85_allowance_pct": 10.0,
-                            "positive_signal_exceeds_ci": True,
+                        "vm0047_uncertainty_eq28": {
+                            "status": "not_computable_no_field_plots",
+                            "unc_t_pct": None,
+                            "area_uncertainty_pct": 0.0,
+                            "performance_benchmark_uncertainty_pct": 0.0,
+                        },
+                        "performance_benchmark": {
+                            "pb_t": 1.0,
+                            "z": 0.81,
+                            "pathway": "a_not_significant_pb_equals_1",
+                            "status": "insufficient_data",
+                            "removals_creditable_under_eq32": False,
+                        },
+                        "eo_uncertainty_diagnostics_not_vm0047": {
+                            "olofsson_area_rel_uncertainty_pct": 10.0,
+                            "si_slope_difference_rel_halfwidth_90pct": 102.0,
                         },
                     },
                 },
@@ -232,17 +242,29 @@ def test_upstream_rollup_uncertainty_zero_cap_and_truthiness(tmp_path: Path) -> 
     assert up["inherited_portfolio_compliance_level"] == "forensic_signal"
     assert not any(":/" in h["report_path"] or ":\\" in h["report_path"] for h in up["upstream_hashes"].values())
 
-    # Combined uncertainty = sqrt(10^2 + 102^2 + 15^2) = 103.58% >= 100% => MUST cap at 100% deduction / 0.0 multiplier!
+    # VM0047 v1.1 Sec. 8.5.1 Eq. (28): no field plots -> no deduction may be synthesised from the
+    # Olofsson area or SI noise diagnostics (VM0047 sets area and PB uncertainty to zero).
     ub = pkg.build_integrated_uncertainty_budget(up["loaded_reports"])
-    assert ub["statistical_uncertainty_vm0047"]["combined_rel_uncertainty_pct"] > 100.0
-    assert ub["statistical_uncertainty_vm0047"]["vm0047_sec85_deduction_pct"] == 100.0
-    assert ub["statistical_uncertainty_vm0047"]["conservative_multiplier"] == 0.0
+    stat = ub["statistical_uncertainty_vm0047"]
+    assert stat["status"] == "not_computable_no_field_plots"
+    assert stat["unc_t_pct"] is None and stat["vm0047_sec85_deduction_pct"] is None
+    assert stat["conservative_multiplier"] is None
+    assert stat["area_uncertainty_pct"] == 0.0 and stat["performance_benchmark_uncertainty_pct"] == 0.0
+    assert stat["performance_benchmark_pb_t"] == 1.0 and stat["removals_creditable_under_eq32"] is False
+    assert ub["eo_uncertainty_diagnostics_not_vm0047"]["si_slope_difference_rel_halfwidth_90pct"] == 102.0
+    assert all(r["status_tag"] == "hypothetical_sensitivity_only" for r in ub["hypothetical_calibration_sensitivity"])
 
-    # u_si == 0.0 must NOT be overwritten by truthiness fallback
-    up["loaded_reports"]["02_eo_biophysical"]["claim"]["metrics"]["uncertainty_budget"]["stock_or_si_rel_uncertainty_pct"] = 0.0
-    up["loaded_reports"]["02_eo_biophysical"]["claim"]["metrics"]["uncertainty_budget"]["positive_signal_exceeds_ci"] = True
+    # A computed UNC_t of 0.0 must NOT be lost to a truthiness fallback; 100% passes through unchanged.
+    m02_metrics = up["loaded_reports"]["02_eo_biophysical"]["claim"]["metrics"]
+    m02_metrics["vm0047_uncertainty_eq28"] = {"status": "computed", "unc_t_pct": 0.0}
     ub0 = pkg.build_integrated_uncertainty_budget(up["loaded_reports"])
-    assert ub0["hypothetical_calibration_sensitivity"][0]["u_stock_or_si_pct"] == 0.0
+    assert ub0["statistical_uncertainty_vm0047"]["unc_t_pct"] == 0.0
+    assert ub0["statistical_uncertainty_vm0047"]["conservative_multiplier"] == 1.0
+    m02_metrics["vm0047_uncertainty_eq28"] = {"status": "computed", "unc_t_pct": 100.0,
+                                              "crediting_blocked_halfwidth_exceeds_100pct": True}
+    ub100 = pkg.build_integrated_uncertainty_budget(up["loaded_reports"])
+    assert ub100["statistical_uncertainty_vm0047"]["vm0047_sec85_deduction_pct"] == 100.0
+    assert ub100["statistical_uncertainty_vm0047"]["conservative_multiplier"] == 0.0
 
 
 def test_live_offline_jambi_module_05_end_to_end(tmp_path: Path) -> None:

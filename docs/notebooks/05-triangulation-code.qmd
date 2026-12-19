@@ -240,3 +240,5 @@ pd.DataFrame([
 
 **Run full Module 05 CLI:** `python -m modules.05_triangulation_audit.run --config config/project_template.yaml`  
 **Explore the interactive web verdict:** [Case Study Ch 05 - The VVB Verdict & 30-Plot Field Plan](../05-audit-package.qmd).
+
+**Next up:** [Notebook 06 - Jambi Peatland Rewetting (VM0007 WRC & CCB)](jambi-06-peatland-wrc-code.qmd)

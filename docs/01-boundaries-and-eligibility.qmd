@@ -19,6 +19,10 @@ m01 = summary.modules["01_boundaries_eligibility"]
 m01m = m01.claim.metrics
 ```
 
+::: {.callout-warning title="Synthetic analysis units"}
+The four `JAMBI-ARR-*` parcels are **hand-drawn demonstration rectangles**, not a real project boundary. The land-cover, peat and forest-history layers they are screened against are real extracts. Geolocation files submitted to Verra must be KML/KMZ (Geolocation File Requirements v5.0, Sec 2.1.3) [@verra_geolocation_v5]; the playbook's GeoJSON/Parquet outputs are working formats only.
+:::
+
 ::: {.story-hook}
 **The Scene:** Imagine a carbon project developer proposing **four restoration parcels (`1,107.5 ha` total)** along the Batanghari River corridor in **Muaro Jambi, Sumatra** under Verra **VM0047 (Area-based ARR)** [@verra_vm0047]: a methodology built strictly for **mineral soils**. On a standard Google Satellite basemap, the land looks like degraded scrub, smallholder plots, and open riverine flats.  
 **The Twist:** Half of this landscape sits on top of the **KHG Batanghari–Mendahara / Londerang** tropical peat dome [@brgm_prims; @klhk_kh2025], where a single misclassified parcel releases orders of magnitude more belowground carbon than planted trees could ever absorb. And on the mineral half, two famous global forest maps (**Hansen GFC** [@hansen2013] vs. **JRC Tropical Moist Forests** [@vancutsem2021_tmf]) wildly disagree on what counts as "forest" vs. "oil palm / rubber."
@@ -28,7 +32,7 @@ m01m = m01.claim.metrics
 html`<div class="kpi-row">
   <div class="kpi"><div class="v">${fmt.d1(m01m.total_area_ha)} ha</div><div class="l">total candidate pilot parcel area (equal-area EPSG:6933)</div></div>
   <div class="kpi kpi-fail"><div class="v">${fmt.d1(m01m.peat_overlap_area_ha)} ha</div><div class="l">mapped peatland overlap excluded (${m01m.excluded_peat_count} parcel gated out)</div></div>
-  <div class="kpi kpi-warn"><div class="v">${fmt.d1(m01m.eligible_mineral_arr_ha)} ha</div><div class="l">eligible mineral-soil VM0047 ARR area after 10-yr JRC gate</div></div>
+  <div class="kpi kpi-warn"><div class="v">${fmt.d1(m01m.eligible_mineral_arr_ha)} ha</div><div class="l">eligible mineral-soil VM0047 ARR area after peat and managed-forest gates</div></div>
   <div class="kpi"><div class="v">${m01m.repaired_topology_count}</div><div class="l">topology errors requiring repair (VCS v5 clean WGS84)</div></div>
   <div class="kpi kpi-warn"><div class="v">${m01.claim.compliance_level}</div><div class="l">Module 01 compliance level (30 m JRC screening proxy)</div></div>
 </div>`
@@ -41,13 +45,13 @@ html`<div class="kpi-row">
 ::: {.claim-box}
 [Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
 
-"We uploaded four clean WGS84 project polygons totaling **`1,107.5 ha`** across degraded lowlands in Muaro Jambi, repaired all topology slivers, computed exact hectares in equal-area `EPSG:6933`, and ran a 10-year pre-project forest screen."
+"We uploaded four clean WGS84 project polygons totaling **`1,107.5 ha`** across degraded lowlands in Muaro Jambi, repaired all topology slivers, computed exact hectares in equal-area `EPSG:6933`, and ran the VM0047 v1.1 10-year managed-forest screen."
 :::
 
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Not so fast. First, **PRIMS BRGM ∪ KLHK SIMONTANA** shows **`JAMBI-ARR-04` sits 100% on tropical peatland**: it is immediately disqualified from mineral-soil VM0047 (`CAR`). Second, your remaining mineral parcels fail the strict 10-year JRC TMF non-forest screen (`0.0 ha` cleanly eligible without redrawing boundaries to exclude pre-existing woody cover). Third, if you had used **Hansen GFC** alone, nearly half the mineral landscape flips depending on your canopy cutoff because Hansen mistakes oil palm and rubber for forest!"
+"Not so fast. First, **PRIMS BRGM ∪ KLHK SIMONTANA** shows **`JAMBI-ARR-04` sits 100% on tropical peatland**: it is immediately disqualified from mineral-soil VM0047 (`CAR`). `JAMBI-ARR-03` is peat-excluded too. Second, `JAMBI-ARR-01` is `61.7%` JRC TMF forest: VM0047 v1.1 admits unmanaged forest, so you must prove it was not managed for wood products in the last 10 years before its hectares count. Third, if you had used **Hansen GFC** alone, nearly half the mineral landscape flips depending on your canopy cutoff because Hansen mistakes oil palm and rubber for forest!"
 :::
 
 :::
@@ -61,11 +65,11 @@ Why did our four realistic test parcels hit such dramatic gates? Because we desi
 2. **Mistake #2 - Silently Planting Mineral-Soil ARR on Tropical Peat:**  
    Drained Indonesian peatlands oxidize continuously and burn deep underground during El Niño droughts. Module 01 runs a non-negotiable **Peatland Screening Gate** combining **PRIMS BRGM** and **KLHK KHG** polygons. Any parcel overlapping mapped peat (`JAMBI-ARR-04` = `100%` overlap) is loudly excluded, and any mineral land within **`250 m`** of the peat boundary is flagged for mandatory **field soil-auger verification** (checking whether organic soil depth exceeds Indonesia's `50 cm` peat threshold).
 3. **Mistake #3 - Falling Into the Hansen Oil-Palm / Rubber Mirage:**  
-   Under VM0047, land must have been **non-forest for at least 10 years** prior to the project start date so no one clears a forest to claim tree-planting credits. Global **Hansen Tree Cover** counts tall monoculture oil palm, rubber, and *Acacia* pulpwood as "tree cover": creating massive artificial disagreement with **JRC Tropical Moist Forests (TMF)** and **KLHK 2024** national land cover.
+   Under VM0047 v1.1 (Sec 4.4.1(1)), area-based project land is excluded if it was **managed forest** (managed for wood products) at any point in the 10 years before the project start date; unmanaged existing forest can enter as enhancement. (The "<10% woody cover" test applies to the census-based approach.) The playbook screens management with a KLHK `Hutan Tanaman` proxy and flags any JRC TMF forest presence for management-record verification. Global **Hansen Tree Cover** counts tall monoculture oil palm, rubber, and *Acacia* pulpwood as "tree cover": creating massive artificial disagreement with **JRC Tropical Moist Forests (TMF)** and **KLHK 2024** national land cover.
 
 ::: {.plain-box}
 [Why This Matters to a Carbon Buyer or Project Developer]{.track-pill .track-pill-plain}
-Discovering that a candidate boundary overlaps peatland or fails the 10-year non-forest rule **before** signing land leases or paying a VVB saves hundreds of thousands of dollars and prevents reputational disaster. Module 01 intentionally leaves `eligible_mineral_arr_ha = 0.0 ha` on our unedited test parcels so you can see the fail-closed guardrail work in real life rather than hiding behind a rosy demo!
+Discovering that a candidate boundary overlaps peatland or fails the managed-forest rule **before** signing land leases or paying a VVB saves hundreds of thousands of dollars and prevents reputational disaster. On the four test parcels (hand-drawn demonstration boxes, not a real project), Module 01 now finds `553.72 ha` eligible: two parcels are excluded by the peat gate, and one eligible parcel (`JAMBI-ARR-01`, `61.7%` JRC TMF forest) is flagged for management-record verification. *Audit note (2026-12-19):* an earlier version reported `0.0 ha` eligible because it counted JRC TMF class 3 ("deforested land") as forest and applied a non-forest rule that VM0047 v1.1 does not set for the area-based approach.
 :::
 
 ::: {.callout-note}
@@ -75,7 +79,7 @@ Module 01 runs exact native-resolution vector and `30 m` raster eligibility math
 
 ## Intermediate Stage A: Landscape Eligibility Funnel & Peat-Edge Distance Profile
 
-Before opening the interactive map, trace how our `55,688 ha` (`8,910` `250 m` cells) Jambi landscape narrows step by step through each Verra VCS v5 gate, and see how many mineral cells sit right against the Londerang peat dome where soil-auger verification is mandatory:
+Before opening the interactive map, trace how the `55,688 ha` analysis grid (`8,910` `250 m` cells, enclosing the `54,143 ha` Jambi AOI) narrows step by step through each Verra VCS v5 gate, and see how many mineral cells sit right against the Londerang peat dome where soil-auger verification is mandatory:
 
 ```{ojs}
 m01Funnel = {
@@ -88,7 +92,7 @@ m01Funnel = {
     {step: "1. Full AOI Grid", ha: Math.round(grid.length * cellHa), fill: "#64748b"},
     {step: "2. Mineral Soil Only", ha: Math.round(minCells.length * cellHa), fill: "#2d6a4f"},
     {step: "3. Outside 250 m Buffer", ha: Math.round(out250.length * cellHa), fill: "#0284c7"},
-    {step: "4. JRC 10-Yr Non-Forest", ha: Math.round(jrcNonFor.length * cellHa), fill: "#15803d"},
+    {step: "4. JRC TMF Non-Forest (classes 1/2/4 absent)", ha: Math.round(jrcNonFor.length * cellHa), fill: "#15803d"},
     {step: "5. Non-Monoculture (<50%)", ha: Math.round(nonMono.length * cellHa), fill: "#65a30d"}
   ];
 }
@@ -266,7 +270,7 @@ m01Map = {
 
 ## The Threshold Mirage: How One Parameter Swings Eligibility by Thousands of Hectares
 
-Watch how steeply apparent "eligible mineral non-forest area" swings across Hansen thresholds compared with the JRC TMF 10-year benchmark (dashed green line). Any project that quietly picks a convenient cutoff without showing this sensitivity curve is vulnerable to an immediate VVB Clarification Request (`CL`):
+Watch how steeply apparent "eligible mineral non-forest area" swings across Hansen thresholds compared with the JRC TMF forest-history benchmark (dashed green line). Any project that quietly picks a convenient cutoff without showing this sensitivity curve is vulnerable to an immediate VVB Clarification Request (`CL`):
 
 ```{ojs}
 m01Curve = {

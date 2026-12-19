@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Multi-AOI portability in action:** This notebook runs the exact same `vcsdmrv` core library on a **brand-new geography (`Pulang Pisau, Central Kalimantan`)**, **brand-new UTM zone (`EPSG:32750`)**, and **brand-new Verra methodology (`VM0007 WRC-RWE` + `CCB v3.1`)**: 100% offline from `data/aois/kalteng_wrc_ccb/`! For the interactive web story and sliders, see [Case Study 2](../06-peatland-rewetting-ccb.qmd).
+**Multi-AOI portability in action:** This notebook runs the exact same `vcsdmrv` core library on a **brand-new geography (`Pulang Pisau, Central Kalimantan`)**, **brand-new UTM zone (`EPSG:32750`)**, and **another Verra methodology (`VM0007` v1.8 WRC-RWE + `CCB v3.1`)**: offline from `data/aois/kalteng_wrc_ccb/`! The four `KALTENG-WRC` strata are synthetic hand-drawn boxes, not project parcels. For the interactive page and sliders, see [Case Study 2](../06-peatland-rewetting-ccb.qmd).
 :::
 
-## Step 1 - Load Multi-AOI `ProjectContext` & Verify Isolated Manifest (`22.45 MB`)
+## Step 1 - Load Multi-AOI `ProjectContext` & Verify Isolated Manifest
 
 Notice how `load_project_context()` automatically switches `catalog_path`, `data_dir`, `local_metric_crs` (`EPSG:32750`), and `manifest.json` without changing a single line of core library code:
 
@@ -57,7 +57,7 @@ pd.DataFrame([
 
 ## Step 2 - West→East Peat-Dome Topography & Statutory `Kawasan Hutan` Transect
 
-Let's plot the staged **Google GEM-15 + COPDEM (`EGM2008`, `+1.94 m` datum-aligned)** terrain side-by-side with **PRIMS Peat Depth (`50–700 cm`)**, **Ex-Mega Rice Drainage Canals (`606.8 km`)**, **`128` `R1.2 KSE` Canal Blocks**, **`1,025` `R1.1 SBO` Boreholes**, and **`7` BRGM GWL Telemetry Stations**! Watch how clearly the `SBO` fire boreholes cluster separately from hydrological `KSE` canal blocks:
+Let's plot the staged **Google GEM-15 + COPDEM (`EGM2008`)** terrain side-by-side with **PRIMS Peat Depth (`50–700 cm`)**, **Ex-Mega Rice Drainage Canals (`606.8 km`)**, **`128` `R1.2 KSE` Canal Blocks**, **`1,025` `R1.1 SBO` Boreholes**, and **`7` PRIMS GWL station point locations** (labels only, no water-table readings). Watch how clearly the `SBO` fire boreholes cluster separately from hydrological `KSE` canal blocks:
 
 ```{python}
 catalog = ctx.load_catalog(load_env_file=False)
@@ -82,7 +82,7 @@ with rasterio.open(gem_path) as src:
     dtm = src.read(1).astype("float32")
     dtm_m = np.where(dtm != src.nodata, dtm * 0.1, np.nan)
     ext = [src.bounds.left, src.bounds.right, src.bounds.bottom, src.bounds.top]
-im = ax1.imshow(dtm_m, extent=ext, cmap="terrain", vmin=2, vmax=15)
+im = ax1.imshow(dtm_m, extent=ext, cmap="terrain", vmin=np.nanpercentile(dtm_m, 2), vmax=np.nanpercentile(dtm_m, 98))
 parcels.to_crs(ctx.local_metric_crs).boundary.plot(ax=ax1, color="#0f172a", linewidth=1.8)
 for _, r in parcels.to_crs(ctx.local_metric_crs).iterrows():
     c = r.geometry.centroid
@@ -100,7 +100,7 @@ for kls, grp in prims_c.groupby("kelas_gbt"):
 canals.plot(ax=ax2, color="#1e293b", linewidth=0.65, alpha=0.75, label="Ex-Mega Rice Canals (607 km)")
 sbo.plot(ax=ax2, color="#94a3b8", markersize=4, alpha=0.45, label=f"R1.1 SBO Boreholes ({len(sbo):,}, excluded)")
 kse.plot(ax=ax2, color="#10b981", edgecolor="#064e3b", markersize=18, zorder=4, label=f"R1.2 KSE Canal Blocks ({len(kse)})")
-gwl.plot(ax=ax2, color="#06b6d4", edgecolor="black", marker="D", markersize=46, zorder=5, label=f"BRGM GWL Stations ({len(gwl)})")
+gwl.plot(ax=ax2, color="#06b6d4", edgecolor="black", marker="D", markersize=46, zorder=5, label=f"GWL station locations, no readings ({len(gwl)})")
 parcels.boundary.plot(ax=ax2, color="#b91c1c", linewidth=1.6, zorder=6)
 ax2.set_xlim(minx, maxx); ax2.set_ylim(miny, maxy)
 ax2.set_title("Peat Depth, Canals & SBO vs. KSE Separation", fontweight="bold", fontsize=9.5)
@@ -115,7 +115,7 @@ plt.show()
 
 ## Step 3 - Exact Geometric `peat ∩ drained ∩ kse` Math & IPCC Wetlands Flux Comparison
 
-Multiplying `peat_area × drained_share × kse_share` assumes spatial independence and introduced up to **+87.7% error** on `KALTENG-WRC-03` before our VVB audit! Module 06 computes exact `EPSG:6933` intersections (`Area(peat ∩ drained ∩ kse)`) and applies corrected **IPCC (2014) 2013 Wetlands Supplement** emission factors (including the `16/12` `CH₄-C → CH₄` molecular conversion giving `-0.12 tCO₂e/ha/yr` net CH₄ penalty):
+Multiplying `peat_area × drained_share × kse_share` assumes spatial independence; Module 06 instead computes exact `EPSG:6933` intersections (`Area(peat ∩ drained ∩ kse)`) and applies **IPCC (2014) 2013 Wetlands Supplement** Tier 1 factors: Table 2.1 drained CO₂ for the assumed baseline class, DOC (Table 2.2 `0.82` minus Table 3.2 `0.51` t C = `1.14 tCO₂/ha/yr`), and CH₄ with the `16/12` `CH₄-C → CH₄` conversion (`-0.12 tCO₂e/ha/yr` net). Hooijer et al. (2010) is applied only inside its fitted domain (agricultural land, water table deeper than 0.3 m), and fire uses Table 2.6 (353 t d.m./ha) × Table 2.7:
 
 ```{python}
 wrc_sum = json.loads((REPO_ROOT / "docs" / "data" / "kalteng_wrc_ccb" / "wrc_summary.json").read_text(encoding="utf-8"))
@@ -127,12 +127,18 @@ p_df = pd.DataFrame(m["parcels"])
 print(f"Schema validation        : PASSED | Compliance = {rep['claim']['compliance_level']} | Status = {rep['stress_test']['overall_status']}")
 print(f"AOI Drained Peat (6933)  : {m['aoi_summary']['aoi_drained_peat_ha']:,.1f} ha | Rewetted near KSE: {m['aoi_summary']['aoi_rewetted_screened_ha']:,.1f} ha ({m['aoi_summary']['kse_covered_drained_share_pct']}%)")
 print(f"IPCC Net CH4 Delta       : {m['aoi_screening_carbon_budget']['ipcc_tier1_screening']['net_ch4_delta_tco2e_ha_yr']:+.2f} tCO2e/ha/yr (1.41 drained - 1.53 rewetted)")
-print(f"Single 25 cm Fire Payback: {m['aoi_summary']['fire_payback_years_hooijer']:.1f} yr (Hooijer +35cm) | {m['aoi_summary']['fire_payback_years_ipcc_shrub']:.1f} yr (IPCC Shrubland)")
+bud = m["aoi_screening_carbon_budget"]
+ipcc = bud["ipcc_tier1_screening"]
+print(f"Baseline class (assumed) : {bud['baseline_land_use_class']} | Hooijer applicable: {bud['hooijer_domain']['applicable']} ({bud['hooijer_domain']['reason']})")
+print(f"IPCC Tier 1 net          : {ipcc['net_tco2e_per_ha_yr']} tCO2e/ha/yr -> {ipcc['annual_tco2e_yr']:,.1f} tCO2e/yr (Table 2.1 95% CI {ipcc['table_2_1_co2_95ci_annual_tco2e_yr']})")
+fire = bud["fire_reversal_payback"]
+print(f"One default fire         : {fire['single_fire_tco2e_per_ha']} tCO2e/ha (95% CI {fire['single_fire_tco2e_per_ha_ci95']}) -> {fire['years_of_ipcc_primary_wiped_out']} yr of Tier 1 avoided emissions (CI {fire['years_of_ipcc_primary_wiped_out_ci95']})")
+print(pd.DataFrame(ipcc["land_cover_ef_sensitivity"]).T)
 
 p_df[[
     "parcel_id", "dominant_kh_code", "peat_union_pct", "weighted_mean_depth_cm",
     "drained_peat_ha", "rewetted_screened_ha", "kse_canal_blocks_count", "sbo_boreholes_count",
-    "burnscar_2015_2019_pct", "hooijer_target_tco2e_yr", "ipcc_shrub_tco2e_yr"
+    "burnscar_2015_2019_pct", "hooijer_lift_35cm_tco2e_yr", "ipcc_primary_class_tco2e_yr"
 ]]
 ```
 
@@ -179,3 +185,5 @@ pd.DataFrame([
 ```
 
 **Run full Module 06 CLI:** `python -m modules.06_peatland_wrc_ccb.run --config config/projects/kalteng_wrc_ccb.yaml`
+
+**Flagship counterpart:** [Notebook 06 - Jambi Peatland WRC](jambi-06-peatland-wrc-code.qmd) · **Next up:** [Extension Notebook B - East Kalimantan VM0048 / VMD0055](07-redd-jnr-code.qmd)

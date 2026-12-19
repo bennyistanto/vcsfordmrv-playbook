@@ -157,7 +157,7 @@ plt.show()
 
 ---
 
-## Step 4 - 10-Year Non-Forest Eligibility (`JRC TMF`) vs. The Hansen Monoculture Mirage
+## Step 4 - Forest History (`JRC TMF`, classes 1/2/4) vs. The Hansen Monoculture Mirage
 
 Now let's run the **Forest-Definition Stress-Test (`ST-01-FOREST-DEF-DRIFT`)** live on all 4 parcels using the 10-band **JRC TMF (`2014–2023`)** stack [@vancutsem2021_tmf] versus **Hansen GFC (`≥30%` loss-adjusted tree cover)** [@hansen2013]. Watch how Hansen classifies oil palm and rubber plantations as "forest", while JRC TMF isolates actual tropical moist forest:
 
@@ -250,7 +250,7 @@ plt.show()
 Now let's reproduce the **Hansen Forest-Threshold Sensitivity Curve (`10%` to `70%`)** and inspect the **KLHK 2024 Land-Cover Composition** in `EPSG:6933` hectares to see *which* actual land-cover classes trigger the monoculture mirage:
 
 ```{python}
-# 1. Sweep Hansen tree-cover threshold from 10% to 70% vs JRC TMF 10-yr non-forest benchmark
+# 1. Sweep Hansen tree-cover threshold from 10% to 70% vs JRC TMF non-forest benchmark
 pixel_ha = 0.09  # 30 m x 30 m nominal screening scale
 valid_h = h_tc != 255
 jrc_nonfor_ha = float((~j_ever & valid_h).sum()) * pixel_ha

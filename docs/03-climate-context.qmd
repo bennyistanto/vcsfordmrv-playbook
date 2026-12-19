@@ -1,6 +1,6 @@
 ---
 title: "Chapter 03: The 40-Year Gamble - Fire Forensics & Future Climate"
-subtitle: "Why Jambi's fires do not wait for El Niño, and what 26 years of historical burn forensics plus 40-year CMIP6 projections mean for Verra AFOLU NPRT v5 permanence"
+subtitle: "Why Jambi's fires do not wait for El Niño, and what 26 years of historical burn forensics plus 40-year CMIP6 projections can and cannot say about Verra AFOLU NPRT permanence"
 sidebar: cases
 ---
 
@@ -23,7 +23,7 @@ m03m = m03.claim.metrics
 
 ::: {.story-hook}
 **The Scene:** Under Verra VCS Version 5 [@verra_vcs_v5] and the **AFOLU Non-Permanence Risk Tool (NPRT)** [@verra_nprt], an ARR plantation isn't a 5-year experiment: it is a **40+ year permanence commitment**. When a carbon project burns, Verra asks a make-or-break legal question: *Was this an **unavoidable natural reversal** (covered by the pooled AFOLU Buffer), or an **avoidable human-caused reversal** (where the project developer owes credits out of pocket)?*  
-**The Twist:** Looking across **26 years (`2000–2025`)** of Jambi climate [@stagge2015] and MODIS fire records plus **World Bank CCKP CMIP6** projections [@cckp_cmip6], two shocks jump out. First, **`45.0%` of burned hectares occurred during *non-drought* months**: pointing straight at human land clearing rather than pure weather! Second, during the `2015–2019` El Niño haze, official PRIMS burn scars [@brgm_prims] mapped **`4.94×` more burned area** than MODIS 500 m satellites could see through thick smoke, and `81.0%` of those scars sat on drained peatlands (`70.2%` within `500 m` of canals) just east of our upland parcels.
+**The Twist:** Looking across **26 years (`2000–2025`)** of Jambi climate [@stagge2015] and MODIS fire records plus **World Bank CCKP CMIP6** projections [@cckp_cmip6], two shocks jump out. First, **`45.2%` of burned hectares occurred during *non-drought* months**: pointing straight at human land clearing rather than pure weather! Second, during the `2015–2019` El Niño haze, official PRIMS burn scars [@brgm_prims] mapped **`4.94×` more burned area** than MODIS 500 m satellites could see through thick smoke, and `81.0%` of those scars sat on drained peatlands (`70.2%` within `500 m` of canals) just east of our upland parcels.
 :::
 
 ```{ojs}
@@ -43,13 +43,15 @@ html`<div class="kpi-row">
 ::: {.claim-box}
 [Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
 
-"We analyzed `312` months of ERA5-Land, CHIRPS, and MODIS `MCD64A1` (`2000–2025`) plus World Bank **CCKP CMIP6** downscaled projections through `2079` (`SSP2-4.5` & `SSP5-8.5`) to substantiate our 40-year **AFOLU NPRT** natural risk assessment. Historical fire spikes coincide with severe El Niño droughts (`2015`, `2019`, `2023`), and our parcels are outside mapped peatland."
+"We analyzed `312` months of ERA5-Land, CHIRPS, and MODIS `MCD64A1` (`2000–2025`) plus World Bank **CCKP CMIP6** downscaled projections through `2079` (`SSP2-4.5` & `SSP5-8.5`) as supporting evidence for our **AFOLU NPRT** natural-risk assessment (scored in Verra's Project Hub under the NPRT Procedure v5.0). El Niño years were markedly drier (mean minimum SPI-3 `-2.27` vs. `-1.13` in other years), and our parcels are outside mapped peatland."
+
+*Audit note (2026-12-19):* an earlier version of this claim said fire spikes coincide with the `2015`, `2019` and `2023` El Niño years. The bundled MODIS `MCD64A1` record does not show that: it has `0 ha` in both `2019` and `2023`, its worst year is `2003` (`5,074 ha`), and the three El Niño years average `437.9 ha` against `473.8 ha` across all complete years. MODIS could not map the 2015 fire season here at all: September to November 2015 have `0.6%`, `0%` and `0%` valid MCD64A1 observations under the haze, so the playbook treats those months as unmapped and 2015 as a lower bound. MODIS 500 m under-detects smoke-obscured peat fires (PRIMS scars are `4.94x` MODIS for 2015-2019), so absence in MODIS is not absence of fire. The ENSO classification of the three years was not independently checked.
 :::
 
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Three forensic findings challenge a low-buffer or 'natural-only' narrative: **(1) Non-Drought Ignitions**, more than half of observed burned area (and `461.3 ha` during `2024–2025` monitoring with **zero** drought months!) occurred when `SPI-3 > -0.5`; under VCS Program Definitions, human-ignited fires are **not** automatically unavoidable reversals; **(2) Smoke Blindness & Canal Contagion**: MODIS missed more than half of PRIMS 2015–2019 burn scars right next to drained peat canals; and **(3) Dual Heat + Flood Tail Risk**, by `2060–2079`, SSP5-8.5 `p90` hot days (`>35 °C`) jump to **`171.6 d/yr`** alongside surging `rx5day` extreme rainfall (matching the `23/29` Jambi villages flooded in `2023–2024`!)."
+"Three forensic findings challenge a low-buffer or 'natural-only' narrative: **(1) Non-Drought Ignitions**, `45.2%` of mapped burned area fell in non-drought months; during `2024–2025` monitoring, `461.3 ha` burned with no SPI-3 drought month, although `213.3 ha` of it fell in months that meet the module's own SPI-or-VPD drought rule; under VCS Program Definitions, human-ignited fires are **not** automatically unavoidable reversals; **(2) Smoke Blindness & Canal Contagion**: MODIS missed more than half of PRIMS 2015–2019 burn scars right next to drained peat canals; and **(3) Dual Heat + Flood Tail Risk**, by `2060–2079`, SSP5-8.5 `p90` hot days (`>35 °C`) jump to **`189.0 d/yr`** alongside surging `rx5day` extreme rainfall (matching the `23/29` Jambi villages flooded in `2023–2024`!)."
 :::
 
 :::
@@ -63,7 +65,7 @@ html`<div class="kpi-row">
 
 ::: {.callout-note}
 ## Compliance Scope & Reversal Liability (`forensic_signal`)
-* **Non-Binding NPRT Evidence:** Official AFOLU buffer withholding (NPRT v4.2: \(\ge 12\%\) floor; fail caps Internal `>35`, External `>20`, Natural `>35`, Overall `>60`) and unassessed categories (`Pests/Disease`, `Geological/Subsidence`, `Internal`, `External`) must be scored on the live **Verra Project Hub Calculator**.
+* **Non-Binding NPRT Evidence:** Official AFOLU buffer withholding (NPRT Procedure v5.0: minimum risk rating `12`; category maxima Internal `35`, External `20`, Natural `35`; an overall rating above `60` fails) and unassessed categories (`Pests/Disease`, `Geological/Subsidence`, `Internal`, `External`) must be scored on the live **Verra Project Hub Calculator**.
 * **Peatland Contagion:** Landscape climate/fire statistics span the full `54,143 ha` upland-to-peat AOI; mapped peatlands are excluded from mineral-soil VM0047 accounting in Chapter 1, so adjacent peat burns represent **external-edge contagion risk**.
 :::
 
@@ -93,7 +95,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(m03Mece, {x: "ha", y: "cat", fill: "fill", rx: 4, tip: true}),
       Plot.text(m03Mece, {x: "ha", y: "cat", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 9.5})
     ]
-  }), "module03-mece-fire-split", "Stage A1: Exact MECE split of 11,895 burned ha (55.0% drought-coincident vs. 45.0% non-drought months).")}</div>
+  }), "module03-mece-fire-split", "Stage A1: Exact MECE split of 11,845 mapped burned ha (54.8% drought-coincident vs. 45.2% non-drought months; 56 low-coverage months excluded as unmapped).")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 220, marginLeft: 142, marginRight: 62,
     x: {label: "2015-2019 Burned Footprint (ha)", grid: true},
@@ -137,7 +139,7 @@ withDownload(Plot.plot({
 
 ## Play Along 1: Zoom Through 26 Years of Jambi Fires & Droughts
 
-Drag the **timeline brush** below to inspect the infamous **2015** and **2019** El Niño fire seasons: or zoom into `2024–2025` to see fires burning during zero-drought months! Move the **SPI-3 drought cutoff** slider to test how sensitive the "drought vs. human ignition" split is:
+Drag the **timeline brush** below to inspect the **2015** fire season (the largest El Niño-year burn in the MODIS record) or zoom into `2024–2025` to see fires burning in months without SPI-3 drought. Move the **SPI-3 drought cutoff** slider to test how sensitive the "drought vs. human ignition" split is:
 
 ::: {.ctrl-panel}
 ```{ojs}
@@ -193,7 +195,7 @@ withDownload(Plot.plot({
 
 ## 26-Year Annual Fire Record: El Niño Years vs. Normal Years
 
-Summing MODIS `MCD64A1` burned hectares by complete calendar year makes Jambi's fire regime unmistakable: crimson bars mark major El Niño years (`2015`, `2019`, `2023`), while amber bars show persistent background burning even in non-El Niño years:
+Summing MODIS `MCD64A1` burned hectares by complete calendar year shows that Jambi's largest MODIS-detected fire years are not the El Niño years: crimson bars mark `2015`, `2019`, `2023` (MODIS shows `0 ha` in `2019` and `2023`), while the record peaks in `2003`. Treat this as a detection limit of 500 m MODIS as much as a fire-regime signal:
 
 ```{ojs}
 annualFireChart = {

@@ -1,10 +1,10 @@
-# Same-AOI Modularity Proof: Module 06 (VM0007 WRC-RWE + CCB) on Jambi Flagship AOI
-# Flips Jambi's 57.7% excluded KHG Batanghari-Mendahara / Londerang peat dome into a
+# Same-AOI Modularity Proof: Module 06 (VM0007 v1.8 WRC-RWE + CCB) on Jambi Flagship AOI
+# Flips Jambi's 56.2% excluded KHG Batanghari-Mendahara / Londerang peat dome into a
 # Peatland Rewetting & Conservation (WRC) screening run using ZERO extra datasets!
 
 project:
   id: "IDN-JAMBI-WRC-PILOT-01B"
-  name: "Jambi KHG Batanghari-Mendahara / Londerang — Peatland Rewetting (VM0007 WRC + CCB)"
+  name: "Jambi KHG Batanghari-Mendahara / Londerang - Peatland Rewetting (VM0007 v1.8 WRC + CCB)"
   methodology:
     anchor: "VM0007_WRC_RWE_CCB"
     approach: "tropical_peatland_rewetting_and_ccb_v3_1"
@@ -32,32 +32,42 @@ data_mode:
   web_export_subdir: "jambi_wrc_ccb"
 
 wrc_parameters:
+  # Keys below are the ones modules/06_peatland_wrc_ccb/hydrology_wrc.py reads (see kalteng_wrc_ccb.yaml for sources).
   canal_drainage_radius_m: 500.0
   canal_block_influence_radius_m: 750.0
-  hooijer_slope_tco2_per_ha_yr_per_m_wtd: 91.0
-  ipcc_drained_shrubland_co2_tco2_ha_yr: 19.43
-  ipcc_drained_forest_co2_tco2_ha_yr: 55.0
-  ipcc_rewetted_ch4_penalty_tco2e_ha_yr: 0.12
-  peat_fire_ef_tco2e_per_ha_per_burn: 325.0
+  # ASSUMPTION (not mapped per stratum): degraded / cleared forest shrubland on the Londerang dome.
+  baseline_land_use_class: "shrubland"
+  # Hooijer et al. (2010): applied only for cropland / plantation baselines (fitted domain); shrubland => not applied.
+  hooijer_co2_slope_tco2_per_ha_yr_per_m: 91.0
+  hooijer_assumed_baseline_wtd_m: 0.33
+  # IPCC (2014) Wetlands Supplement: DOC Table 2.2 (0.82) and Table 3.2 rewetted (0.51) t CO2-C/ha/yr
+  ipcc_doc_drained_tc_ha_yr: 0.82
+  ipcc_doc_rewetted_tc_ha_yr: 0.51
+  # IPCC Table 2.6 (353 t d.m./ha, 95% CI 170-536) x Table 2.7 tropical EFs (CO2-C 464, CH4 21 g/kg d.m.)
+  fire_fuel_consumed_t_dm_ha: 353.0
+  fire_fuel_consumed_ci95_t_dm_ha: [170.0, 536.0]
+  fire_ef_co2_c_g_per_kg_dm: 464.0
+  fire_ef_ch4_g_per_kg_dm: 21.0
+  # GoI PP 57/2016 Pasal 23(3)a (0.4 m at compliance points, Fungsi Budidaya); documentation only, not read by code.
   pp57_2016_statutory_wtd_m: -0.40
   pp57_2016_deep_peat_threshold_cm: 300.0
 
 diagnostic_strata:
   - parcel_id: "JAMBI-WRC-01"
     stratum_name: "Londerang_North_Drained_Peat"
-    diagnostic_role: "Northern KHG Batanghari-Mendahara drained peat dome along canal network."
+    diagnostic_role: "Synthetic box: northern KHG Batanghari-Mendahara drained peat dome along canal network."
     bbox_wgs84: [103.75, -1.40, 103.79, -1.36]
   - parcel_id: "JAMBI-WRC-02"
     stratum_name: "Londerang_NE_Deep_Peat_HP"
-    diagnostic_role: "North-east deep peat production forest (HP) overlapping concessions & canals."
+    diagnostic_role: "Synthetic box: north-east deep peat production forest (HP) overlapping concessions & canals."
     bbox_wgs84: [103.83, -1.42, 103.87, -1.38]
   - parcel_id: "JAMBI-WRC-03"
     stratum_name: "Londerang_SE_BurnScar_Peat"
-    diagnostic_role: "South-east drained peat dome with historical burn scars and high canal density."
+    diagnostic_role: "Synthetic box: south-east drained peat dome with historical burn scars and high canal density."
     bbox_wgs84: [103.82, -1.51, 103.86, -1.47]
   - parcel_id: "JAMBI-WRC-04"
     stratum_name: "Batanghari_SW_Mineral_Control"
-    diagnostic_role: "Mineral-soil upland control confirming non-peat cells are gated cleanly to 0 ha peat."
+    diagnostic_role: "Synthetic box: mineral-soil upland control confirming non-peat cells are gated cleanly to 0 ha peat."
     bbox_wgs84: [103.70, -1.51, 103.74, -1.47]
 
 stress_test:

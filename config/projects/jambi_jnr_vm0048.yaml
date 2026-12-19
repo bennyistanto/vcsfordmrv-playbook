@@ -1,20 +1,19 @@
-# Same-AOI Modularity Proof: Module 07 (JNR + VM0048 / VMD0055 / VT0007) on Jambi Flagship AOI
-# Runs Jurisdictional & Nested REDD+ Shadow VT0007 allocation on Jambi's World Bank BioCF-ISFL
-# jurisdictional corridor using ZERO extra datasets!
+# Same-AOI Modularity Proof: Module 07 (VM0048 v1.0 + VMD0055 + VT0007 emulation) on the Jambi Flagship AOI
+# The BioCarbon Fund ISFL program is a World Bank program, not a VCS JNR program (none found as of 2026-12-19).
 
 project:
   id: "IDN-JAMBI-JNR-PILOT-01C"
-  name: "Jambi BioCF-ISFL Corridor — Jurisdictional & Nested REDD+ (JNR + VM0048 / VT0007)"
+  name: "Jambi BioCF-ISFL Corridor - Avoided Unplanned Deforestation Screening (VM0048 / VMD0055)"
   methodology:
-    anchor: "VM0048_VMD0055_JNR"
-    approach: "jurisdictional_nested_redd_shadow_vt0007"
+    anchor: "VM0048_v1.0_VMD0055_v1.2"
+    approach: "avoided_unplanned_deforestation_screening"
     standard_version: "VCS_v5.0"
     nprt_version: "NPRT_v5.0"
   jurisdictional_context:
     country_iso3: "IDN"
     province: "Jambi"
     regencies: ["Muaro Jambi", "Batanghari"]
-    jurisdictional_program: "World Bank BioCarbon Fund ISFL (J-SLMP) + Perpres 110/2025 SRN PPI"
+    jurisdictional_program: "World Bank BioCarbon Fund ISFL (J-SLMP)"
     ecosystem_scope: "lowland_forest_and_peat_mosaic_jnr_nesting"
 
 aoi:
@@ -32,34 +31,47 @@ data_mode:
   web_export_subdir: "jambi_jnr_vm0048"
 
 redd_parameters:
-  calibration_window: [2014, 2019]
-  validation_window: [2020, 2023]
-  default_forest_ef_tco2e_ha: 550.0
-  degradation_ef_tco2e_ha: 110.0
-  jnr_buffer_pool_pct: 20.0
+  # ILLUSTRATIVE PLACEHOLDER deforestation EF (tCO2e/ha). No primary source was found for this value in the
+  # playbook; VMD0055 requires stratum-specific stocks (VMD0001-VMD0005) from field plots. Do not cite.
+  illustrative_placeholder_defor_ef_tco2e_ha: 550.0
+  # ILLUSTRATIVE PLACEHOLDER degradation EF (tCO2e/ha), used ONLY for the out-of-scope degradation diagnostic:
+  # degradation is not creditable under VM0048 v1.0 (degradation module under development).
+  illustrative_placeholder_degradation_ef_tco2e_ha: 110.0
+  # Jurisdictional baseline validity period: five years (VMD0055 v1.2 Sect. 5.1.4.2).
+  baseline_validity_period_years: 5
+  # VMD0055 Appendix 1 A1.2.2 (v1.1 and v1.2): belt = forest within a 10 km buffer around the UDef PA, width reduced
+  # until belt forest area equals the PA extent, never below 2 km. Verra delineates the real belt (A1.1).
+  leakage_belt_max_width_m: 10000.0
+  leakage_belt_min_width_m: 2000.0
+  # Illustrative only: buffer, leakage and jurisdictional contribution percentages (VMD0055 has NO 15% default
+  # leakage rate; the unmitigated displacement factor is 100%).
+  illustrative_buffer_pct: 20.0
   illustrative_leakage_assumption_pct: 15.0
-  leakage_belt_km: 5.0
-  jnr_nesting_scenario: "JNR_v4.1_Scenario_2"
+  illustrative_jurisdictional_contribution_pct: 20.0
+
+vt0007_emulation:
+  # Coarse validation block (km) for the MedAE fit and prediction tests. VT0007 Sect. 5.5 uses the median REDD
+  # project size in the jurisdiction (default 100,000 ha), which exceeds this ~54,000 ha AOI, so smaller blocks are used.
+  coarse_block_km: 5.0
 
 diagnostic_strata:
   - parcel_id: "JAMBI-REDD-01"
     stratum_name: "Jambi_NW_APL_Mosaic"
-    diagnostic_role: "North-west APL mosaic testing VMD0055 conversion-zone planned-vs-unplanned scrutiny."
+    diagnostic_role: "Synthetic box: north-west APL mosaic testing VMD0055 conversion-zone planned-vs-unplanned scrutiny."
     bbox_wgs84: [103.70, -1.40, 103.74, -1.36]
   - parcel_id: "JAMBI-REDD-02"
     stratum_name: "Jambi_NE_HP_Peat_Forest"
-    diagnostic_role: "North-east HP peat-swamp forest frontier testing Shadow VT0007 risk concentration."
+    diagnostic_role: "Synthetic box: north-east HP peat-swamp forest frontier testing risk concentration."
     bbox_wgs84: [103.83, -1.41, 103.87, -1.37]
   - parcel_id: "JAMBI-REDD-03"
     stratum_name: "Jambi_SE_Londerang_Interior"
-    diagnostic_role: "South-east Londerang peat-forest interior testing legacy uniform vs VT0007 baseline inflation."
+    diagnostic_role: "Synthetic box: south-east Londerang peat-forest interior testing uniform vs risk-weighted baseline inflation."
     bbox_wgs84: [103.82, -1.51, 103.86, -1.47]
   - parcel_id: "JAMBI-REDD-04"
     stratum_name: "Jambi_SW_Batanghari_Village_Edge"
-    diagnostic_role: "South-west settled riverbank testing 5 km leakage belt & 29-village PODES 2024 safeguards."
+    diagnostic_role: "Synthetic box: south-west settled riverbank testing the VMD0055 leakage belt and PODES 2024 safeguards."
     bbox_wgs84: [103.70, -1.51, 103.74, -1.47]
 
 stress_test:
-  min_oos_roc_auc: 0.70
   max_baseline_inflation_pct: 25.0
   el_nino_replay_years: [2015, 2019, 2023]

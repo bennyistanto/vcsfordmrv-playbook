@@ -10,7 +10,7 @@ NOTE (Indonesian Forestry Law, Safeguards & FPIC Ethics):
    release (``SK Pelepasan KH`` -> APL) under UU 41/1999 & PP 23/2021, creating severe
    VCS v5 NPRT conversion/non-permanence risk distinct from ``HP``/``HPT``.
 2. ``HL`` (*Hutan Lindung*) allows *PBPH Jasa Lingkungan* carbon and *Perhutanan Sosial*
-   (``HD``/``HKm``, not ``HTR``) under PP 23/2021 & PermenLHK 7/2023, whereas ``HK`` and
+   (``HD``/``HKm``, not ``HTR``) under PP 23/2021 (amended by PP 8/2026) & Permenhut 6/2026 (revoked PermenLHK 7/2023), whereas ``HK`` and
    provincially managed ``TAHURA`` (UU 5/1990 & PP 28/2011) strictly restrict third-party
    commercial carbon projects and raise VM0047 regulatory-surplus barriers.
 3. BPN cadastral land titles (``SHM``/``HGU``/``HGB``/``Hak Pakai``/``HPL``) are distinct
@@ -145,7 +145,7 @@ def _indonesia_legal_pathway_note(
     if hl_pct > 0.0:
         notes.append(
             f"Protection Forest (HL) overlap ({hl_pct:.1f}%): permits PBPH Jasa Lingkungan carbon or "
-            "Perhutanan Sosial (HD/HKm, not HTR) under PP 23/2021 & PermenLHK 7/2023; verify regulatory surplus."
+            "Perhutanan Sosial (HD/HKm, not HTR) under PP 23/2021 (amended by PP 8/2026) & Permenhut 6/2026 (revoked PermenLHK 7/2023); verify regulatory surplus."
         )
     if hpk_pct > 0.0:
         notes.append(

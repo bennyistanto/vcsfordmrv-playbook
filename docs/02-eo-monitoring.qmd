@@ -21,17 +21,19 @@ olo = summary.olofsson
 ```
 
 ::: {.story-hook}
-**The Scene:** A year after planting (`2023 → 2024`), our optical satellites (**Harmonized Landsat Sentinel L30 + S30** [@claverie2018_hls]) report an encouraging green surge (`+0.061` net EVI) over the Jambi pilot plots. On an optical-only dashboard, you might celebrate early canopy growth.  
-**The Twist:** When we turn on **Sentinel-1 C-band radar** (which punches straight through Sumatran clouds and bounces off *woody* trunks and branches) the radar vegetation index actually **dipped (`−0.031` net)**! Meanwhile, our VM0047 [@verra_vm0047] matched control plots reused the same few donor sites up to **`5×`** (`max |SMD| > 0.25`), blowing up the 90% confidence interval so wide that **Olofsson et al. [@olofsson2014] + VM0047 Section 8.5** automatically force a **`100%` uncertainty deduction (`0` credits)** alongside oil-palm/monoculture checks [@descals2021; @gem15].
+**The Scene:** Between the `2023` and `2024` annual composites, the optical satellites (**Harmonized Landsat Sentinel L30 + S30** [@claverie2018_hls]) show the Jambi demonstration plots getting greener than their matched controls. On an optical-only dashboard, you might celebrate early canopy growth.  
+**The Twist:** **Sentinel-1 C-band radar** (GRD backscatter, which sees through Sumatran clouds and responds to woody structure) moves the other way relative to the controls. And when the plots are run through the actual **VM0047 v1.1** [@verra_vm0047] performance-benchmark test (control and project SI slopes compared with a Z test), the difference is not significant, so the benchmark is set to `PB = 1` and no removals would be creditable. The bundled data also cannot meet two VM0047 data requirements at all: matching needs Stocking Index values from three pre-project years (the repository has one), and the uncertainty deduction needs field plots (the repository has none).
 :::
 
 ```{ojs}
+pb = m02m.performance_benchmark
+unc28 = m02m.vm0047_uncertainty_eq28
 html`<div class="kpi-row">
-  <div class="kpi"><div class="v">${m02m.n_project_matched} / ${fmt.d1(m02m.kish_ess_controls)}</div><div class="l">matched project plots / Kish effective controls (max reuse: ${m02m.max_control_reuse}×)</div></div>
-  <div class="kpi kpi-fail"><div class="v">${fmt.d2(m02m.max_post_match_smd)}</div><div class="l">max post-match |SMD| (VM0047 balance target ≤ 0.25)</div></div>
-  <div class="kpi kpi-warn"><div class="v">+${fmt.d3(m02m.net_delta_si)}</div><div class="l">net ΔSI (±${fmt.d3(m02m.net_delta_si_ci_halfwidth)} reuse-adj 90% CI)</div></div>
-  <div class="kpi"><div class="v">r = ${fmt.d2(m02m.gem15_vs_meta_canopy_corr)}</div><div class="l">GEM-15 nDSM vs. Meta Canopy Height (${m02m.topo_vertical_datum})</div></div>
-  <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m02m.uncertainty_budget.combined_rel_uncertainty_pct)}</div><div class="l">combined relative uncertainty → 100% deduction (0 credit)</div></div>
+  <div class="kpi"><div class="v">${m02m.n_project_matched} × ${m02m.k_neighbors}</div><div class="l">project plots × controls each, matched without replacement (max reuse: ${m02m.max_control_reuse}×)</div></div>
+  <div class="kpi ${m02m.max_post_match_smd > 0.25 ? "kpi-fail" : ""}"><div class="v">${fmt.d2(m02m.max_post_match_smd)}</div><div class="l">max post-match |SDM| (VM0047 Eq. A2 limit ≤ 0.25)</div></div>
+  <div class="kpi kpi-warn"><div class="v">Z = ${fmt.d2(pb.z)}</div><div class="l">Eq. A7 slope test (significant only if |Z| ≥ 1.96)</div></div>
+  <div class="kpi ${pb.pb_t >= 1 ? "kpi-fail" : ""}"><div class="v">PB = ${fmt.d2(pb.pb_t)}</div><div class="l">performance benchmark (Eq. A8; status: ${pb.status})</div></div>
+  <div class="kpi kpi-fail"><div class="v">n/a</div><div class="l">VM0047 UNC (Eq. 28): ${unc28.status}</div></div>
 </div>`
 ```
 
@@ -42,13 +44,13 @@ html`<div class="kpi-row">
 ::: {.claim-box}
 [Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
 
-"We merged NASA **HLS L30 + S30** (`30 m`) with **Sentinel-1 SAR** and datum-aligned `15 m` **Google GEM-15 + COPDEM** (`+1.1872 m` EGM2008 shift), matched `40` project plots against external controls under **VM0047**, observed positive net Stocking Index change (`+0.025`), and computed **Olofsson (2014)** stratified accuracy."
+"We merged NASA **HLS L30 + S30** (`30 m`) with **Sentinel-1 GRD** backscatter and `15 m` **Google GEM-15 + COPDEM** terrain, matched `40` project plots to `3` controls each without replacement under **VM0047 v1.1**, and computed the performance benchmark from the Stocking Index slopes of project and control plots."
 :::
 
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Four red flags stop issuance cold: **(1) Optical vs. SAR Divergence**; your plots got greener in EVI while losing woody radar structure (`ΔRVI < 0`), pointing to weeds, shrubs, or crops rather than timber; **(2) Control-Pool Imbalance**: your matched controls fail the `|SMD| ≤ 0.25` balance test and reuse donors (`Kish ESS`), so your net ΔSI (`+0.025 ± 0.038`) is statistically indistinguishable from zero; **(3) Single Baseline Epoch** (you cannot prove parallel pre-project trends from one baseline year; and **(4) Uncalibrated Proxy**) dimensionless SI + synthetic Olofsson labels earn a **100% uncertainty deduction** until ground allometric plots arrive."
+"Four red flags stop issuance cold: **(1) Optical vs. SAR Divergence**: the plots got greener in EVI relative to controls while radar woody structure (`ΔRVI`) fell, pointing to weeds, shrubs, or crops rather than trees; **(2) No Significant Benchmark Difference**: the project SI slope is not significantly different from the matched-control slope (`|Z| < 1.96`), so VM0047 sets `PB = 1` and Eq. (32) credits nothing; **(3) Matching Fails VM0047 Requirements**: one pre-project SI year where Table A2 needs three, and elevation imbalance far above the `SDM ≤ 0.25` limit; **(4) No Field Plots**: the VM0047 uncertainty deduction (Section 8.5.1, Eq. 28) comes from field-measured carbon stock change and cannot be computed at all."
 :::
 
 :::
@@ -59,19 +61,22 @@ html`<div class="kpi-row">
 [How the Four Sensors Keep Each Other Honest]{.track-pill .track-pill-plain}
 
 1. **HLS L30 + S30 Optical (`30 m`):** Measures leaf greenness (`EVI` / `NDVI`) every 2–3 days: great for detecting clearing, *bad* when clouds hide the ground or fast-growing grass/ferns look as green as young trees.
-2. **Sentinel-1 SAR Radar (`10–30 m`):** Sends microwave pulses through clouds and measures physical woody structure (`VH`/`VV` backscatter, averaged strictly in **linear power** before converting to dB). If optical rises while radar falls, suspect herbaceous weeds or flooded crops!
-3. **Google GEM-15 (`15 m`) + COPDEM GLO-30:** Provides crisp elevation and slope for matching control plots on comparable terrain, plus a `DSM − DTM` structural canopy height proxy (`nDSM`) that independently cross-checks Meta/WRI Canopy Height (`r = 0.72` in Jambi!).
+2. **Sentinel-1 SAR Radar (GRD backscatter, `COPERNICUS/S1_GRD`, not terrain-corrected RTC; `10–30 m`):** Sends microwave pulses through clouds and measures physical woody structure (`VH`/`VV` backscatter, averaged strictly in **linear power** before converting to dB). If optical rises while radar falls, suspect herbaceous weeds or flooded crops!
+3. **Google GEM-15 (`15 m`) + COPDEM GLO-30:** Provides crisp elevation and slope for matching control plots on comparable terrain, plus a `DSM − DTM` structural canopy height proxy (`nDSM`) that independently cross-checks Meta/WRI Canopy Height (correlation reported in the Module 02 output).
 4. **KLHK 2024 Monoculture Mask:** Exposes where "high canopy" is actually commercial oil palm or *Acacia* pulpwood rather than native ARR restoration.
 :::
 
 ::: {.callout-note}
-## Compliance Scope (`screening_proxy`)
-Module 02 runs on a dimensionless optical/SAR Stocking Index (`SI`) with a single pre-project baseline year (`2023`) and a synthetic demonstration Olofsson sample (`unverified_synthetic_demo`). Issuance-ready **VM0047** verification requires ground allometric biomass plots, \(\ge 3\) pre-project epochs (\(t = -10, -5, 0\)) to verify parallel trends, and independent high-resolution/field reference observations.
+## Compliance Scope (`screening_proxy`) and What Is Demonstration Data
+- **The `40` project plots and `200` candidate control plots are auto-generated demonstration points** placed on mineral soil inside the Jambi AOI (`modules/02_eo_biophysical/run.py`, `build_demo_mineral_plot_grid`). No planting has taken place there.
+- **The Olofsson confusion matrix is a synthetic demo** (`unverified_synthetic_demo`), not interpreted reference data.
+- The Stocking Index is an uncalibrated `0.5 EVI + 0.5 RVI` composite. VM0047 v1.1 uses SI only to derive the performance benchmark; credited removals come from field measurement, and the SI metric must have a published biomass correlation or local validation (Appendix 1, A1.5). Neither exists here.
+- VM0047 v1.1 Table A2 needs SI from at least three pre-project time points (one in `t = −10..−8`, one in `t = −8..−1`, and `t = 0`). The bundled data hold `2023` (`t = 0`) and `2024` (`t = 1`) only, so the matching is reported as `insufficient_data`.
 :::
 
-## Intermediate Stage A: `VM0047` Matched Control-Plot Diagnostics (`40` Pairs)
+## Intermediate Stage A: `VM0047` Matched Control-Plot Diagnostics (`40` Matched Sets)
 
-Before trusting a net Stocking Index gain (`+0.025`), a VVB inspects two intermediate control-matching checks directly from `matched_plots.csv`: **(1) Baseline Alignment (`2023` Project `SI` vs. Matched Control `SI`)**, showing how tightly external controls mirror project starting cover, and **(2) Distribution of Paired Net `ΔSI` (`Project ΔSI - Control ΔSI`)**, showing why the `90% CI` (`±0.038` after Kish donor-reuse adjustment) crosses zero!
+VM0047 v1.1 (Appendix 1, A1.4 Step 2) matches each project plot to `k` control plots by k-nearest-neighbour optimal matching **without replacement**: no control may serve two project plots. Module 02 solves this as a minimum-total-distance assignment, and weights the `k` controls of each set by Eq. (A1), `exp(−MD) / Σ exp(−MD)`. The panels below come from `matched_plots.csv`: **(1) Baseline Alignment** (`2023` project SI vs. the weighted SI of its matched controls) and **(2) Paired Net `ΔSI`** (project minus weighted control change, `2023 → 2024`). Panel 2 is a diagnostic only: VM0047 does not use this difference; it compares slopes (Stage C below).
 
 ```{ojs}
 html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start;">
@@ -83,7 +88,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.line([{x: 0.3, y: 0.3}, {x: 0.95, y: 0.95}], {x: "x", y: "y", stroke: "#64748b", strokeDasharray: "4,3"}),
       Plot.dot(plots, {x: "project_si_2023", y: "control_si_2023", fill: "#2d6a4f", fillOpacity: 0.72, r: 4.5, stroke: "#1b4332", strokeWidth: 0.6, tip: true, channels: {Plot: "project_plot_id", Mahalanobis: "mean_mahalanobis_dist"}})
     ]
-  }), "module02-baseline-si-match", "Stage A1: 2023 baseline alignment between 40 Jambi project plots and Mahalanobis-matched external controls (dashed = 1:1).")}</div>
+  }), "module02-baseline-si-match", "Stage A1: 2023 baseline SI of 40 demonstration project plots vs. the Eq. (A1)-weighted SI of their 3 matched controls (dashed = 1:1).")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 265, marginLeft: 50, marginBottom: 42,
     x: {label: "Paired Net ΔSI (Project − Control, 2023→2024)", grid: true},
@@ -91,21 +96,43 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
     marks: [
       Plot.rectY(plots, Plot.binX({y: "count"}, {x: "paired_net_delta_si", thresholds: 14, fill: "#0284c7", rx: 2, tip: true})),
       Plot.ruleX([0], {stroke: "#b91c1c", strokeWidth: 2, strokeDasharray: "4,3"}),
-      Plot.ruleX([m02m.net_delta_si], {stroke: "#15803d", strokeWidth: 2}),
+      Plot.ruleX([m02m.diagnostic_did_not_vm0047.net_delta_si], {stroke: "#15803d", strokeWidth: 2}),
       Plot.ruleY([0])
     ]
-  }), "module02-paired-net-dsi-hist", "Stage A2: Spread of paired net ΔSI across all 40 matches. Green line = mean (+0.025); red dashed line = zero (inside the ±0.038 90% CI).")}</div>
+  }), "module02-paired-net-dsi-hist", `Stage A2 (diagnostic, not the VM0047 estimand): paired net ΔSI across ${m02m.n_project_matched} matched sets. Green line = mean (${fmt.d3(m02m.diagnostic_did_not_vm0047.net_delta_si)}); red dashed line = zero.`)}</div>
 </div>`
 ```
 
+## Intermediate Stage C: The VM0047 Performance Benchmark (Eqs. A5 to A8)
+
+VM0047 v1.1 (A1.4 Steps 5 and 6) fits a weighted least-squares slope of SI against time for the project plots (Eq. A6) and for their matched controls (Eq. A5), from `t = 0` to the monitoring year. Version 1.1 needs at least two annual time steps (`t = 0` and `t`); version 1.0 needed three. A Z test (Eq. A7) asks whether the two slopes differ:
+
+- If `|Z| < 1.96`, the benchmark is `PB = 1`. In the crediting equation (Eq. 32) removals are multiplied by `(1 − PB)`, so nothing is credited.
+- If `|Z| ≥ 1.96`, `PB = ΔSI_control / ΔSI_project` (Eq. A8), with the control slope set to `0` when it is not significant (`P > 0.05`) or negative.
+
+```{ojs}
+html`<table class="table table-sm">
+  <tbody>
+    <tr><td>Project SI slope (Eq. A6)</td><td>${fmt.d3(pb.delta_si_wp)} per year (SE ${fmt.d3(pb.delta_si_wp_se)})</td></tr>
+    <tr><td>Control SI slope (Eq. A5)</td><td>${fmt.d3(pb.delta_si_control)} per year (SE ${fmt.d3(pb.delta_si_control_se)}, p = ${fmt.d3(pb.delta_si_control_p_value)})</td></tr>
+    <tr><td>Z (Eq. A7)</td><td>${fmt.d2(pb.z)} (cluster-robust diagnostic: ${fmt.d2(pb.z_cluster_robust_diagnostic)})</td></tr>
+    <tr><td>Pathway and PB (Eq. A8)</td><td>${pb.pathway}: PB = ${fmt.d2(pb.pb_t)}</td></tr>
+    <tr><td>Time steps used</td><td>${pb.n_time_steps} (sets per step: ${JSON.stringify(pb.n_rs_t)})</td></tr>
+    <tr><td>VM0047 data requirements not met</td><td>${(pb.conformance_failures || []).join("; ") || "none"}</td></tr>
+  </tbody>
+</table>`
+```
+
+The slope standard errors are model-based weighted least-squares errors. VM0047 does not specify how the standard error of the slope is computed, so this is an implementation choice, reported in the output alongside a cluster-robust alternative.
+
 ## Intermediate Stage B: Olofsson et al. (2014) Error-Adjusted Area vs. Naive Pixel Count
 
-Verra VCS v5 forbids naive pixel counting for activity-data area reporting. Below, Module 02 compares **naive pixel-counted map area** against **Olofsson et al. (2014)** stratified error-adjusted area with `90%` confidence intervals (`summary.olofsson`), exposing exact map bias alongside User's and Producer's accuracy (`unverified_synthetic_demo` until independent visual/field labels replace the demo matrix):
+Module 02 compares **naive pixel-counted map area** against **Olofsson et al. (2014)** stratified error-adjusted area with **95%** confidence intervals (`±1.96 SE`, the convention used in the paper), alongside User's and Producer's accuracy. This is a **map-quality diagnostic only**: VM0047 v1.1 Section 8.5.1 assumes zero uncertainty in project area, so Olofsson area error does not enter any VM0047 deduction. The confusion matrix behind these numbers is a **synthetic demo** (`unverified_synthetic_demo`) until independent visual or field labels replace it:
 
 ```{ojs}
 oloBars = olo.class_names.flatMap(c => [
   {stratum: c.replaceAll("_", " "), kind: "Naive Pixel Count", ha: Math.round(olo.map_areas_ha[c]), ci: 0},
-  {stratum: c.replaceAll("_", " "), kind: "Olofsson Adjusted (±90% CI)", ha: Math.round(olo.adjusted_areas_ha[c]), ci: Math.round(olo.area_ci_halfwidth_ha[c])}
+  {stratum: c.replaceAll("_", " "), kind: "Olofsson Adjusted (±95% CI)", ha: Math.round(olo.adjusted_areas_ha[c]), ci: Math.round(olo.area_ci_halfwidth_ha[c])}
 ])
 
 withDownload(Plot.plot({
@@ -113,7 +140,7 @@ withDownload(Plot.plot({
   fx: {label: null},
   x: {axis: null},
   y: {label: "Estimated Class Area (ha)", grid: true},
-  color: {legend: true, domain: ["Naive Pixel Count", "Olofsson Adjusted (±90% CI)"], range: ["#94a3b8", "#2d6a4f"]},
+  color: {legend: true, domain: ["Naive Pixel Count", "Olofsson Adjusted (±95% CI)"], range: ["#94a3b8", "#2d6a4f"]},
   marks: [
     Plot.barY(oloBars, {fx: "stratum", x: "kind", y: "ha", fill: "kind", rx: 3, tip: true}),
     Plot.ruleX(oloBars.filter(d => d.ci > 0), {fx: "stratum", x: "kind", y1: d => Math.max(0, d.ha - d.ci), y2: d => d.ha + d.ci, stroke: "#0f172a", strokeWidth: 1.8}),
@@ -128,7 +155,7 @@ html`<table class="table table-sm">
     <tr>
       <th>Stratum Class</th>
       <th>Naive Map Area</th>
-      <th>Olofsson Adjusted (±90% CI)</th>
+      <th>Olofsson Adjusted (±95% CI)</th>
       <th>Naive Bias</th>
       <th>User's Acc</th>
       <th>Producer's Acc</th>
@@ -255,50 +282,59 @@ heightScatter = {
       Plot.line([{x: 0, y: 0}, {x: 30, y: 30}], {x: "x", y: "y", stroke: "#64748b", strokeDasharray: "5,3"}),
       Plot.dot(pts, {x: "gem", y: "meta", fill: "mono", fillOpacity: 0.45, r: 2.8, tip: true, channels: {Cell: "cell"}})
     ]
-  }), "module02-gem15-vs-meta-height", "Dashed line = 1:1 agreement (r = 0.72 across Jambi); orange dots highlight tall monoculture plantations.");
+  }), "module02-gem15-vs-meta-height", "Dashed line = 1:1 agreement; orange dots highlight tall monoculture plantations.");
 }
 ```
 
-## Play Along 2: How Much Field Calibration Does It Take to Unlock Credits?
+## Play Along 2: What Field Inventory Does VM0047 Eq. (28) Need?
 
-Under **VM0047 Section 8.5**, your three uncertainty components (**Olofsson area error**, **plot/biomass sampling error**, and **allometric calibration error**) combine in quadrature (\(U_{\mathrm{comb}} = \sqrt{U_{\mathrm{area}}^2 + U_{\mathrm{stock}}^2 + U_{\mathrm{calib}}^2}\)). Anything above the allowance threshold (`10%`) is deducted straight from your carbon credits! Drag the sliders to see how tight your field sampling program needs to be to achieve a `> 0.85` conservative crediting multiplier:
+Under **VM0047 v1.1 Section 8.5.1**, the uncertainty deduction comes only from the sampling error of **field-measured carbon stock change**. Project area uncertainty and performance-benchmark uncertainty are both set to zero by the methodology, so remote-sensing map error and Stocking Index noise are not inputs:
+
+\[
+\mathrm{UNC}_t = \min\left(100\%,\ \max\left(0,\ \frac{T \sqrt{SE_{t=0}^2 + SE_t^2 - 2\rho\, SE_{t=0} SE_t}}{\Delta C} - 0.10\right) \times 100\right)
+\]
+
+with \(T\) the two-tailed Student t critical value at \(\alpha = 0.10\), \(\rho\) the correlation between the two inventories (permanent plots only, otherwise `0`), and \(\Delta C\) the mean stock change. A project with a 90% CI half-width above `100%` of its removals gets no credits. The sliders below use **hypothetical** inventory values; this repository has no field plots.
 
 ::: {.ctrl-panel}
 ```{ojs}
-viewof uArea = Inputs.range([2, 35], {value: 12.0, step: 0.5, label: "Olofsson Area Uncertainty (90% CI, %)"})
-viewof uStock = Inputs.range([3, 60], {value: 14.0, step: 1.0, label: "Plot / Biomass Sampling Uncertainty (%)"})
-viewof uCalib = Inputs.range([2, 35], {value: 10.0, step: 1.0, label: "Allometric / Model Calibration Error (%)"})
-viewof allowance = Inputs.range([0, 20], {value: 10.0, step: 1.0, label: "VM0047 Sec 8.5 Allowance (%)"})
+viewof dC = Inputs.range([5, 200], {value: 60, step: 1, label: "Mean stock change ΔC (t CO2e)"})
+viewof se0 = Inputs.range([0, 40], {value: 4, step: 0.5, label: "SE of mean stock at t = 0 (t CO2e)"})
+viewof seT = Inputs.range([0, 40], {value: 9, step: 0.5, label: "SE of mean stock at t (t CO2e)"})
+viewof rho = Inputs.range([0, 0.95], {value: 0, step: 0.05, label: "ρ (permanent plots; 0 if independent)"})
+viewof nPlots = Inputs.select([10, 15, 20, 30, 40, 60, 80, 100, 150, 200], {value: 30, label: "Number of field plots (df = n − 1)"})
 ```
 :::
 
 ```{ojs}
-ubSim = {
-  const comb = Math.sqrt(uArea * uArea + uStock * uStock + uCalib * uCalib);
-  const ded = comb >= 100 ? 100 : Math.max(0, comb - allowance);
-  const mult = Math.max(0, 1 - ded / 100);
-  return {comb, ded, mult};
+// Two-tailed Student t critical values at alpha = 0.10 (df = n - 1), from scipy.stats.t.ppf(0.95, n - 1).
+tCrit90 = ({10: 1.8331, 15: 1.7613, 20: 1.7291, 30: 1.6991, 40: 1.6849, 60: 1.6711, 80: 1.6644, 100: 1.6604, 150: 1.6551, 200: 1.6525})
+eq28 = {
+  const T = tCrit90[nPlots];
+  const hw = T * Math.sqrt(Math.max(0, se0 * se0 + seT * seT - 2 * rho * se0 * seT)) / dC;
+  const unc = Math.min(100, Math.max(0, (hw - 0.10) * 100));
+  return {T, hw: 100 * hw, unc, mult: Math.max(0, 1 - unc / 100), blocked: hw > 1};
 }
 
 html`<div class="kpi-row">
-  <div class="kpi"><div class="v">${fmt.pct1(ubSim.comb)}</div><div class="l">simulated combined uncertainty (90% CI)</div></div>
-  <div class="kpi ${ubSim.ded > 15 ? "kpi-fail" : ubSim.ded > 0 ? "kpi-warn" : ""}"><div class="v">${fmt.pct1(ubSim.ded)}</div><div class="l">VM0047 conservativeness deduction</div></div>
-  <div class="kpi"><div class="v">${fmt.d3(ubSim.mult)}</div><div class="l">conservative crediting multiplier (1 − deduction)</div></div>
+  <div class="kpi"><div class="v">${fmt.pct1(eq28.hw)}</div><div class="l">90% CI half-width as % of removals (T = ${fmt.d3(eq28.T)})</div></div>
+  <div class="kpi ${eq28.unc > 15 ? "kpi-fail" : eq28.unc > 0 ? "kpi-warn" : ""}"><div class="v">${fmt.pct1(eq28.unc)}</div><div class="l">UNC (Eq. 28) deduction</div></div>
+  <div class="kpi ${eq28.blocked ? "kpi-fail" : ""}"><div class="v">${eq28.blocked ? "0 credits" : fmt.d3(eq28.mult)}</div><div class="l">${eq28.blocked ? "half-width exceeds 100% of removals" : "multiplier (1 − UNC)"}</div></div>
 </div>`
 ```
 
 ```{ojs}
 html`<div class="source-note">
-  <strong>Reality Check:</strong> The sliders above explore <em>hypothetical</em> post-calibration precision targets. Actual Module 02 Jambi screening uncertainty is <strong>${fmt.pct1(m02m.uncertainty_budget.combined_rel_uncertainty_pct)}</strong> (<code>100%</code> deduction, <code>0.0×</code> multiplier) until local allometric plots and independent Olofsson reference labels are collected.
+  <strong>Reality Check:</strong> For the Jambi demonstration, Module 02 reports UNC as <code>${unc28.status}</code>: there is no field inventory, so no VM0047 uncertainty deduction can be stated. Olofsson area uncertainty (${fmt.pct1(m02m.eo_uncertainty_diagnostics_not_vm0047.olofsson_area_rel_uncertainty_pct)}, 95% CI, synthetic matrix) and SI slope noise are kept as separate diagnostics.
 </div>`
 ```
 
-## Module 02 Automated VVB Stress-Test Ledger (10 Checks)
+## Module 02 Automated VVB Stress-Test Ledger
 
 ```{ojs}
 Inputs.table(
   m02.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Vector: c.attack_vector, Finding: c.interpretation})),
-  {layout: "auto", rows: 12}
+  {layout: "auto", rows: 14}
 )
 ```
 

@@ -1,6 +1,6 @@
 ---
 title: "Extension A: Tropical Peatland Rewetting (WRC) & CCB - Central Kalimantan"
-subtitle: "Pulang Pisau, Central Kalimantan (Ex-Mega Rice Project Block C) - Verra VCS v5 VM0007 (VMD0042 BL-PEAT / VMD0046 M-PEAT), IPCC 2013 Wetlands Supplement, GoI PP 57/2016 & CCB Standards v3.1"
+subtitle: "Pulang Pisau, Central Kalimantan (Ex-Mega Rice Project Block C) - Verra VCS v5 VM0007 v1.8 (VMD0042 v1.1 BL-PEAT / VMD0046 v1.1 M-PEAT), IPCC 2013 Wetlands Supplement, GoI PP 57/2016 & CCB Standards v3.1"
 sidebar: cases
 ---
 
@@ -22,17 +22,23 @@ clim = m06.climate_and_cmip6
 podes = m06.ccb_community_podes
 parcels = m06.parcels
 checks = wrc.twin_track.stress_test.checks
+ipcc = budget.ipcc_tier1_screening
+fireB = budget.fire_reversal_payback
+fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d}))
 ```
 
 ::: {.story-hook}
 **The Cliffhanger Answered:** In [Case Study 1 (Jambi ARR)](01-boundaries-and-eligibility.qmd), our Peatland Screening Gate forced us to **exclude** organic peat parcels because mineral-soil `VM0047` cannot credit drained peatlands. So what happens when a project *is* on drained tropical peat?  
-To prove our Verra Core Engine runs cleanly in a completely different province, UTM zone (`EPSG:32750`), and methodology, we jump across the Java Sea to **Pulang Pisau, Central Kalimantan (Ex-Mega Rice Project Block C)**, running **15 newly staged real datasets (`22.45 MB`)** under **Verra VCS v5 `VM0007` (WRC-RWE)** and **CCB Standards v3.1**.
+To prove our Verra Core Engine runs cleanly in a completely different province, UTM zone (`EPSG:32750`), and methodology, we jump across the Java Sea to **Pulang Pisau, Central Kalimantan (Ex-Mega Rice Project Block C)**, running the staged datasets in `data/aois/kalteng_wrc_ccb/` under **Verra VCS v5 `VM0007` v1.8 (WRC-RWE)** and **CCB Standards v3.1**.
 :::
 
 ::: {.callout-important}
 **Verra Methodological Scope & Proxy-Honesty Notice (`screening_proxy`):**
 
-* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies strictly to drained *temperate* peatlands. Drained *tropical* peatland rewetting anchors on active **VM0007** WRC-RWE modules (**VMD0042 `BL-PEAT`**, **VMD0046 `M-PEAT`**, **VMD0016 `X-STR`**) [@verra_vm0007_wrc].
+* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to drained *temperate* peatlands. Drained *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) and its WRC-RWE modules (**VMD0042 v1.1 `BL-PEAT`**, **VMD0046 v1.1 `M-PEAT`**, **VMD0016 `X-STR`**, version not checked) [@verra_vm0007_wrc]. The `VM0007` v1.8 applicability conditions for rewetting were not screened here.
+* **The four strata are synthetic.** `KALTENG-WRC-01` to `04` are hand-drawn rectangles chosen to exercise the stress tests, not project parcels.
+* **GWL points carry no readings.** The bundled PRIMS layer holds groundwater-level (GWL) station point locations with a label only, no water-table measurements.
+* **Baseline class and Hooijer.** The baseline land use is an assumption (`shrubland`, IPCC Table 2.1). Hooijer et al. (2010) was fitted on 8 agricultural sites (including oil palm) with water tables deeper than 0.3 m [@hooijer2010], so it is not applied to shrubland and is never extrapolated beyond that range.
 * **Zero Silent Overclaiming:** Every canal-block hydraulic radius (`750 m`), remote-sensing wetness index (`HLS NDMI` / `Sentinel-1 VH`), and IPCC/Hooijer flux estimate below is strictly **`screening_proxy`**. Issuance-ready `M-PEAT` crediting requires continuous field dipwell/piezometer water-table depth (`WTD`) logs, peat-depth auger transects, physical canal-block audits, household FPIC, and formal CCB HCV/Red-List biodiversity surveys.
 :::
 
@@ -48,7 +54,7 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">${aoi.kse_canal_blocks_total} KSE vs. ${aoi.sbo_boreholes_total.toLocaleString()} SBO</div>
-    <div class="kpi-lbl">Built Canal Blocks vs. Fire Boreholes (88.9% of 3R assets are NOT blocks!)</div>
+    <div class="kpi-lbl">Built Canal Blocks vs. Fire Boreholes (${fmt(100 * aoi.sbo_boreholes_total / (aoi.sbo_boreholes_total + aoi.kse_canal_blocks_total), 1)}% of KSE + SBO assets are NOT blocks)</div>
   </div>
   <div class="kpi-card danger">
     <div class="kpi-val">${aoi.unblocked_drained_share_pct}% Unblocked</div>
@@ -56,7 +62,7 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card">
     <div class="kpi-val">${aoi.gwl_stations_total} GWL • ${podes.core_villages_matched} DMPG</div>
-    <div class="kpi-lbl">BRGM Telemetry Locations & 100%-Matched PODES 2024 Villages</div>
+    <div class="kpi-lbl">PRIMS GWL station point locations (no readings) & matched PODES 2024 villages</div>
   </div>
 </div>`
 ```
@@ -86,7 +92,7 @@ depthOrder = ["50-<100 cm", "100-<200 cm", "200-<300 cm", "300-<500 cm", "500-<7
 depthRows = depthOrder.map(k => ({
   depth: k,
   ha: Math.round(aoi.aoi_depth_breakdown_ha[k] || 0),
-  regime: (k === "300-<500 cm" || k === "500-<700 cm") ? "Deep Peat ≥3 m (PP 57/2016 Fungsi Lindung)" : "Shallow–Moderate Peat (<3 m)"
+  regime: (k === "300-<500 cm" || k === "500-<700 cm") ? "Deep Peat ≥3 m (PP 57/2016 Pasal 9(4) designation ground)" : "Shallow–Moderate Peat (<3 m)"
 }))
 
 html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;align-items:start;">
@@ -109,12 +115,12 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
     width: 410, height: 340, marginLeft: 92, marginRight: 78, marginBottom: 42,
     x: {label: "Mapped Peatland Area (ha, EPSG:6933)", grid: true},
     y: {label: null, domain: depthOrder},
-    color: {legend: true, domain: ["Shallow–Moderate Peat (<3 m)", "Deep Peat ≥3 m (PP 57/2016 Fungsi Lindung)"], range: ["#d97706", "#78350f"]},
+    color: {legend: true, domain: ["Shallow–Moderate Peat (<3 m)", "Deep Peat ≥3 m (PP 57/2016 Pasal 9(4) designation ground)"], range: ["#d97706", "#78350f"]},
     marks: [
       Plot.barX(depthRows, {x: "ha", y: "depth", fill: "regime", rx: 3, tip: true}),
       Plot.text(depthRows, {x: "ha", y: "depth", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kalteng-peat-depth-distribution", "45.1% of the entire AOI (24,383 ha) sits on ≥3 m deep peat protected under GoI PP 57/2016 Pasal 23 ayat 2.")}</div>
+  }), "kalteng-peat-depth-distribution", "45.1% of the AOI (24,383 ha) sits on ≥3 m deep peat, a ground for designating Fungsi Lindung under PP 57/2016 Pasal 9(4); the official KHG function map decides actual designation.")}</div>
 </div>`
 ```
 
@@ -170,14 +176,14 @@ withDownload(Plot.plot({
     Plot.barY(ktEoRows, {fx: "parcel", x: "season", y: "ndmi", fill: "season", rx: 3, tip: true}),
     Plot.ruleY([0])
   ]
-}), "kalteng-wrc-eo-ndmi", "Satellite moisture diagnostic: intact Sebangau dome (WRC-01) stays wettest even during the 2023 El Niño, whereas burned unblocked WRC-03 drops sharpest.")
+}), "kalteng-wrc-eo-ndmi", "HLS NDMI per synthetic stratum, 2023 El Niño dry season vs 2024. Differences between strata are small; NDMI is a canopy moisture index, not a water-table measurement.")
 ```
 
 ---
 
 ## 3. Interactive `250 m` Pulang Pisau Peatland X-Ray Map
 
-Explore all **`8,722` AOI-clipped `250 m` cells** (`EPSG:32750`, strictly peat-gated so non-peat mineral cells are cleanly separated as `Non_Peat_Mineral`) overlaid with the **Ex-Mega Rice drainage canals**, **`128` built `KSE` canal blocks** (green dots), **`7` BRGM GWL telemetry stations** (cyan diamonds), and our **4 diagnostic strata (`WRC-01`–`WRC-04`)**. Switch layers below and scroll/drag to zoom!
+Explore all **`8,722` AOI-clipped `250 m` cells** (`EPSG:32750`, peat-gated so non-peat mineral cells are labelled `Non_Peat_Mineral`) overlaid with the **Ex-Mega Rice drainage canals**, **`128` built `KSE` canal blocks** (green dots), **`7` PRIMS GWL station point locations without readings** (cyan), and the **4 synthetic diagnostic strata (`WRC-01`–`WRC-04`)**. Switch layers below and scroll/drag to zoom.
 
 ```{ojs}
 viewof wrcLayer = Inputs.select([
@@ -236,65 +242,86 @@ drawGridZoomMap({
 })
 ```
 
-::: {.callout-tip}
-**How to read the map:** Look at the **west-to-east gradient**! Far west (`WRC-01`, `TAHURA`/`HL`, dark green) sits atop the `5–7 m` Sebangau peat dome at `8–10.5 m` elevation with intact forest. Moving east into Block C (`WRC-02` & `WRC-03`), **`606.8 km` of Ex-Mega Rice canals** slice across the dome: amber and crimson zones show **drained peat with zero nearby `KSE` blocks** (`75.9%` of drained peat!), while cyan circles mark the **7 BRGM GWL telemetry stations**.
-:::
+```{ojs}
+wrc01 = parcels.find(p => p.parcel_id.endsWith("WRC-01"))
+html`<div style="padding:10px 14px;border-radius:8px;background:rgba(2,132,199,0.07);border-left:4px solid #0284c7;font-size:0.92rem;">
+  <strong>How to read the map:</strong> look at the west-to-east gradient. The far-west synthetic box <code>WRC-01</code> (<code>TAHURA</code>/<code>HL</code>) sits on deep dome peat (mean depth ${fmt(wrc01.weighted_mean_depth_cm / 100, 2)} m, mean GEM-15 elevation ${fmt(wrc01.gem15_elev_mean_m, 2)} m). Moving east into Block C, <strong>${fmt(aoi.aoi_canal_length_km, 1)} km</strong> of canals cross the peat: amber and crimson cells are drained peat with no nearby <code>KSE</code> block (${aoi.unblocked_drained_share_pct}% of drained peat), and cyan points mark the ${aoi.gwl_stations_total} GWL station locations (no readings).
+</div>`
+```
 
 ---
 
 ## 4. Interactive Carbon Flux & Single-Fire Payback Sandbox (`screening_proxy`)
 
-Under **IPCC (2014) 2013 Wetlands Supplement** (Tables 2.1–2.4 & 3.1–3.3, AR5 `GWP100 CH₄ = 28`) [@ipcc2014_wetlands], drained tropical organic soils emit substantial CO₂, while rewetting slightly increases surface CH₄ (`41 kg CH₄-C/ha/yr × 16/12 × 28 / 1000 = 1.53 tCO₂e/ha/yr`) relative to drained ditches + land (`1.27 + 0.14 = 1.41 tCO₂e/ha/yr`, yielding a **`-0.12 tCO₂e/ha/yr` net CH₄ penalty**: never a free CH₄ credit!).
+Under the **IPCC (2014) 2013 Wetlands Supplement** [@ipcc2014_wetlands] (AR5 `GWP100 CH₄ = 28`), the screening rate per hectare is: drained CO₂ (Table 2.1, by land-use class) + DOC (Table 2.2 drained `0.82` minus Table 3.2 rewetted `0.51` t C/ha/yr = **`1.14 tCO₂/ha/yr`**) + CH₄ (drained ditch + land `1.27 + 0.14 = 1.41` minus rewetted Table 3.3 `41 kg CH₄-C × 16/12 × 28 / 1000 = 1.53` = **`-0.12 tCO₂e/ha/yr`**). The rewetted CO₂ is Table 3.1's `0` for rewetted tropical organic soils, which rests on undrained sites because measured rewetted data are lacking. The credited reduction is capped at the baseline emission.
 
-Play with the sliders below to test **how sensitive screening carbon estimates are** to assumed water-table lift (ΔWTD, Hooijer et al. 2010 [@hooijer2010]), IPCC Table 2.1 land-cover emission factor, and **how many years of rewetting a single El Niño peat fire wipes out** [@page2002]:
+Use the controls to test the **baseline land-use class** (Table 2.1), the **Hooijer et al. (2010) water-table lift** (only inside its fitted domain), and **how many years of avoided emissions one peat fire wipes out** (Table 2.6 fuel consumption × Table 2.7 emission factors) [@hooijer2010; @page2002]:
 
 ```{ojs}
-viewof simWtdLift = Inputs.range([0.10, 0.60], {value: 0.35, step: 0.05, label: "Assumed WTD Lift ΔWTD (m, Hooijer)"})
-viewof simLandCover = Inputs.select([
-  {name: "Drained Forest / Shrubland (19.43 tCO₂/ha/yr - IPCC Table 2.1 default)", co2: 19.43},
-  {name: "Drained Grassland (35.20 tCO₂/ha/yr - IPCC Table 2.1)", co2: 35.20},
-  {name: "Drained Cropland / Plantation (51.33 tCO₂/ha/yr - IPCC Table 2.1)", co2: 51.33}
-], {format: d => d.name, label: "IPCC Table 2.1 Baseline Class:"})
-viewof simBurnCm = Inputs.range([10, 40], {value: 25, step: 5, label: "Single El Niño Peat Burn Depth (cm)"})
+classLabels = ({
+  shrubland: "Shrubland / cleared forest (5.3 t C/ha/yr; 95% CI -0.7 to 9.5)",
+  grassland: "Grassland (9.6 t C/ha/yr)",
+  cropland: "Cropland (14 t C/ha/yr)",
+  oil_palm_plantation: "Oil palm plantation (11 t C/ha/yr)",
+  acacia_plantation: "Acacia plantation (20 t C/ha/yr)"
+})
+hooijerDomain = ["cropland", "oil_palm_plantation", "acacia_plantation"]
+classRows = Object.entries(ipcc.land_cover_ef_sensitivity).map(([k, v]) => ({key: k, name: classLabels[k] || k, ...v}))
+viewof simClass = Inputs.select(classRows, {format: d => d.name, value: classRows.find(d => d.key === budget.baseline_land_use_class), label: "IPCC Table 2.1 baseline class (assumption):"})
+viewof simWtdLift = Inputs.range([0.10, 0.60], {value: 0.35, step: 0.05, label: "Assumed WTD lift (m, Hooijer; applied only inside its fitted domain)"})
+viewof simBaseWtd = Inputs.range([0.30, 1.00], {value: budget.hooijer_domain.assumed_baseline_wtd_m, step: 0.05, label: "Assumed baseline water-table depth (m below surface)"})
+viewof simFuel = Inputs.range([170, 536], {value: fireB.fire_fuel_consumed_t_dm_ha, step: 1, label: "Fuel consumed by one fire (t d.m./ha; Table 2.6 default 353, 95% CI 170-536)"})
 ```
 
 ```{ojs}
 rewetHa = aoi.aoi_rewetted_screened_ha
-netCh4 = -0.12  // 1.27 ditch + 0.14 land - 1.53 rewetted (IPCC Tables 2.3, 2.4, 3.3)
-docDelta = 0.92 // Tables 2.2 (0.82) - 3.2 (0.57) * 44/12
-
-hooijerRate = Math.max(0, 91.0 * simWtdLift + netCh4)
-ipccRate = Math.max(0, simLandCover.co2 + docDelta + netCh4)
-fireTco2eHa = 571.0 * (simBurnCm / 25.0) // IPCC Tables 2.6-2.7 scaled from 25 cm (~250 t dm/ha -> 571 tCO2e/ha)
-paybackHooijer = fireTco2eHa / Math.max(hooijerRate, 0.1)
+doc = ipcc.avoided_doc_tco2_ha_yr
+netCh4 = ipcc.net_ch4_delta_tco2e_ha_yr
+ipccRate = simClass.net_tco2e_per_ha_yr
+hooijerOk = hooijerDomain.includes(simClass.key)
+effLift = Math.max(0, Math.min(simWtdLift, simBaseWtd - 0.30))
+hooijerRate = hooijerOk ? Math.min(91.0 * effLift + netCh4, simClass.drained_co2_tco2_ha_yr + doc + ipcc.drained_ch4_total_tco2e_ha_yr) : null
+// Table 2.7 tropical: 464 g CO2-C and 21 g CH4 per kg d.m.; GWP CH4 = 28
+fireTco2eHa = simFuel * (0.464 * 44 / 12 + 0.021 * 28)
 paybackIpcc = fireTco2eHa / Math.max(ipccRate, 0.1)
+paybackHooijer = hooijerRate == null ? null : fireTco2eHa / Math.max(hooijerRate, 0.1)
+ciRow = simClass.key === "shrubland"
+  ? {model: "IPCC Table 2.1 95% CI, low end (CO₂ term only)", annual: Math.round(rewetHa * ipcc.table_2_1_co2_95ci_net_tco2e_ha_yr[0]), payback: null}
+  : null
 
 simRows = [
-  {model: `Hooijer (2010) ΔWTD = +${(simWtdLift*100).toFixed(0)} cm`, annual: Math.round(rewetHa * hooijerRate), rate: +hooijerRate.toFixed(2), payback: +paybackHooijer.toFixed(1)},
-  {model: `IPCC Tier-1 (${simLandCover.co2} tCO₂/ha/yr)`, annual: Math.round(rewetHa * ipccRate), rate: +ipccRate.toFixed(2), payback: +paybackIpcc.toFixed(1)},
-  {model: "IPCC Conservative Lower Bound (-50% CI)", annual: Math.round(rewetHa * ipccRate * 0.5), rate: +(ipccRate * 0.5).toFixed(2), payback: +(paybackIpcc * 2).toFixed(1)}
+  {model: `IPCC Tier 1 (${simClass.key}, ${fmt(ipccRate, 2)} tCO₂e/ha/yr)`, annual: Math.round(rewetHa * ipccRate), payback: +paybackIpcc.toFixed(1)},
+  ...(hooijerOk ? [{model: `Hooijer (2010), effective lift ${fmt(effLift * 100)} cm`, annual: Math.round(rewetHa * hooijerRate), payback: +paybackHooijer.toFixed(1)}] : []),
+  ...(ciRow ? [ciRow] : [])
 ]
 
 html`<div style="padding:10px 14px;border-radius:8px;background:rgba(185,28,28,0.07);border-left:4px solid #b91c1c;margin-bottom:10px;font-size:0.92rem;">
-  <strong>Live Fire-Payback Reality Check:</strong> Over the <strong>${Math.round(rewetHa).toLocaleString()} ha</strong> of drained peat within 750 m of built KSE canal blocks, a single <strong>${simBurnCm} cm</strong> El Niño peat fire emits ~<strong>${Math.round(fireTco2eHa).toLocaleString()} tCO₂e/ha</strong>: wiping out <strong>${paybackHooijer.toFixed(1)} years</strong> (Hooijer) to <strong>${paybackIpcc.toFixed(1)} years</strong> (IPCC Tier-1) of avoided drainage oxidation. Under <strong>VCS v5 NPRT</strong>, anthropogenic peat fires risk <strong>AVOIDABLE reversal liability</strong>!
+  <strong>Fire-payback check:</strong> over the <strong>${fmt(rewetHa)} ha</strong> of drained peat within 750 m of built KSE blocks, one fire consuming <strong>${simFuel} t d.m./ha</strong> emits ~<strong>${fmt(fireTco2eHa)} tCO₂e/ha</strong>, wiping out <strong>${paybackIpcc.toFixed(1)} years</strong> of IPCC Tier 1 avoided emissions${hooijerOk ? html` (<strong>${paybackHooijer.toFixed(1)} years</strong> under Hooijer)` : ""}. ${hooijerOk ? "" : html`Hooijer is <strong>not applied</strong>: the selected class is outside the agricultural sites it was fitted on.`} An alternative assumption (${fireB.alt_assumption_burn_depth_cm} cm burn depth at 0.1 g/cm³) gives ${fmt(fireB.alt_assumption_single_fire_tco2e_per_ha, 1)} tCO₂e/ha. Under <strong>VCS v5 NPRT</strong>, human-ignited peat fires risk classification as <strong>avoidable</strong> reversals.
 </div>`
 
 withDownload(Plot.plot({
-  width: Math.min(width, 760), height: 220, marginLeft: 235, marginRight: 155,
-  x: {label: "Screening Annual Avoided Emissions Across 4,269 ha KSE Zone (tCO₂e/yr - screening_proxy)", grid: true},
+  width: Math.min(width, 760), height: 200, marginLeft: 290, marginRight: 155,
+  x: {label: `Screening annual avoided emissions across the ${fmt(rewetHa)} ha KSE zone (tCO₂e/yr)`, grid: true},
   y: {label: null, domain: simRows.map(d => d.model)},
   marks: [
-    Plot.barX(simRows, {x: "annual", y: "model", fill: (d, i) => ["#0284c7", "#2d6a4f", "#d97706"][i], rx: 4, tip: true}),
-    Plot.text(simRows, {x: "annual", y: "model", text: d => `${d.annual.toLocaleString()} t/yr (${d.payback} yr)`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
+    Plot.barX(simRows, {x: "annual", y: "model", fill: (d, i) => ["#2d6a4f", "#0284c7", "#d97706"][i], rx: 4, tip: true}),
+    Plot.ruleX([0]),
+    Plot.text(simRows, {x: "annual", y: "model", text: d => `${d.annual.toLocaleString()} t/yr${d.payback == null ? "" : ` (${d.payback} yr)`}`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
   ]
-}), "kalteng-carbon-fire-sandbox", "Interactive screening_proxy comparison of Hooijer (2010) vs. IPCC (2014) Wetlands Supplement with corrected -0.12 tCO₂e/ha/yr net CH₄ penalty.")
+}), "kalteng-carbon-fire-sandbox", "Screening_proxy comparison: IPCC Tier 1 by baseline class, Hooijer (2010) only inside its fitted domain, and the Table 2.1 95% CI low end for shrubland.")
+```
+
+```{ojs}
+md`At the default assumptions (shrubland), the screening rate is **${fmt(ipcc.net_tco2e_per_ha_yr, 2)} tCO₂e/ha/yr**, or **${fmt(ipcc.annual_tco2e_yr)} tCO₂e/yr** over the KSE zone. The Table 2.1 95% CI on the CO₂ term alone gives **${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[0])} to ${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[1])} tCO₂e/yr**: the low end is below zero, so rewetting shrubland might avoid nothing at Tier 1. One Table 2.6 default fire (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha, 95% CI ${fmt(fireB.single_fire_tco2e_per_ha_ci95[0], 1)} to ${fmt(fireB.single_fire_tco2e_per_ha_ci95[1], 1)}) wipes out **${fireB.years_of_ipcc_primary_wiped_out} years** (${fireB.years_of_ipcc_primary_wiped_out_ci95[0]} to ${fireB.years_of_ipcc_primary_wiped_out_ci95[1]}).`
 ```
 
 ---
 
 ## 5. The `SBO` Borehole Mirage & Four-Stratum Audit Scorecard
 
-One of the sharpest real-world VVB traps in Indonesian peatlands is conflating **`R1.1 SBO` (*Sumur Bor*)** deep fire-suppression boreholes with **`R1.2 KSE` (*Sekat Kanal*)** hydrological canal blocks. In our Pulang Pisau AOI, **88.9% (`1,025` of `1,153`)** of mapped PRIMS 3R assets are fire boreholes, **not** canal blocks! Look at how sharply the four diagnostic strata separate once `SBO` boreholes are excluded and exact `EPSG:6933` `peat ∩ drained ∩ kse` intersections are computed:
+```{ojs}
+md`A common VVB trap in Indonesian peatlands is conflating **\`R1.1 SBO\` (*Sumur Bor*)** fire-suppression boreholes with **\`R1.2 KSE\` (*Sekat Kanal*)** canal blocks. In this AOI **${fmt(100 * aoi.sbo_boreholes_total / (aoi.sbo_boreholes_total + aoi.kse_canal_blocks_total), 1)}% (${fmt(aoi.sbo_boreholes_total)} of ${fmt(aoi.sbo_boreholes_total + aoi.kse_canal_blocks_total)})** of the mapped KSE + SBO assets are boreholes, not canal blocks. The four **synthetic** strata separate sharply once boreholes are excluded and exact \`EPSG:6933\` \`peat ∩ drained ∩ kse\` intersections are computed:`
+```
 
 ```{ojs}
 stratumBars = parcels.flatMap(p => [
@@ -313,24 +340,46 @@ withDownload(Plot.plot({
     Plot.barY(stratumBars, {fx: "parcel", x: "metric", y: "value", fill: "metric", rx: 3, tip: true}),
     Plot.ruleY([0])
   ]
-}), "kalteng-4strata-hydrology", "Exact EPSG:6933 drained peat, KSE-covered peat, and 2015-2019 burn-scar footprints across the 4 Block C diagnostic strata.")
+}), "kalteng-4strata-hydrology", "Exact EPSG:6933 drained peat, KSE-covered peat, and 2015-2019 burn-scar footprints across the 4 synthetic Block C strata.")
 ```
 
-| Stratum | Dominant KH 2025 | Peat % (Mean Depth) | Drained Peat (ha) | KSE Blocks (In / 750 m) | SBO Boreholes *(Excluded)* | Unblocked Peat % | 2015–19 Burn % | Key VVB Finding |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`WRC-01`** | `TAHURA` (`98.8%` prot.) | `75.5%` (`5.80 m`) | `40.4 ha` | `0 / 0` | `0` | `100.0%` | `0.0%` | **PP 57/2016 Pasal 23 ayat 2** statutory *Fungsi Lindung* deep dome; high JRC TMF (`72.2%`) habitat |
-| **`WRC-02`** | `APL` (`0%` prot.) | `37.9%` (`2.50 m`) | `502.9 ha` | `17 / 19` | `35` | `32.0%` | `39.1%` | **Primary WRC candidate** (`2` GWL stations, `527` WorldPop residents); requires dipwell logs & FPIC |
-| **`WRC-03`** | `HL` (`53.6%` prot.) | `75.2%` (`4.41 m`) | `865.1 ha` | `8 / 13` | `130` | `80.4%` | `49.4%` | **SBO-vs-KSE trap** (`130` boreholes vs. `8` blocks) + severe burn scar + `HL` deep peat |
-| **`WRC-04`** | `APL`/`HL` (`45.5%` prot.) | `44.8%` (`0.75 m`) | `589.9 ha` | `1 / 9` | `6` | `40.3%` | `0.0%` | **Highest canal density (`2.53 km/km²`)**, `45.5%` concession overlap, shallow peat |
+```{ojs}
+html`<table class="table table-sm" style="font-size:0.82rem;">
+  <thead><tr>
+    <th>Stratum (synthetic)</th><th>Dominant KH 2025</th><th>Peat % (mean depth)</th><th>Drained peat</th>
+    <th>KSE (in / ≤750 m)</th><th>SBO (excluded)</th><th>Unblocked</th><th>2015-19 burn</th><th>GWL points</th><th>GEM-15 mean elev.</th><th>IPCC Tier 1</th>
+  </tr></thead>
+  <tbody>
+    ${parcels.map(p => html`<tr>
+      <td><strong>${p.parcel_id.replace("KALTENG-", "")}</strong></td>
+      <td><code>${p.dominant_kh_code}</code> (${fmt(p.statutory_protected_kh_pct, 1)}% prot.)</td>
+      <td>${fmt(p.peat_union_pct, 1)}% (${fmt(p.weighted_mean_depth_cm / 100, 2)} m)</td>
+      <td>${fmt(p.drained_peat_ha, 1)} ha</td>
+      <td>${p.kse_canal_blocks_count} / ${p.kse_within_radius_count}</td>
+      <td>${p.sbo_boreholes_count}</td>
+      <td>${fmt(p.unblocked_drained_share_pct, 1)}%</td>
+      <td>${fmt(p.burnscar_2015_2019_pct, 1)}%</td>
+      <td>${p.gwl_stations_in_parcel}</td>
+      <td>${fmt(p.gem15_elev_mean_m, 2)} m</td>
+      <td>${fmt(p.ipcc_primary_class_tco2e_yr, 1)} t/yr</td>
+    </tr>`)}
+  </tbody>
+</table>`
+```
 
 ---
 
-## 5. 26-Year El Niño Fire Replay & 40-Year CMIP6 Longevity (`2040–2079`)
+## 6. 26-Year Fire Record & 40-Year CMIP6 Longevity (`2040–2079`)
 
-Across `2000–2025`, MODIS `MCD64A1` logged **`50,421 ha`** of cumulative burning across our `54,109 ha` Pulang Pisau AOI, meaning nearly the entire landscape equivalent burned once over 26 years, peaking at **`4,245 ha`** in a single El Niño year! Looking ahead over Verra's **40-year NPRT longevity window** (`2025–2065`, evaluated across both `2040–2059` and `2060–2079` World Bank CCKP periods [@cckp_cmip6]), `SSP5-8.5` pushes extreme heat days (`>35 °C`, `HD35`) up by **`+65.4 days/yr`** (`p10–p90`: `+12.5` to `+164.1 days`!) and extends consecutive dry spells (`CDD`) by **`+5.95 days`**:
+Fire history is MODIS MCD64A1; climate projections are World Bank CCKP CMIP6 [@cckp_cmip6].
 
 ```{ojs}
 fireData = wrc.annual_climate_fire
+fireMax = fireData.reduce((a, b) => (b.burned_ha > a.burned_ha ? b : a))
+md`Across \`2000–2025\`, MODIS \`MCD64A1\` logged **${fmt(clim.total_2000_2025_burned_ha)} ha** of burning (repeat burns counted) in the ${fmt(aoi.aoi_area_ha)} ha AOI. The largest single year is **${fireMax.year} (${fmt(fireMax.burned_ha)} ha)**; among the flagged El Niño years (2015, 2019, 2023), the largest is **${fmt(clim.peak_el_nino_burned_ha)} ha**. The low 2015 value is a **detection gap, not a quiet year**: in October 2015 only \`14.6%\` of the AOI had enough valid MODIS observations (MCD64A1 QA bit 1) under the haze, while FIRMS MODIS active-fire detections over the AOI were more than double October 2014's (\`868\` vs \`401\` detection pixel-days), when MCD64A1 mapped \`9,406 ha\`. The pipeline now treats months below \`50%\` valid data as unmapped, so 2015 is a lower bound. Over Verra's **40-year NPRT longevity window**, World Bank CCKP \`SSP5-8.5\` raises extreme-heat days (\`>35 °C\`, \`HD35\`) by **+${fmt(clim.ssp585_2060_2079_hd35_delta_days, 1)} days/yr** by 2060-2079 (p10-p90: +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[0], 1)} to +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[1], 1)}) and consecutive dry days (\`CDD\`) by **+${fmt(clim.ssp585_horizon_2040_2079_cdd_delta_days, 2)} days**.`
+```
+
+```{ojs}
 hd35Rows = wrc.cmip6_rows.filter(r => r.variable === "hd35" && r.statistic === "median" && r.scenario !== "historical")
 
 html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;">
@@ -342,7 +391,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px
       Plot.barY(fireData, {x: "year", y: "burned_ha", fill: d => d.is_el_nino ? "#b91c1c" : "#64748b", tip: true}),
       Plot.ruleY([0])
     ]
-  }), "kalteng-el-nino-fire", "Pulang Pisau 2000-2025 annual MODIS MCD64A1 burned hectares (red = 2015, 2019, 2023 El Niño replay years).")}</div>
+  }), "kalteng-el-nino-fire", "Pulang Pisau 2000-2025 annual MODIS MCD64A1 burned hectares (red = 2015, 2019, 2023 El Niño years).")}</div>
   <div>${withDownload(Plot.plot({
     width: 420, height: 270, marginLeft: 50,
     x: {label: "CMIP6 Future Window", domain: ["2020-2039", "2040-2059", "2060-2079", "2080-2099"]},
@@ -358,25 +407,29 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px
 
 ---
 
-## 6. Adversarial Twin-Track Verdict: Claim vs. Seven VVB Stress-Tests
+## 7. Adversarial Twin-Track Verdict: Claim vs. Seven VVB Stress-Tests
 
-::: {.twin-grid}
-::: {.claim-box}
-#### Track A - Screening Claim (`screening_proxy`)
-* **Scale:** `36,606 ha` organic peat (`3.94 m` mean depth), `17,712 ha` drained by `606.8 km` of canals, **`4,269 ha`** within `750 m` of `128` built `KSE` canal blocks (`EPSG:6933` exact intersection).
-* **Screening Flux Range:** **`86,354 tCO₂e/yr`** (IPCC Table 2.1 shrubland `20.23 tCO₂e/ha/yr`, net of `-0.12` CH₄ penalty) to **`135,444 tCO₂e/yr`** (Hooijer `+0.35 m` lift).
-* **CCB Community Reach:** `7/7` core villages are official BRGM `DMPG` villages (`100%` PODES 2024 match; `5` with Social Forestry, `256` SKTM poverty letters, `326` BLT households) [@verra_ccb; @bps_podes2024].
-:::
-::: {.redteam-box}
-#### Track B - Red-Team Stress-Test (`FAIL_NEEDS_MITIGATION`)
-* **5 FAIL / 2 WARN** across `ST-06-*`:
-  1. **Zero metered WTD logs:** `7` GWL dots ≠ continuous dipwell time series required by `VMD0046 M-PEAT`.
-  2. **PP 57/2016 Additionality:** `3/4` strata overlap *Fungsi Lindung* (Pasal 23 ayat 2 zero-drainage mandate) or `≥3 m` peat [@goi_pp57_2016].
-  3. **SBO Mirage:** `1,025` boreholes excluded; `75.9%` of AOI drained peat remains unblocked.
-  4. **Fire Payback & Liability:** `18–28 yr` wiped out by one `25 cm` fire; risks **avoidable** reversal liability.
-  5. **CCB Safeguards & Heat:** `6/7` villages had 2023–24 *karhutla*, `1/7` had floods (canal blocking without FPIC risks farm flooding!), CCB Biodiversity HCV/Red-List (e.g., Sebangau *Pongo pygmaeus*) is unaudited, and `SSP5-8.5` hits `+65.4` extreme-heat days by `2060–2079`.
-:::
-:::
+Community and co-benefit checks follow the CCB Standards [@verra_ccb] and BPS PODES 2024 [@bps_podes2024]; PP 57/2016 [@goi_pp57_2016].
+
+```{ojs}
+statusCount = d3.rollup(checks, v => v.length, c => c.status)
+html`<div class="twin-grid">
+<div class="claim-box">
+<h4>Track A - Screening Claim (<code>screening_proxy</code>)</h4>
+<ul>
+<li><strong>Scale:</strong> ${fmt(aoi.aoi_peat_area_ha)} ha organic peat (${fmt(aoi.aoi_weighted_mean_depth_cm / 100, 2)} m mean depth), ${fmt(aoi.aoi_drained_peat_ha)} ha drained by ${fmt(aoi.aoi_canal_length_km, 1)} km of canals, <strong>${fmt(aoi.aoi_rewetted_screened_ha)} ha</strong> within 750 m of ${aoi.kse_canal_blocks_total} built KSE canal blocks.</li>
+<li><strong>Screening flux (IPCC Tier 1, ${budget.baseline_land_use_class}):</strong> <strong>${fmt(ipcc.annual_tco2e_yr)} tCO₂e/yr</strong> (${fmt(ipcc.net_tco2e_per_ha_yr, 2)} tCO₂e/ha/yr); Table 2.1 95% CI ${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[0])} to ${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[1])} tCO₂e/yr. Hooijer: ${budget.hooijer_domain.applicable ? "applied" : "not applied (outside fitted domain)"}.</li>
+<li><strong>CCB community reach:</strong> ${podes.core_villages_matched} matched PODES 2024 villages (${podes.dmpg_villages_in_aoi} BRGM DMPG; ${podes.villages_with_social_forestry} with Social Forestry, ${podes.total_sktm_poverty_letters_2023} SKTM poverty letters, ${podes.total_blt_poor_households_2023} BLT households).</li>
+</ul>
+</div>
+<div class="redteam-box">
+<h4>Track B - Red-Team Stress-Test (<code>${wrc.twin_track.stress_test.overall_status}</code>)</h4>
+<ul>
+<li><strong>${statusCount.get("FAIL") || 0} FAIL / ${statusCount.get("WARN") || 0} WARN / ${statusCount.get("PASS") || 0} PASS</strong> across <code>ST-06-*</code>: no water-table readings (GWL points are locations only); PP 57/2016 deep-peat and protected-class overlaps on synthetic strata; ${aoi.unblocked_drained_share_pct}% of drained peat unblocked once boreholes are excluded; one default fire wipes out ${fireB.years_of_ipcc_primary_wiped_out} years (${fireB.years_of_ipcc_primary_wiped_out_ci95[0]}-${fireB.years_of_ipcc_primary_wiped_out_ci95[1]}) of Tier 1 avoided emissions; ${podes.villages_with_karhutla_2023_24} of ${podes.core_villages_matched} villages had 2023-24 karhutla; HCV / Red-List surveys unaudited; SSP5-8.5 adds +${fmt(clim.ssp585_2060_2079_hd35_delta_days, 1)} extreme-heat days by 2060-2079.</li>
+</ul>
+</div>
+</div>`
+```
 
 ```{ojs}
 Inputs.table(checks.map(c => ({
@@ -386,8 +439,10 @@ Inputs.table(checks.map(c => ({
 })), {layout: "auto"})
 ```
 
-**Want to run every Python equation and plot from this case study live?** Jump to **[Notebook 06 - Central Kalimantan Peatland WRC & CCB Code Walkthrough](notebooks/06-peatland-wrc-code.qmd)**!
+**Want to run every Python equation and plot from this case study live?** Jump to **[Notebook 06 - Central Kalimantan Peatland WRC & CCB Code Walkthrough](notebooks/06-peatland-wrc-code.qmd)**.
 
 ## References
 ::: {#refs}
 :::
+
+**Flagship counterpart:** [Chapter 06 - Jambi Peatland Rewetting](jambi-06-peatland-rewetting.qmd) · **Next Extension:** [Extension B - East Kalimantan Avoided Deforestation →](07-redd-jnr-vm0048.qmd)

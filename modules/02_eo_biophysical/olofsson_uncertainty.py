@@ -1,22 +1,28 @@
-"""Module 02 Accuracy & Uncertainty Engine: Olofsson et al. (2014) + Verra VM0047 Deductions.
+"""Module 02 accuracy and uncertainty: Olofsson et al. (2014) diagnostics + VM0047 v1.1 Eq. (28).
 
-Implements the exact stratified error-adjusted area & accuracy estimators from:
-    Olofsson, P., Foody, G. M., Herold, M., Stehman, S. V., Woodcock, C. E., & Wulder, M. A. (2014).
-    "Good practices for estimating area and assessing accuracy of land change."
-    Remote Sensing of Environment, 148, 42-57.
+1. Olofsson, P., Foody, G. M., Herold, M., Stehman, S. V., Woodcock, C. E., & Wulder, M. A. (2014).
+   "Good practices for estimating area and assessing accuracy of land change." Remote Sensing of
+   Environment, 148, 42-57. doi:10.1016/j.rse.2014.02.015
+   Stratified error-adjusted area and accuracy estimators. Olofsson et al. report approximate 95%
+   confidence intervals (estimate +/- 1.96 SE); that is the default here.
 
-And propagates combined Activity Data (area) + Stocking Index + Allometric Calibration uncertainty
-into a Verra VM0047 Section 8.5 screening conservativeness deduction and sign-aware Minimum
-Detectable Effect (MDE) red-team check.
+2. Verra VM0047 v1.1 (14 May 2025), Section 8.5.1 "Area-based Quantification of Uncertainty",
+   Eq. (28) (https://verra.org/wp-content/uploads/2025/05/VM0047-v1.1_Final.pdf):
+       UNC_t = MIN(100%, MAX(0, (T x sqrt(SE_p,t=0^2 + SE_p,t^2 - 2 rho SE_p,t=0 SE_p,t) / dC) - 0.10) x 100)
+   with T the two-tailed Student t critical value at alpha = 0.10, SE the standard errors of the mean
+   carbon stock estimates from field measurement at t=0 and t, rho their correlation (permanent plots
+   only, else 0) and dC the mean carbon stock change. Section 8.5.1 states that project area
+   uncertainty "is assumed to be zero" and "The performance benchmark is assumed to have zero
+   uncertainty". Section 8.5 also makes a project ineligible for crediting (CR_t = 0) where the
+   half-width of the two-sided 90% CI exceeds 100% of the removal estimate.
 
 NOTE:
-- Olofsson et al. (2014) strictly requires an INDEPENDENT reference sample (visual interpretation
-  of high-resolution imagery such as Planet NICFI or ground field plots) drawn via stratified
-  random sampling with adequate sample sizes (typically >= 50 per change stratum).
-- Under Verra VM0047 Section 8.5, ex-post uncertainty uses the two-sided 90% CI half-width with
-  a 10% allowance and a hard 100% zero-crediting cap when uncertainty exceeds the removal estimate.
-  Playbook `deduction_threshold_pct` (default 15.0% in `project_template.yaml`) is an internal
-  stress-test warning trigger, while both the playbook trigger and VM0047 10% allowance are reported.
+- Olofsson area uncertainty and remote-sensing Stocking Index noise are therefore NOT inputs to the
+  VM0047 deduction. This module reports them only as separately labelled diagnostics.
+- UNC_t needs field-plot carbon stock data. Without it, `compute_vm0047_unc_eq28` returns status
+  `not_computable_no_field_plots` and no deduction is reported.
+- Olofsson et al. (2014) requires an independent reference sample (e.g. high-resolution visual
+  interpretation or field plots) drawn by stratified random sampling.
 """
 
 from __future__ import annotations
@@ -59,7 +65,7 @@ def compute_olofsson_2014(
     confidence_level: float = 0.95,
     reference_source_type: str = "independent_field_or_highres",
 ) -> OlofssonResult:
-    """Compute exact Olofsson et al. (2014) stratified area-adjusted estimates (Eqs. 1-10)."""
+    """Olofsson et al. (2014) stratified estimators: accuracy (Eqs. 1-7), area (Eqs. 8-11)."""
     n_mat = np.asarray(confusion_matrix, dtype=float)
     areas = np.asarray(map_areas_ha, dtype=float)
 
@@ -90,7 +96,7 @@ def compute_olofsson_2014(
     p_col = p_mat.sum(axis=0)
     adj_areas = total_area_ha * p_col
 
-    # Standard error of p_hat_{.j} (Eq. 10)
+    # Standard error of p_hat_{.j} (Eq. 10) and of the area S(A_j) = A x S(p_.j) (Eq. 11)
     var_p_col = np.sum((w[:, None] * p_mat - p_mat**2) / (n_row[:, None] - 1.0), axis=0)
     se_p_col = np.sqrt(np.maximum(var_p_col, 0.0))
     se_areas = total_area_ha * se_p_col
@@ -220,141 +226,104 @@ def evaluate_olofsson_validity_stress_test(
     }
 
 
-def compute_uncertainty_deduction_and_mde(
+def compute_vm0047_unc_eq28(
     *,
-    area_rel_uncertainty_pct: float | None,
-    stock_or_si_rel_uncertainty_pct: float | None,
-    net_signal_value: float,
-    net_signal_ci_halfwidth: float,
-    net_signal_se: float | None = None,
-    confidence_level: float = 0.90,
-    area_confidence_level: float | None = None,
-    calibration_rel_uncertainty_pct: float = 25.0,
-    deduction_threshold_pct: float = 15.0,
-    vm0047_allowance_pct: float = 10.0,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Propagate AD x SI x Calibration uncertainty and run sign-aware MDE + VM0047 deduction check.
+    se_stock_t0: float | None,
+    se_stock_t: float | None,
+    mean_stock_change: float | None,
+    n_field_plots: int | None,
+    rho: float = 0.0,
+    alpha: float = 0.10,
+) -> dict[str, Any]:
+    """VM0047 v1.1 Section 8.5.1, Eq. (28): uncertainty in cumulative removals UNC_t (%).
 
-    - Strictly requires matching `confidence_level` when `area_confidence_level` is provided.
-    - Sign-aware detectability: ARR removals require `net_signal_value > abs(net_signal_ci_halfwidth)`
-      (negative canopy loss/reversals NEVER pass MDE screening).
-    - Separates two-sided CI half-width (50% power) from true 80%-power MDE `(z_{1-a/2} + z_0.80) * SE`.
-    - Reports both the playbook screening deduction (`deduction_threshold_pct = 15%`) and the
-      VM0047 Section 8.5 `10%` allowance + hard `100%` zero-crediting cap.
+    Inputs come from field-plot inventory (t CO2e): standard errors of the mean carbon stock at t=0 and
+    t, their correlation `rho` (permanent plots; 0 for independent measurements) and the mean stock
+    change. T is the two-tailed Student t critical value at `alpha` = 0.10; VM0047 does not state the
+    degrees of freedom, so df = n_field_plots - 1 is used (implementation choice, reported).
+    Area and performance-benchmark uncertainty are zero by Section 8.5.1 and are not inputs.
     """
-    if area_confidence_level is not None and abs(area_confidence_level - confidence_level) > 1e-6:
-        raise ValueError(
-            f"Confidence-level mismatch: area uncertainty uses {area_confidence_level}, "
-            f"but signal uncertainty uses {confidence_level}. Align both before quadrature."
+    base: dict[str, Any] = {
+        "source": "VM0047 v1.1 Section 8.5.1, Eq. (28)",
+        "area_uncertainty_pct": 0.0,
+        "performance_benchmark_uncertainty_pct": 0.0,
+        "alpha": alpha,
+        "allowance_fraction": 0.10,
+    }
+    missing = [
+        name
+        for name, val in (
+            ("se_stock_t0", se_stock_t0),
+            ("se_stock_t", se_stock_t),
+            ("mean_stock_change", mean_stock_change),
+            ("n_field_plots", n_field_plots),
         )
-
-    ci_hw = abs(float(net_signal_ci_halfwidth))
-    ci_pct_label = int(round(confidence_level * 100))
-
-    # True 80%-power MDE if SE is supplied; otherwise report CI half-width explicitly
-    z_alpha = float(stats.norm.ppf(0.5 + confidence_level / 2.0))
-    z_power = float(stats.norm.ppf(0.80))
-    if net_signal_se is not None and net_signal_se >= 0.0:
-        mde_80_power = round((z_alpha + z_power) * float(net_signal_se), 5)
-    else:
-        mde_80_power = round(ci_hw * (z_alpha + z_power) / max(z_alpha, 1e-6), 5)
-
-    # Positive-removal sign-aware detectability (negative signal = reversal -> FAIL)
-    positive_detectable = (net_signal_value > 0.0) and (net_signal_value > ci_hw)
-    ci_to_signal_ratio = (
-        round(ci_hw / abs(net_signal_value), 3) if abs(net_signal_value) > 1e-9 else None
-    )
-
-    if area_rel_uncertainty_pct is None or stock_or_si_rel_uncertainty_pct is None or net_signal_value <= 0.0:
-        combined_pct: float | None = None
-        deduction_triggered = True
-        deduction_pct = 100.0
-        vm0047_deduction_pct = 100.0
-    else:
-        u_ad = max(float(area_rel_uncertainty_pct), 0.0)
-        u_si = max(float(stock_or_si_rel_uncertainty_pct), 0.0)
-        u_cal = max(float(calibration_rel_uncertainty_pct), 0.0)
-        combined_pct = round(float(np.sqrt(u_ad**2 + u_si**2 + u_cal**2)), 2)
-
-        # Hard 100% cap when uncertainty exceeds 100% (removal indistinguishable from zero)
-        if combined_pct >= 100.0 or not positive_detectable:
-            deduction_triggered = True
-            deduction_pct = 100.0
-            vm0047_deduction_pct = 100.0
-        else:
-            deduction_triggered = combined_pct > deduction_threshold_pct
-            deduction_pct = (
-                round(min(combined_pct - deduction_threshold_pct, 100.0), 2)
-                if deduction_triggered
-                else 0.0
-            )
-            vm0047_deduction_pct = (
-                round(min(combined_pct - vm0047_allowance_pct, 100.0), 2)
-                if combined_pct > vm0047_allowance_pct
-                else 0.0
-            )
-
-    conservative_multiplier = round(max(0.0, 1.0 - vm0047_deduction_pct / 100.0), 4)
-
-    budget = {
-        "confidence_level": confidence_level,
-        "area_rel_uncertainty_pct": None if area_rel_uncertainty_pct is None else round(float(area_rel_uncertainty_pct), 2),
-        "stock_or_si_rel_uncertainty_pct": None if stock_or_si_rel_uncertainty_pct is None else round(float(stock_or_si_rel_uncertainty_pct), 2),
-        "calibration_rel_uncertainty_pct": round(float(calibration_rel_uncertainty_pct), 2),
-        "combined_rel_uncertainty_pct": combined_pct,
-        "playbook_warning_threshold_pct": deduction_threshold_pct,
-        "vm0047_sec85_allowance_pct": vm0047_allowance_pct,
-        "deduction_triggered": deduction_triggered,
-        "playbook_excess_deduction_pct": deduction_pct,
-        "vm0047_sec85_deduction_pct": vm0047_deduction_pct,
-        "conservative_multiplier": conservative_multiplier,
-        "ci_halfwidth": round(ci_hw, 5),
-        "mde_80pct_power": mde_80_power,
-        "net_signal_value": round(net_signal_value, 5),
-        "positive_signal_exceeds_ci": positive_detectable,
+        if val is None
+    ]
+    if missing:
+        return {
+            **base,
+            "status": "not_computable_no_field_plots",
+            "missing_inputs": missing,
+            "unc_t_pct": None,
+            "half_width_90ci_pct_of_removals": None,
+            "crediting_blocked_halfwidth_exceeds_100pct": None,
+            "note": (
+                "UNC_t requires field-plot carbon stock estimates at t=0 and t. No field plots exist in this "
+                "repository, so no VM0047 uncertainty deduction is reported."
+            ),
+        }
+    if n_field_plots is None or n_field_plots < 2:
+        raise ValueError("n_field_plots must be >= 2 to form a t critical value.")
+    if mean_stock_change is None or mean_stock_change <= 0.0:
+        return {
+            **base,
+            "status": "not_computable_nonpositive_stock_change",
+            "unc_t_pct": None,
+            "half_width_90ci_pct_of_removals": None,
+            "crediting_blocked_halfwidth_exceeds_100pct": True,
+        }
+    t_crit = float(stats.t.ppf(1.0 - alpha / 2.0, df=int(n_field_plots) - 1))
+    var = float(se_stock_t0) ** 2 + float(se_stock_t) ** 2 - 2.0 * float(rho) * float(se_stock_t0) * float(se_stock_t)
+    rel_hw = t_crit * float(np.sqrt(max(var, 0.0))) / float(mean_stock_change)
+    unc = min(100.0, max(0.0, (rel_hw - 0.10) * 100.0))  # Eq. (28)
+    return {
+        **base,
+        "status": "computed",
+        "t_critical": round(t_crit, 4),
+        "df": int(n_field_plots) - 1,
+        "rho": float(rho),
+        "half_width_90ci_pct_of_removals": round(100.0 * rel_hw, 4),
+        "unc_t_pct": round(unc, 4),
+        # Section 8.5: CR_t = 0 where the 90% CI half-width exceeds 100% of the removal estimate.
+        "crediting_blocked_halfwidth_exceeds_100pct": bool(rel_hw > 1.0),
     }
 
-    if net_signal_value <= 0.0:
-        mde_status = "FAIL"
-        interp = (
-            f"Net Stocking Index change is non-positive ({net_signal_value:+.4f} +/- {ci_hw:.4f} at {ci_pct_label}% CI); "
-            "indicates net canopy loss/reversal or zero gain (uncreditable under VM0047)."
-        )
-    elif not positive_detectable:
-        mde_status = "FAIL"
-        interp = (
-            f"Net Stocking Index gain ({net_signal_value:+.4f}) is smaller than its {ci_pct_label}% CI half-width "
-            f"(+/- {ci_hw:.4f}; 80%-power MDE={mde_80_power:.4f}); statistically indistinguishable from noise."
-        )
-    elif combined_pct is not None and combined_pct > vm0047_allowance_pct:
-        mde_status = "WARN"
-        interp = (
-            f"Positive gain exceeds {ci_pct_label}% CI, but combined uncertainty ({combined_pct:.1f}%, "
-            f"including {calibration_rel_uncertainty_pct:.0f}% calibration floor) exceeds VM0047's "
-            f"{vm0047_allowance_pct:.0f}% allowance (deduction={vm0047_deduction_pct:.1f}%)."
-        )
-    else:
-        mde_status = "PASS"
-        interp = (
-            f"Positive gain ({net_signal_value:+.4f}) exceeds {ci_pct_label}% CI (+/- {ci_hw:.4f}) "
-            f"with combined uncertainty ({combined_pct:.1f}%) within VM0047 {vm0047_allowance_pct:.0f}% allowance."
-        )
 
-    mde_check = {
-        "check_id": "ST-02-MDE-UNCERTAINTY",
-        "attack_vector": f"Sign-aware Signal-to-Noise ({ci_pct_label}% CI & 80%-power MDE) & VM0047 Section 8.5 deduction",
-        "status": mde_status,
+def evaluate_vm0047_uncertainty_check(unc: dict[str, Any]) -> dict[str, Any]:
+    """`ST-02-VM0047-UNCERTAINTY-EQ28`: report whether UNC_t could be computed from field data."""
+    if unc.get("status") != "computed":
+        status = "FAIL"
+        interp = (
+            f"UNC_t (Eq. 28) not computable ({unc.get('status')}): VM0047 uncertainty comes from field-plot "
+            "carbon stock sampling error, which this repository does not contain. Remote-sensing SI noise and "
+            "Olofsson area error are not substitutes (Section 8.5.1 sets area and PB uncertainty to zero)."
+        )
+    elif unc.get("crediting_blocked_halfwidth_exceeds_100pct"):
+        status = "FAIL"
+        interp = f"90% CI half-width {unc['half_width_90ci_pct_of_removals']:.1f}% exceeds 100% of removals: CR_t = 0."
+    else:
+        status = "PASS" if unc["unc_t_pct"] == 0.0 else "WARN"
+        interp = f"UNC_t = {unc['unc_t_pct']:.2f}% (90% CI half-width {unc['half_width_90ci_pct_of_removals']:.2f}% minus 10%)."
+    return {
+        "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",
+        "attack_vector": "VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty deduction from field-plot stock change",
+        "status": status,
         "observed_value": {
-            "combined_rel_uncertainty_pct": combined_pct,
-            "vm0047_sec85_deduction_pct": vm0047_deduction_pct,
-            "ci_to_signal_ratio": ci_to_signal_ratio,
-            "mde_80pct_power": mde_80_power,
+            "vm0047_status": unc.get("status"),
+            "unc_t_pct": unc.get("unc_t_pct"),
+            "half_width_90ci_pct_of_removals": unc.get("half_width_90ci_pct_of_removals"),
         },
-        "threshold": {
-            "vm0047_sec85_allowance_pct": vm0047_allowance_pct,
-            "playbook_warning_threshold_pct": deduction_threshold_pct,
-            "max_ci_to_signal_ratio": 1.0,
-        },
+        "threshold": {"allowance_pct": 10.0, "zero_credit_if_halfwidth_pct_exceeds": 100.0},
         "interpretation": interp,
     }
-    return budget, mde_check

@@ -7,7 +7,7 @@ aoi_id: "kwale_gazi_bay_mangrove_corridor"
 datasets:
   mangrove_extent_and_water:
     domain: "eo"
-    description: "ESA WorldCover v200 (10 m resampled to 30 m: class 95 Mangroves, 80 Water, 50 Built-up) + USGS Global Mangrove 2000 + JRC Global Surface Water occurrence"
+    description: "ESA WorldCover v200 (10 m resampled to 30 m: class 95 Mangroves, 80 Water, 50 Built-up) + USGS Global Mangrove Forests 2000 (Giri et al. 2011) + JRC Global Surface Water occurrence"
     bundled_path: "data/aois/kenya_vm0033_ccb/eo/mangrove_water_stack.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ESA/WorldCover/v200"
@@ -48,7 +48,7 @@ datasets:
     crs: "EPSG:32737"
     resolution_m: 30
     temporal_coverage: "2023-2024"
-    license: "Copernicus Open Access"
+    license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
     note: "Cloud-penetrating coastal mangrove structure & tidal inundation proxy (GEE S1_GRD linear-power averaged)."
     modules: ["08_blue_carbon_vm0033"]
@@ -66,7 +66,7 @@ datasets:
     resolution_m: 15
     temporal_coverage: "2011-2024"
     vertical_datum: "EGM2008_harmonized"
-    license: "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)"
+    license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
     note: "Screens macro coastal accommodation space vs. inland coastal squeeze; VM0033 sea-level rise and tidal-frame engineering require local tide-gauge datum ties and RTK-GNSS/LiDAR leveling."
     modules: ["08_blue_carbon_vm0033"]
@@ -95,7 +95,7 @@ datasets:
     format: "parquet"
     crs: "EPSG:4326"
     temporal_coverage: "2000-2025"
-    license: "Copernicus Open Access / UCSB Public Domain"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC): open, no restriction"
     compliance_level: "forensic_signal"
     note: "Contextual coastal climate variability (Indian Ocean Dipole / ENSO rainfall anomalies)."
     modules: ["08_blue_carbon_vm0033"]

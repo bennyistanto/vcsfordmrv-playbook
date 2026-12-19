@@ -1,25 +1,21 @@
-"""CLI & Python orchestrator for Module 07: Jurisdictional & Nested REDD+ (VM0048 / VMD0055 / VT0007 / JNR).
+"""CLI & Python orchestrator for Module 07: avoided unplanned deforestation (VM0048 v1.0 / VMD0055 / VT0007 emulation).
 
-Runs 100% offline against `data/aois/kaltim_jnr_vm0048/` (Berau, East Kalimantan FCPF ER-P corridor,
-`EPSG:32650` UTM Zone 50N) resolved via `config/projects/kaltim_jnr_vm0048.yaml`:
-1. Builds an AOI-clipped 250 m spatial lattice (`EPSG:32650`) and samples the 10-band JRC TMF stack
-   (`2014-2023`), GEM-15 DTM elevation & terrain slope, WorldPop 2024 density, Hansen GFC, and
-   KLHK Kawasan Hutan 2025 (`HL`, `HPT`, `HP`, `APL`).
-2. Fits an out-of-sample validated **Shadow VT0007 Deforestation Risk Model** (L2-regularized
-   logistic regression calibrated on 2014-2019 JRC TMF loss and validated out-of-sample on 2020-2023
-   loss using exact ROC-AUC & Top-20% capture lift).
-3. Allocates the AOI's historical annual deforestation rate (`AD_J`) proportionally to pixel risk
-   weights (exact mass conservation) across surviving 2023 forest, compares `VT0007` risk-weighted
-   baselines against legacy uniform baselines to expose baseline inflation, and reconciles 4
-   diagnostic Berau strata (`KALTIM-REDD-01`..`04`) under **JNR v4.1 Scenario 2** & **Indonesia SRN PPI**.
-4. Emits strict RFC-8259 JSON Twin-Track outputs (`twin_track_report.json` validated against
-   `stress_test_schema.json`) and web bundles under `docs/data/kaltim_jnr_vm0048/`.
+Runs 100% offline against the bundled AOI data resolved via `config/projects/<case>.yaml`:
+1. Builds an AOI-clipped 250 m lattice and aggregates the 30 m JRC TMF annual change stack to forest and
+   DEFORESTATION fractions for T1 = Dec 2014, T2 = Dec 2019, T3 = Dec 2023 (VT0007 Table 1 logic).
+2. Fits a PROJECT-BUILT logistic deforestation-risk diagnostic (not VT0007) with time-specific distance to
+   non-forest and static terrain; the 2025 Kawasan Hutan map and 2024 WorldPop are not covariates.
+3. Emulates the VT0007 v1.0 testing stage at AOI scale (distance-to-edge benchmark, 30 classes, relative
+   frequency densities, quantity adjustment, MedAE fit and prediction tests on coarse blocks) and allocates
+   deforestation-only AD for a 5-year baseline validity period with the selected model.
+4. Treats each of 4 SYNTHETIC strata (hand-drawn boxes, not project parcels) as a hypothetical UDef PA and
+   emulates the VMD0055 A1.2.2 leakage belt (10 km, reduced to PA extent, 2 km minimum).
+5. Emits strict RFC-8259 JSON Twin-Track outputs and web bundles under `docs/data/<case>/`.
 
 NOTE (`screening_proxy` ONLY):
-- Under Verra VM0048 v1.0 & VMD0055 v1.1, projects CANNOT self-generate jurisdiction-wide VT0007
-  risk maps or activity data allocations for credit issuance. All outputs carry
-  `compliance_level = "screening_proxy"` pending official Verra VT0007 data, local biomass plots,
-  and written East Kalimantan FCPF / KLH-Kemenhut SRN PPI authorization (Perpres No. 110/2025).
+- Under VM0048 v1.0 with VMD0055 (v1.2 active since 2026-12-09; v1.1 still active), Verra provides
+  jurisdictional AD, the allocated risk map and the leakage belt. Degradation is not creditable under
+  VM0048 v1.0 and is reported only as a diagnostic. Emission factors are illustrative placeholders.
 """
 
 from __future__ import annotations
@@ -91,7 +87,7 @@ def _sample_raster_crs_safe(
 
 
 def _build_default_berau_strata(kh_gdf: gpd.GeoDataFrame, bbox_wgs84: tuple[float, float, float, float]) -> gpd.GeoDataFrame:
-    """Four deterministic Berau FCPF diagnostic strata spanning HL interior, HPT ridge, HP frontier, and APL edge."""
+    """Four SYNTHETIC Berau diagnostic strata (hand-drawn boxes, not project parcels or concessions)."""
     minx, miny, maxx, maxy = bbox_wgs84
     # Place 4 clean 3.3 x 3.3 km (~1,100 ha) diagnostic boxes across the four quadrants of Berau AOI
     # (exact KH class composition is computed dynamically in EPSG:6933 so no label is ever assumed!)
@@ -99,25 +95,25 @@ def _build_default_berau_strata(kh_gdf: gpd.GeoDataFrame, bbox_wgs84: tuple[floa
         (
             "KALTIM-REDD-01",
             "Berau_NW_HPT_Production_Interior",
-            "North-west Berau Limited Production Forest (HPT) interior stratum testing PBPH selective-logging scrutiny and low-threat baseline inflation under uniform vs. VT0007 allocation.",
+            "Synthetic box in north-west Berau production-forest interior; tests planned-vs-unplanned scrutiny and uniform-vs-risk-weighted baseline inflation.",
             minx + 0.025, maxy - 0.055, minx + 0.058, maxy - 0.022,
         ),
         (
             "KALTIM-REDD-02",
             "Berau_SW_HL_HPT_Ridge_Stratum",
-            "South-west Berau mixed Protection/Limited Production Forest (79% HL, 21% HPT) steep-ridge stratum testing edge risk concentration and FCPF nesting.",
+            "Synthetic box on the south-west Berau protection / limited-production ridge; tests edge-risk concentration.",
             minx + 0.030, miny + 0.025, minx + 0.063, miny + 0.058,
         ),
         (
             "KALTIM-REDD-03",
             "Berau_NE_HL_Protected_Slope",
-            "North-east Berau Protection Forest (HL) steep karst/ridge stratum testing VT0007 low-accessibility allocation vs. legacy uniform baseline inflation.",
+            "Synthetic box on north-east Berau protection-forest slopes; tests low-accessibility allocation vs a uniform baseline.",
             maxx - 0.065, maxy - 0.060, maxx - 0.032, maxy - 0.027,
         ),
         (
             "KALTIM-REDD-04",
             "Berau_SE_Village_APL_Frontier",
-            "South-east Berau village/APL/HP frontier stratum testing active edge risk, 5 km VMD0055 leakage belt, and BPS PODES 2024 safeguards.",
+            "Synthetic box on the south-east Berau village/APL/HP frontier; tests active edge risk, the VMD0055 leakage belt and PODES safeguards.",
             maxx - 0.060, miny + 0.025, maxx - 0.027, miny + 0.058,
         ),
     ]
@@ -155,10 +151,10 @@ def _build_redd_strata(
     minx, miny, maxx, maxy = bbox_wgs84
     tag = aoi_id.split("_")[0].upper()
     specs = [
-        (f"{tag}-REDD-01", f"{tag}_NW_Stratum", "North-west diagnostic REDD+ stratum.", minx + 0.025, maxy - 0.055, minx + 0.058, maxy - 0.022),
-        (f"{tag}-REDD-02", f"{tag}_SW_Stratum", "South-west diagnostic REDD+ stratum.", minx + 0.030, miny + 0.025, minx + 0.063, miny + 0.058),
-        (f"{tag}-REDD-03", f"{tag}_NE_Stratum", "North-east diagnostic REDD+ stratum.", maxx - 0.065, maxy - 0.060, maxx - 0.032, maxy - 0.027),
-        (f"{tag}-REDD-04", f"{tag}_SE_Stratum", "South-east diagnostic REDD+ stratum.", maxx - 0.060, miny + 0.025, maxx - 0.027, miny + 0.058),
+        (f"{tag}-REDD-01", f"{tag}_NW_Stratum", "Synthetic north-west box (diagnostic REDD+ stratum).", minx + 0.025, maxy - 0.055, minx + 0.058, maxy - 0.022),
+        (f"{tag}-REDD-02", f"{tag}_SW_Stratum", "Synthetic south-west box (diagnostic REDD+ stratum).", minx + 0.030, miny + 0.025, minx + 0.063, miny + 0.058),
+        (f"{tag}-REDD-03", f"{tag}_NE_Stratum", "Synthetic north-east box (diagnostic REDD+ stratum).", maxx - 0.065, maxy - 0.060, maxx - 0.032, maxy - 0.027),
+        (f"{tag}-REDD-04", f"{tag}_SE_Stratum", "Synthetic south-east box (diagnostic REDD+ stratum).", maxx - 0.060, miny + 0.025, maxx - 0.027, miny + 0.058),
     ]
     return gpd.GeoDataFrame(
         {"parcel_id": [s[0] for s in specs], "stratum_name": [s[1] for s in specs], "diagnostic_role": [s[2] for s in specs]},
@@ -168,11 +164,12 @@ def _build_redd_strata(
 
 
 def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
-    """Execute Module 07 (East Kalimantan Berau JNR + VM0048 / VT0007 Shadow Risk) offline."""
+    """Execute Module 07 (VM0048 v1.0 + VMD0055 avoided unplanned deforestation screening) offline."""
     ctx = load_project_context(config_path, repo_root=REPO_ROOT)
     catalog = ctx.load_catalog(load_env_file=False)
     cfg = ctx.raw_config
     redd_params = cfg.get("redd_parameters", {})
+    vt_cfg = cfg.get("vt0007_emulation", {})
     out_dir = ctx.outputs_dir / "07_redd_jnr_vm0048"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -184,7 +181,6 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     jrc_path = _res("jrc_tmf")
     hansen_path = _res("hansen_gfc_comparison")
     gem15_path = _res("topography_gem15_copdem")
-    wp_path = _res("worldpop_population_2024")
     hist = pd.read_parquet(_res("climate_historical_fire"))
     cckp = pd.read_parquet(_res("climate_cmip6_cckp"))
 
@@ -193,7 +189,7 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     aoi_ea = gpd.GeoSeries([aoi_wgs], crs="EPSG:4326").to_crs(ctx.equal_area_crs).iloc[0]
     aoi_ea_ha = float(aoi_ea.area / 10_000.0)
 
-    # 1. Build AOI-clipped 250 m spatial lattice in EPSG:32650 (UTM 50N)
+    # 1. Build the 250 m lattice in the local UTM CRS
     cell_size_m = 250.0
     minx, miny, maxx, maxy = aoi_m.bounds
     origin_x = math.floor(minx / cell_size_m) * cell_size_m
@@ -221,156 +217,203 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     pts["lon"] = pts_wgs.geometry.x.round(5)
     pts["lat"] = pts_wgs.geometry.y.round(5)
     in_aoi = pts_wgs.geometry.within(aoi_wgs).values
+    in_aoi_2d = in_aoi.reshape((ny, nx))
+    n_aoi = int(in_aoi.sum())
+    cell_ha_exact = aoi_ea_ha / n_aoi
 
-    # 2. Aggregate native 30 m JRC TMF (Dec2014..Dec2023) per 250 m cell (never lose 30 m clearing/degradation!)
-    # JRC TMF classes: 1=Undisturbed, 2=Degraded, 3=Deforested, 4=Regrowth, 5=Water, 6=Other
+    # 2. JRC TMF annual change (Dec 2014 .. Dec 2023): 1 undisturbed, 2 degraded, 3 deforested, 4 regrowth,
+    #    5 water, 6 other; 0 = no data. Forest = classes 1-2. VT0007 Table 1 FCBM logic with T1 = Dec 2014,
+    #    T2 = Dec 2019, T3 = Dec 2023: forest at T2 requires forest at T1 and T2 (FCBM 5, 8); forest at T3 requires
+    #    forest at T1, T2 and T3 (FCBM 5); calibration deforestation = FCBM 6-7; confirmation = FCBM 8.
     from rasterio.warp import reproject, Resampling
 
     with rasterio.open(jrc_path) as src:
-        jrc_30m = src.read()  # (10, H, W)
+        jrc = src.read()
         src_tr, src_crs = src.transform, src.crs
-        # Native 30 m indicators (exact counts before aggregation)
-        undist14_30 = (jrc_30m[0] == 1).astype(np.float32)
-        f14_30 = np.isin(jrc_30m[0], [1, 2]).astype(np.float32)
-        f19_30 = np.isin(jrc_30m[5], [1, 2]).astype(np.float32)
-        f23_30 = np.isin(jrc_30m[9], [1, 2]).astype(np.float32)
-        # Forest disturbance (VM0048 covers BOTH Deforestation AND Forest Degradation!):
-        # Undisturbed(1) -> Degraded(2)/Deforested(3..6), OR Degraded(2) -> Deforested(3..6)
-        dist14_19_30 = (((jrc_30m[0] == 1) & (jrc_30m[5] != 1)) | ((jrc_30m[0] == 2) & (~np.isin(jrc_30m[5], [1, 2])))).astype(np.float32)
-        dist20_23_30 = (((jrc_30m[5] == 1) & (jrc_30m[9] != 1)) | ((jrc_30m[5] == 2) & (~np.isin(jrc_30m[9], [1, 2])))).astype(np.float32)
-        defor14_23_30 = (np.isin(jrc_30m[0], [1, 2]) & (~np.isin(jrc_30m[9], [1, 2]))).astype(np.float32)
+        b1, b2, b3 = jrc[0], jrc[5], jrc[9]
+        valid30 = (b1 != 0) & (b2 != 0) & (b3 != 0)
+        f1_30 = np.isin(b1, [1, 2]) & valid30
+        f2_30 = f1_30 & np.isin(b2, [1, 2])
+        f3_30 = f2_30 & np.isin(b3, [1, 2])
+        defor_cal_30 = f1_30 & ~np.isin(b2, [1, 2])
+        defor_conf_30 = f2_30 & ~np.isin(b3, [1, 2])
+        # Out-of-scope diagnostic only: undisturbed forest that became degraded forest (still forest)
+        degr_30 = ((b1 == 1) & (b2 == 2)) | ((b2 == 1) & (b3 == 2))
 
         dst_tr = rasterio.transform.from_origin(origin_x, top_y, cell_size_m, cell_size_m)
+
         def _agg250(arr30: np.ndarray) -> np.ndarray:
             out2d = np.zeros((ny, nx), dtype=np.float32)
             reproject(
-                source=arr30, destination=out2d,
+                source=arr30.astype(np.float32), destination=out2d,
                 src_transform=src_tr, src_crs=src_crs,
                 dst_transform=dst_tr, dst_crs=ctx.local_metric_crs,
                 resampling=Resampling.average,
             )
-            return out2d
+            return out2d.astype(float)
 
-        f14_frac_2d = _agg250(f14_30)
-        f19_frac_2d = _agg250(f19_30)
-        f23_frac_2d = _agg250(f23_30)
-        dist14_19_frac_2d = _agg250(dist14_19_30)
-        dist20_23_frac_2d = _agg250(dist20_23_30)
-        defor14_23_frac_2d = _agg250(defor14_23_30)
+        valid_2d = _agg250(valid30) >= 0.5
+        f1_frac, f2_frac, f3_frac = _agg250(f1_30), _agg250(f2_30), _agg250(f3_30)
+        dcal_frac, dconf_frac, degr_frac = _agg250(defor_cal_30), _agg250(defor_conf_30), _agg250(degr_30)
 
-    f14_full = f14_frac_2d.ravel() >= 0.5
-    f19_full = f19_frac_2d.ravel() >= 0.5
-    f23_full = f23_frac_2d.ravel() >= 0.5
+    use_2d = valid_2d & in_aoi_2d
 
-    # Distance to 2014 non-forest/disturbed edge (meters) on 2D raster lattice
-    intact14_2d = f14_frac_2d >= 0.90
-    dist_edge_2d = distance_transform_edt(intact14_2d) * cell_size_m
-    pts["dist_edge_2014_m"] = np.round(dist_edge_2d.ravel(), 1)
-    pts["forest_2023_frac"] = np.round(f23_frac_2d.ravel(), 4)
-    pts["disturb_2014_2019_frac"] = np.round(dist14_19_frac_2d.ravel(), 4)
-    pts["disturb_2020_2023_frac"] = np.round(dist20_23_frac_2d.ravel(), 4)
-    pts["pure_defor_2014_2023_frac"] = np.round(defor14_23_frac_2d.ravel(), 4)
+    def _dist_to_nonforest(frac_2d: np.ndarray) -> np.ndarray:
+        """Distance (m) from each cell centre to the nearest valid non-forest-dominated cell (frac < 0.5).
 
-    # Sample GEM-15 elevation & compute terrain slope (degrees) on 2D lattice
+        Cells without JRC data are NOT treated as non-forest, so the raster edge creates no artificial forest edge.
+        Forest-bearing cells that are themselves non-forest-dominated are placed at the edge (one cell width).
+        """
+        nonforest = valid_2d & (frac_2d < 0.5)
+        d = distance_transform_edt(~nonforest) * cell_size_m
+        d = np.where((frac_2d > 0) & (d == 0), cell_size_m, d)
+        return d
+
+    dist_t1_2d = _dist_to_nonforest(f1_frac)
+    dist_t2_2d = _dist_to_nonforest(f2_frac)
+    dist_t3_2d = _dist_to_nonforest(f3_frac)
+
+    # Static terrain covariates: GEM-15 DTM elevation & slope
     gem_vals, gem_nd = _sample_raster_crs_safe(gem15_path, pts, indexes=[1])
     elev_1d = np.where((gem_vals[:, 0] != gem_nd) & np.isfinite(gem_vals[:, 0]), gem_vals[:, 0] * 0.1, np.nan)
     elev_2d = elev_1d.reshape((ny, nx))
     med_elev = float(np.nanmedian(elev_2d))
     elev_filled = np.where(np.isfinite(elev_2d), elev_2d, med_elev)
     gy, gx = np.gradient(elev_filled, cell_size_m)
-    slope_deg_2d = np.degrees(np.arctan(np.hypot(gx, gy)))
+    slope_2d = np.degrees(np.arctan(np.hypot(gx, gy)))
+
+    flat = lambda a: np.asarray(a).ravel()  # noqa: E731
+    use = flat(use_2d)
+    f1_ha, f2_ha, f3_ha = flat(f1_frac) * cell_ha_exact, flat(f2_frac) * cell_ha_exact, flat(f3_frac) * cell_ha_exact
+    dcal_ha, dconf_ha = flat(dcal_frac) * cell_ha_exact, flat(dconf_frac) * cell_ha_exact
+    degr_ha = flat(degr_frac) * cell_ha_exact
+    for arr in (f1_ha, f2_ha, f3_ha, dcal_ha, dconf_ha, degr_ha):
+        arr[~use] = 0.0
+    fmask1 = use & (flat(f1_frac) > 0)
+    fmask2 = use & (flat(f2_frac) > 0)
+    fmask3 = use & (flat(f3_frac) > 0)
+
+    # 3. Project-built logistic deforestation-risk diagnostic (NOT VT0007): T1 covariates to fit, T2 to test, T3 to apply.
+    #    Covariates: time-specific distance to non-forest + static terrain. The 2025 Kawasan Hutan map and 2024
+    #    WorldPop are NOT used as covariates because they postdate the 2014-2023 windows (temporal leakage).
+    feature_names = ["dist_nonforest_m", "elev_m", "slope_deg"]
+    elev_flat = np.where(np.isfinite(flat(elev_2d)), flat(elev_2d), med_elev)
+
+    def _X(dist2d: np.ndarray) -> np.ndarray:
+        return np.column_stack([flat(dist2d), elev_flat, flat(slope_2d)])
+
+    X1, X2, X3 = _X(dist_t1_2d), _X(dist_t2_2d), _X(dist_t3_2d)
+    lmask1 = use & (flat(f1_frac) >= 0.5)
+    lmask2 = use & (flat(f2_frac) >= 0.5)
+    y_cal = (lmask1 & (flat(dcal_frac) >= 0.01)).astype(int)
+    y_conf = (lmask2 & (flat(dconf_frac) >= 0.01)).astype(int)
+    model_res = jnr.fit_logistic_risk_model(
+        X_t1=X1, X_t2=X2, feature_names=feature_names,
+        forest_t1_mask=lmask1, defor_calib=y_cal,
+        forest_t2_mask=lmask2, defor_confirm=y_conf,
+    )
+    risk_t3 = jnr.predict_logistic(model_res["_model"], X3)
+
+    # 4. AOI-scale VT0007 v1.0 testing stage: benchmark vs logistic, MedAE fit and prediction tests on coarse blocks
+    block_cells = max(1, int(round(float(vt_cfg.get("coarse_block_km", 5.0)) * 1000.0 / cell_size_m)))
+    nby, nbx = ny // block_cells, nx // block_cells
+    block_2d = np.full((ny, nx), -1, dtype=int)
+    for by in range(nby):
+        for bx in range(nbx):
+            sl = (slice(by * block_cells, (by + 1) * block_cells), slice(bx * block_cells, (bx + 1) * block_cells))
+            if in_aoi_2d[sl].all() and valid_2d[sl].all():
+                block_2d[sl] = by * nbx + bx
+    bench = jnr.run_vt0007_benchmark_comparison(
+        dist_t1_m=flat(dist_t1_2d), dist_t2_m=flat(dist_t2_2d),
+        forest_t1_ha=f1_ha, forest_t2_ha=f2_ha,
+        forest_t1_mask=fmask1, forest_t2_mask=fmask2,
+        defor_calib_ha=dcal_ha, defor_confirm_ha=dconf_ha,
+        alt_score_t1=model_res["risk_probability_t1"], alt_score_t2=model_res["risk_probability_t2"],
+        block_id=flat(block_2d), resolution_m=cell_size_m,
+    )
+
+    # 5. Deforestation-only AD over the 9-year HRP (Dec 2014 -> Dec 2023), allocated with the selected model
+    hrp_years = 9.0
+    defor_hrp_ha = dcal_ha + dconf_ha
+    total_defor_hrp_ha = float(defor_hrp_ha.sum())
+    aoi_defor_ad_ha_yr = total_defor_hrp_ha / hrp_years
+    total_degr_ha = float(degr_ha.sum())
+    aoi_degr_ad_ha_yr = total_degr_ha / hrp_years
+    bvp_years = int(redd_params.get("baseline_validity_period_years", 5))
+    alloc = jnr.vt0007_application_allocation(
+        selected_model=bench["selected_model"], nrt_m=bench["negligible_risk_threshold_m"], resolution_m=cell_size_m,
+        dist_t1_m=flat(dist_t1_2d), dist_t3_m=flat(dist_t3_2d),
+        forest_t1_mask=fmask1, forest_t3_mask=fmask3, forest_t1_ha=f1_ha, forest_t3_ha=f3_ha,
+        defor_hrp_ha=defor_hrp_ha, alt_score_t1=model_res["risk_probability_t1"], alt_score_t3=risk_t3,
+        alt_edges=bench["_alt_class_edges"], annual_ad_ha_yr=aoi_defor_ad_ha_yr, bvp_years=bvp_years,
+    )
+    allocated = alloc["allocated_ad_ha_yr"]
+    total_f3 = float(f3_ha[fmask3].sum())
+    naive = np.where(fmask3, aoi_defor_ad_ha_yr * f3_ha / max(total_f3, 1e-9), 0.0)
+
+    pts["forest_2014_frac"] = np.round(flat(f1_frac), 4)
+    pts["forest_2019_frac"] = np.round(flat(f2_frac), 4)
+    pts["forest_2023_frac"] = np.round(flat(f3_frac), 4)
+    pts["forest_2023"] = use & (flat(f3_frac) >= 0.5)
+    pts["defor_2015_2019_frac"] = np.round(flat(dcal_frac), 4)
+    pts["defor_2020_2023_frac"] = np.round(flat(dconf_frac), 4)
+    pts["degradation_diag_frac"] = np.round(flat(degr_frac), 4)
+    pts["dist_nonforest_2014_m"] = np.round(flat(dist_t1_2d), 1)
+    pts["dist_nonforest_2023_m"] = np.round(flat(dist_t3_2d), 1)
     pts["elev_m"] = np.round(elev_1d, 1)
-    pts["slope_deg"] = np.round(slope_deg_2d.ravel(), 2)
+    pts["slope_deg"] = np.round(flat(slope_2d), 2)
+    pts["logistic_risk_prob_2019"] = np.round(model_res["risk_probability_t2"], 5)
+    pts["logistic_risk_prob_2023"] = np.round(risk_t3, 5)
+    pts["vt0007_class_2023"] = alloc["classes_t3"].astype(int)
+    pts["allocated_ad_ha_yr"] = np.round(allocated, 6)
+    pts["naive_ad_ha_yr"] = np.round(naive, 6)
+    pts["coarse_block_id"] = flat(block_2d)
 
-    # Sample WorldPop 2024 (persons per 100 m cell -> * 100 = ppl/km2)
-    wp_vals, wp_nd = _sample_raster_crs_safe(wp_path, pts, indexes=[1])
-    wp_ok = (wp_vals[:, 0] != wp_nd) & np.isfinite(wp_vals[:, 0]) & (wp_vals[:, 0] >= 0)
-    pts["pop_dens_km2"] = np.where(wp_ok, np.round(wp_vals[:, 0] * 100.0, 2), 0.0)
-
-    # Sample Hansen GFC (>=30% loss-adjusted tree cover) for plantation drift audit
     h_vals, h_nd = _sample_raster_crs_safe(hansen_path, pts, indexes=[1])
     pts["hansen_ge30"] = ((h_vals[:, 0] != h_nd) & (h_vals[:, 0] >= 30)).astype(bool)
 
-    # Forest transition flags (cell-level disturbance event = >=1% of 250 m cell disturbed in window)
-    pts["forest_2014"] = f14_full
-    pts["defor_2014_2019"] = (f14_full & (pts["disturb_2014_2019_frac"].values >= 0.01)).astype(int)
-    pts["forest_2019"] = f19_full
-    pts["defor_2020_2023"] = (f19_full & (pts["disturb_2020_2023_frac"].values >= 0.01)).astype(int)
-    pts["forest_2023"] = f23_full
+    # Map tiers from allocated density per forest hectare (selected model)
+    dens_per_ha = np.where(fmask3 & (f3_ha > 0), allocated / np.maximum(f3_ha, 1e-9), np.nan)
+    fd = dens_per_ha[fmask3 & pts["forest_2023"].values]
+    q60, q85 = (float(np.nanquantile(fd, 0.60)), float(np.nanquantile(fd, 0.85))) if fd.size else (np.inf, np.inf)
+    tier = np.full(len(pts), "Non_Forest_2023", dtype=object)
+    f23 = pts["forest_2023"].values
+    tier[f23] = "Low_Allocated_Density_Interior"
+    tier[f23 & (dens_per_ha >= q60)] = "Moderate_Allocated_Density"
+    tier[f23 & (dens_per_ha >= q85)] = "High_Allocated_Density_Frontier"
+    tier[(flat(dcal_frac) + flat(dconf_frac)) >= 0.01] = "Deforested_2015_2023"
+    pts["redd_risk_tier"] = tier
 
-    # Clip strictly to AOI box now that 2D EDT & slope are computed
+    # Leakage-belt distances need the full lattice (cells outside the AOI box carry no forest anyway)
+    import shapely
+
+    lattice_geoms = pts.geometry.values
+
+    # Clip to AOI cells for outputs
+    pts_full = pts
     pts = pts[in_aoi].reset_index(drop=True)
-    # Exact per-cell equal-area ha (scaled so sum of AOI cells equals exact EPSG:6933 AOI area)
-    cell_ha_exact = aoi_ea_ha / len(pts)
     pts["area_ha"] = round(cell_ha_exact, 4)
 
-    # Spatial join with KLHK Kawasan Hutan 2025
     kh_m = kh.to_crs(ctx.local_metric_crs)[["kh_code", "is_statutory_protected", "geometry"]]
     j_kh = gpd.sjoin(pts[["geometry"]], kh_m, how="left", predicate="within")
     first_kh = j_kh.groupby(level=0).first().reindex(pts.index)
     pts["kh_code"] = first_kh["kh_code"].fillna("OTHER").astype(str)
-    pts["is_apl_or_hp"] = pts["kh_code"].isin(["APL", "HP", "HPK"]).astype(float)
 
-    # 3. Fit & validate Shadow VT0007 Risk Model (2014-2019 calib -> 2020-2023 OOS validation)
-    feature_names = ["dist_edge_2014_m", "elev_m", "slope_deg", "log1p_pop_dens", "is_apl_or_hp"]
-    X_mat = np.column_stack(
-        [
-            pts["dist_edge_2014_m"].values,
-            np.where(np.isfinite(pts["elev_m"].values), pts["elev_m"].values, med_elev),
-            pts["slope_deg"].values,
-            np.log1p(np.maximum(pts["pop_dens_km2"].values, 0.0)),
-            pts["is_apl_or_hp"].values,
-        ]
-    )
-    model_res = jnr.fit_shadow_vt0007_risk_model(
-        X_features=X_mat,
-        feature_names=feature_names,
-        forest_2014_mask=pts["forest_2014"].values,
-        defor_calib_2014_2019=pts["defor_2014_2019"].values,
-        forest_2019_mask=pts["forest_2019"].values,
-        defor_val_2020_2023=pts["defor_2020_2023"].values,
-    )
-    pts["vt0007_risk_prob"] = np.round(model_res["risk_probability"], 5)
-
-    # Compute observed 9-year (2014->2023) AOI annual forest disturbance (degradation + deforestation) & pure deforestation
-    pure_defor_14_23_ha = float((pts["pure_defor_2014_2023_frac"].values * cell_ha_exact).sum())
-    total_disturb_14_23_ha = float(((pts["disturb_2014_2019_frac"].values + pts["disturb_2020_2023_frac"].values) * cell_ha_exact).sum())
-    jurisdictional_ad_ha_yr = total_disturb_14_23_ha / 9.0
-
-    alloc = jnr.allocate_vt0007_activity_data(
-        cell_area_ha=pts["forest_2023_frac"].values * cell_ha_exact,
-        forest_2023_mask=pts["forest_2023"].values,
-        risk_probability=model_res["risk_probability"],
-        jurisdictional_annual_ad_ha_yr=jurisdictional_ad_ha_yr,
-    )
-    pts["vt0007_ad_ha_yr"] = np.round(alloc["vt0007_allocated_ad_ha_yr"], 5)
-    pts["naive_ad_ha_yr"] = np.round(alloc["uniform_naive_ad_ha_yr"], 5)
-
-    # Risk stratum tier for web map visualization
-    f23_risk = pts.loc[pts["forest_2023"], "vt0007_risk_prob"]
-    q60, q85 = float(f23_risk.quantile(0.60)), float(f23_risk.quantile(0.85))
-    r_tier = np.full(len(pts), "Non_Forest_2023", dtype=object)
-    r_tier[pts["forest_2023"].values] = "Low_Risk_Interior_Forest"
-    r_tier[pts["forest_2023"].values & (pts["vt0007_risk_prob"].values >= q60)] = "Moderate_Risk_Transition"
-    r_tier[pts["forest_2023"].values & (pts["vt0007_risk_prob"].values >= q85)] = "High_Risk_VT0007_Frontier"
-    r_tier[(pts["defor_2014_2019"].values == 1) | (pts["defor_2020_2023"].values == 1)] = "Deforested_2014_2023"
-    pts["redd_risk_tier"] = r_tier
-
-    # 4. Evaluate 4 diagnostic strata
+    # 6. Evaluate synthetic diagnostic strata (each treated as a hypothetical UDef PA)
     parcels = _build_redd_strata(cfg, kh, ctx.bbox_wgs84, ctx.aoi_id)
     p_m = parcels.to_crs(ctx.local_metric_crs)
     j_par = gpd.sjoin(pts[["geometry"]], p_m[["parcel_id", "geometry"]], how="left", predicate="within")
     pts["parcel_id"] = j_par.groupby(level=0)["parcel_id"].first().reindex(pts.index).fillna("")
 
     kh_ea = kh.to_crs(ctx.equal_area_crs).copy()
-    ef_tco2e_ha = float(redd_params.get("default_forest_ef_tco2e_ha", 550.0))
-    deg_ef_tco2e_ha = float(redd_params.get("degradation_ef_tco2e_ha", 110.0))
-    pure_defor_ad_ha_yr = pure_defor_14_23_ha / 9.0
-    defor_share_aoi = (pure_defor_ad_ha_yr / jurisdictional_ad_ha_yr) if jurisdictional_ad_ha_yr > 0 else 1.0
-    blended_ef_tco2e_ha = defor_share_aoi * ef_tco2e_ha + (1.0 - defor_share_aoi) * deg_ef_tco2e_ha
+    ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_defor_ef_tco2e_ha", 550.0))
+    deg_ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_degradation_ef_tco2e_ha", 110.0))
+    belt_max_m = float(redd_params.get("leakage_belt_max_width_m", 10_000.0))
+    belt_min_m = float(redd_params.get("leakage_belt_min_width_m", 2_000.0))
 
+    alloc_full = pts_full["allocated_ad_ha_yr"].values
     parcel_records: list[dict[str, Any]] = []
-    for _, prow in parcels.iterrows():
+    for idx_p, prow in parcels.iterrows():
         pid = str(prow["parcel_id"])
         p_ea = gpd.GeoSeries([prow.geometry], crs="EPSG:4326").to_crs(ctx.equal_area_crs).iloc[0]
         p_area_ha = float(p_ea.area / 10_000.0)
@@ -386,49 +429,61 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         apl_hp_pct = round(sum(kh_shares.get(c, 0.0) for c in ("APL", "HP", "HPK", "HPT")), 2)
 
         f23_ha = float((sub["forest_2023_frac"].values * cell_ha_exact).sum())
-        f23_pct = round(100.0 * float(sub["forest_2023_frac"].mean()), 1) if len(sub) else 0.0
-        vt_ad = float(sub["vt0007_ad_ha_yr"].sum())
+        alloc_ad = float(sub["allocated_ad_ha_yr"].sum())
         naive_ad = float(sub["naive_ad_ha_yr"].sum())
-        inflation_pct = round(100.0 * (naive_ad - vt_ad) / max(vt_ad, 1e-6), 1) if vt_ad > 0 else 0.0
-        mean_risk = round(float(sub.loc[sub["forest_2023"], "vt0007_risk_prob"].mean()), 4) if sub["forest_2023"].any() else 0.0
-        # Exact continuous 30 m-aggregated disturbance & pure clear-cut hectares (never binary cell overcount!)
-        disturb_obs_ha = float(((sub["disturb_2014_2019_frac"] + sub["disturb_2020_2023_frac"]) * cell_ha_exact).sum())
-        pure_defor_obs_ha = float((sub["pure_defor_2014_2023_frac"] * cell_ha_exact).sum())
+        inflation_pct = round(100.0 * (naive_ad - alloc_ad) / alloc_ad, 1) if alloc_ad > 0 else None
+        defor_obs_ha = float(((sub["defor_2015_2019_frac"] + sub["defor_2020_2023_frac"]) * cell_ha_exact).sum())
+        degr_obs_ha = float((sub["degradation_diag_frac"] * cell_ha_exact).sum())
+        fsub = sub[sub["forest_2023"]]
+
+        # VMD0055 A1.2.2 belt emulation around this synthetic PA
+        pa_geom_m = p_m.loc[idx_p, "geometry"]
+        d_pa = shapely.distance(lattice_geoms, pa_geom_m)
+        d_pa = np.where(shapely.within(lattice_geoms, pa_geom_m), 0.0, d_pa)
+        truncated = not pa_geom_m.buffer(belt_max_m).within(aoi_m)
+        belt = jnr.delineate_vmd0055_leakage_belt(
+            dist_to_pa_m=d_pa, forest_ha=f3_ha, pa_area_ha=p_area_ha,
+            max_width_m=belt_max_m, min_width_m=belt_min_m, buffer_truncated=truncated,
+        )
 
         parcel_records.append(
             {
                 "parcel_id": pid,
+                "analysis_unit_type": "synthetic_box_not_a_project_parcel",
                 "stratum_name": str(prow["stratum_name"]),
                 "diagnostic_role": str(prow["diagnostic_role"]),
                 "area_ha": round(p_area_ha, 2),
                 "dominant_kh_code": dom_kh,
                 "apl_hp_hpk_share_pct": apl_hp_pct,
                 "forest_2023_ha": round(f23_ha, 1),
-                "forest_2023_pct": f23_pct,
-                "observed_disturbance_2014_2023_ha": round(disturb_obs_ha, 1),
-                "observed_pure_defor_2014_2023_ha": round(pure_defor_obs_ha, 1),
-                "observed_defor_2014_2023_ha": round(disturb_obs_ha, 1),
-                "mean_vt0007_risk_prob": mean_risk,
-                "mean_dist_edge_m": round(float(sub["dist_edge_2014_m"].mean()), 0) if len(sub) else 0.0,
-                "mean_slope_deg": round(float(sub["slope_deg"].mean()), 2) if len(sub) else 0.0,
-                "vt0007_allocated_ad_ha_yr": round(vt_ad, 2),
-                "naive_uniform_ad_ha_yr": round(naive_ad, 2),
-                "naive_vs_vt0007_inflation_pct": inflation_pct,
-                "vt0007_aud_defor_only_tco2e_yr": round((vt_ad * defor_share_aoi) * ef_tco2e_ha, 1),
-                "vt0007_gross_tco2e_yr": round(vt_ad * blended_ef_tco2e_ha, 1),
-                "naive_gross_tco2e_yr": round(naive_ad * blended_ef_tco2e_ha, 1),
+                "forest_2023_pct": round(100.0 * float(sub["forest_2023_frac"].mean()), 1) if len(sub) else 0.0,
+                "observed_defor_2015_2023_ha": round(defor_obs_ha, 1),
+                "observed_degradation_diag_ha": round(degr_obs_ha, 1),
+                "mean_logistic_risk_prob_2023": round(float(fsub["logistic_risk_prob_2023"].mean()), 4) if len(fsub) else None,
+                "mean_dist_nonforest_2023_m": round(float(fsub["dist_nonforest_2023_m"].mean()), 0) if len(fsub) else None,
+                "mean_slope_deg": round(float(sub["slope_deg"].mean()), 2) if len(sub) else None,
+                "allocated_defor_ad_ha_yr": round(alloc_ad, 3),
+                "naive_uniform_ad_ha_yr": round(naive_ad, 3),
+                "naive_vs_allocated_inflation_pct": inflation_pct,
+                "allocated_aud_tco2e_yr": round(alloc_ad * ef_tco2e_ha, 1),
+                "naive_aud_tco2e_yr": round(naive_ad * ef_tco2e_ha, 1),
+                "leakage_belt_width_m": belt["belt_width_m"],
+                "leakage_belt_forest_ha": belt["belt_forest_ha"],
+                "leakage_belt_rule_applied": belt["rule_applied"],
+                "leakage_belt_truncated_by_aoi": belt["buffer_truncated_by_aoi_data_extent"],
+                "leakage_belt_allocated_ad_ha_yr": round(float(alloc_full[belt["_in_belt_mask"]].sum()), 3),
             }
         )
 
     nesting = jnr.compute_jnr_nesting_reconciliation(
         parcel_records=parcel_records,
-        jurisdictional_ad_ha_yr=jurisdictional_ad_ha_yr,
-        pure_defor_ad_ha_yr=pure_defor_ad_ha_yr,
+        aoi_defor_ad_ha_yr=aoi_defor_ad_ha_yr,
+        aoi_degradation_diag_ad_ha_yr=aoi_degr_ad_ha_yr,
         ef_tco2e_ha=ef_tco2e_ha,
         degradation_ef_tco2e_ha=deg_ef_tco2e_ha,
-        jnr_buffer_pct=float(redd_params.get("jnr_buffer_pool_pct", 20.0)),
+        buffer_pct=float(redd_params.get("illustrative_buffer_pct", 20.0)),
         leakage_pct=float(redd_params.get("illustrative_leakage_assumption_pct", 15.0)),
-        provincial_contribution_pct=float(redd_params.get("illustrative_provincial_bsp_contribution_pct", 20.0)),
+        jurisdictional_contribution_pct=float(redd_params.get("illustrative_jurisdictional_contribution_pct", 20.0)),
     )
 
     podes_core = podes[podes.intersects(aoi_wgs)].copy()
@@ -441,9 +496,11 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "total_sktm_poverty_letters_2023": int(pd.to_numeric(podes_core["sktm_poverty_letters_2023"], errors="coerce").fillna(0).sum()),
     }
 
-    model_summary = {k: v for k, v in model_res.items() if k != "risk_probability"}
+    model_summary = {k: v for k, v in model_res.items() if not k.startswith("_") and not k.startswith("risk_probability")}
+    bench_summary = {k: v for k, v in bench.items() if not k.startswith("_")}
     checks, flags = jnr.evaluate_jnr_vm0048_stress_tests(
         model_stats=model_summary,
+        benchmark=bench_summary,
         parcel_records=parcel_records,
         nesting_summary=nesting,
         podes_summary=podes_summary,
@@ -453,44 +510,53 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     aoi_summary = {
         "aoi_id": ctx.aoi_id,
         "aoi_area_ha": round(aoi_ea_ha, 1),
-        "forest_2014_ha": round(float(pts["forest_2014"].sum()) * cell_ha_exact, 1),
-        "forest_2023_ha": round(float((pts["forest_2023_frac"].values * cell_ha_exact).sum()), 1),
-        "observed_pure_defor_2014_2023_ha": round(pure_defor_14_23_ha, 1),
-        "observed_disturbance_deg_plus_defor_2014_2023_ha": round(total_disturb_14_23_ha, 1),
-        "jurisdictional_annual_ad_ha_yr": round(jurisdictional_ad_ha_yr, 2),
+        "forest_2014_ha": round(float(f1_ha.sum()), 1),
+        "forest_2023_ha": round(float(f3_ha.sum()), 1),
+        "observed_defor_2015_2023_ha": round(total_defor_hrp_ha, 1),
+        "observed_defor_calibration_2015_2019_ha": round(float(dcal_ha.sum()), 1),
+        "observed_defor_confirmation_2020_2023_ha": round(float(dconf_ha.sum()), 1),
+        "aoi_defor_ad_ha_yr": round(aoi_defor_ad_ha_yr, 2),
+        "out_of_scope_degradation_diag_2015_2023_ha": round(total_degr_ha, 1),
+        "out_of_scope_degradation_diag_ad_ha_yr": round(aoi_degr_ad_ha_yr, 2),
+        "hrp_years": hrp_years,
+        "baseline_validity_period_years": bvp_years,
+        "selected_allocation_model": bench["selected_model"],
+        "allocation_adjustment_ratio": alloc["adjustment_ratio"],
         "allocation_conservation_err_ha": alloc["allocation_conservation_err_ha"],
-        "hansen_vs_jrc_2023_drift_pct": round(
-            100.0 * float((pts["hansen_ge30"] & (~pts["forest_2023"])).mean()), 2
-        ),
+        "hansen_vs_jrc_2023_drift_pct": round(100.0 * float((pts["hansen_ge30"] & (~pts["forest_2023"])).mean()), 2),
     }
 
     proj_name = cfg.get("project", {}).get("name", ctx.aoi_id)
     j_ctx = cfg.get("project", {}).get("jurisdictional_context", {})
-    j_prog = j_ctx.get("jurisdictional_program", "Provincial Jurisdictional ER-P")
+    j_prog = j_ctx.get("jurisdictional_program", "provincial jurisdictional program")
     envelope = build_twin_track_envelope(
         module_id="07_redd_jnr_vm0048",
         project_id=ctx.project_id,
         compliance_level="screening_proxy",
         verra_clauses=[
-            "VCS-v5-VM0048-v1.0",
-            "VMD0055-v1.1-Unplanned-Allocation",
-            "VT0007-Shadow-Risk-Simulator",
-            "JNR-v4.1-Scenario-2",
-            "Indonesia-Perpres110-2025-SRN-PPI",
+            "VCS-v5-VM0048-v1.0-AUD-only",
+            "VMD0055-v1.2-Avoiding-Unplanned-Deforestation",
+            "VMD0055-A1.2.2-Leakage-Belt-Emulated",
+            "VT0007-v1.0-Benchmark-and-MedAE-Emulated-AOI-Scale",
+            "Indonesia-Perpres110-2025-SRUK-SRN-PPI",
+            "Indonesia-Permenhut-6-2026",
         ],
         claim_summary=(
-            f"Calibrated a Shadow VT0007 forest-disturbance risk simulator on 2014-2019 JRC TMF disturbance across {aoi_ea_ha:,.0f} ha of "
-            f"{proj_name} ({j_prog}; out-of-sample 2020-2023 ROC-AUC = {model_summary['oos_roc_auc_2020_2023']:.3f}, "
-            f"top-20% capture lift = {model_summary['oos_top20_capture_lift_x']:.2f}x) and reconciled 4 diagnostic strata "
-            f"against the AOI FREL cap ({jurisdictional_ad_ha_yr:.1f} ha/yr total disturbance = {pure_defor_ad_ha_yr:.1f} ha/yr clear-cut AUD + "
-            f"{jurisdictional_ad_ha_yr - pure_defor_ad_ha_yr:.1f} ha/yr degradation, blended EF = {nesting['blended_disturbance_ef_tco2e_ha']:.1f} tCO2e/ha). "
-            f"Strictly screening_proxy pending official Verra VT0007 data, sample-based Olofsson AD, local biomass plots, and written "
-            f"{j_prog} / KLH-Kemenhut SRN PPI authorization (Perpres No. 110/2025)."
+            f"Screened avoided unplanned DEFORESTATION across {aoi_ea_ha:,.0f} ha of {proj_name} ({j_prog}). Deforestation-only AD "
+            f"(JRC TMF, Dec 2014 to Dec 2023) = {aoi_defor_ad_ha_yr:.1f} ha/yr; degradation ({aoi_degr_ad_ha_yr:.1f} ha/yr) is reported "
+            f"separately as out of VM0048 v1.0 scope. An AOI-scale VT0007 emulation selected the {bench['selected_model']} model "
+            f"(benchmark MedAE fit/prediction {bench['benchmark_distance_to_edge']['fit_medae_ha']:.2f}/"
+            f"{bench['benchmark_distance_to_edge']['prediction_medae_ha']:.2f} ha vs logistic "
+            f"{bench['alternative_logistic']['fit_medae_ha']:.2f}/{bench['alternative_logistic']['prediction_medae_ha']:.2f} ha). "
+            f"Illustrative AOI AUD baseline = {nesting['aoi_aud_baseline_tco2e_yr']:,.0f} tCO2e/yr at a placeholder EF of {ef_tco2e_ha:.0f} tCO2e/ha. "
+            "Strictly screening_proxy pending Verra's jurisdictional AD and allocated risk map, field biomass plots, SRUK/Kemenhut approval "
+            "and SRN-PPI registration."
         ),
         claim_metrics=_sanitize_json(
             {
                 "aoi_summary": aoi_summary,
-                "shadow_vt0007_model": model_summary,
+                "logistic_risk_diagnostic": model_summary,
+                "vt0007_benchmark_emulation": bench_summary,
                 "jnr_nesting_reconciliation": nesting,
                 "podes_village_safeguards": podes_summary,
                 "parcels": parcel_records,
@@ -498,9 +564,10 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         ),
         assumptions=[
             nesting["note"],
-            f"NOTE (Deforestation vs. Degradation EF Separation): Across {ctx.aoi_id}, 9-year JRC TMF disturbance ({total_disturb_14_23_ha:.1f} ha = {jurisdictional_ad_ha_yr:.1f} ha/yr) comprises {pure_defor_14_23_ha:.1f} ha pure clear-cut deforestation ({pure_defor_ad_ha_yr:.1f} ha/yr @ {ef_tco2e_ha:.0f} tCO2e/ha, VMD0055 AUD scope) and {total_disturb_14_23_ha - pure_defor_14_23_ha:.1f} ha canopy degradation ({jurisdictional_ad_ha_yr - pure_defor_ad_ha_yr:.1f} ha/yr @ {deg_ef_tco2e_ha:.0f} tCO2e/ha screening degradation EF). Clear-cut EFs are NEVER applied to degradation.",
-            "NOTE (Planned vs Unplanned): HPT/HP/HPK/APL overlaps require verifying active PBPH (selective logging), HGU, and IUP registries to confirm forest loss is unplanned under VMD0055.",
-            f"NOTE (SRN PPI): {j_prog} jurisdictional nesting requires written reconciliation (JNR v4.1 Scenario 2) and KLH/Kemenhut SRN PPI authorization under Perpres No. 110/2025 (revoking and replacing Perpres 98/2021).",
+            f"NOTE (Scope): VM0048 v1.0 + VMD0055 credit avoided unplanned deforestation only. Across {ctx.aoi_id}, JRC TMF shows {total_defor_hrp_ha:.1f} ha of deforestation over the 9-year HRP ({aoi_defor_ad_ha_yr:.1f} ha/yr), which is the only headline input; {total_degr_ha:.1f} ha of undisturbed-to-degraded transitions are an out-of-scope diagnostic.",
+            "NOTE (Risk Models): The logistic model is a project-built diagnostic, not VT0007. Its covariates are distance to non-forest at the start of each period plus static terrain; the 2025 Kawasan Hutan map and 2024 WorldPop are excluded to avoid temporal leakage. The VT0007 benchmark and MedAE tests are emulated at AOI scale with the departures listed in vt0007_benchmark_emulation.",
+            "NOTE (Synthetic Analysis Units): The four strata are hand-drawn rectangles, not real project parcels or concessions; each is treated as a hypothetical UDef PA for the leakage-belt emulation.",
+            f"NOTE (Nesting): {j_prog} is a World Bank program, not a VCS JNR program; no evidence of a VCS-registered JNR program for this province was found (Verra registry not queried). The playbook standards audit reports that Verra's activity-data table lists Indonesia as one national jurisdiction (not re-read for this module).",
         ],
         stress_checks=_sanitize_json(checks),
         vvb_priority_flags=flags,
@@ -536,11 +603,25 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             g_u = unary_union(grp.geometry.apply(make_valid).values)
             kh_area_ha[str(code)] = round(float(aoi_ea.intersection(make_valid(g_u)).area / 10_000.0), 1)
 
-        # Annual MODIS burned area & rainfall series for climate longevity panel
         hist_df = hist.copy()
         hist_df["year"] = hist_df["year_month"].astype(str).str.slice(0, 4).astype(int)
         hist_df["burned_ha"] = hist_df["mcd64a1_burned_area_m2"] / 10_000.0
-        ann_fire = hist_df.groupby("year")["burned_ha"].sum().reset_index()
+        # Months with < 50% MCD64A1 valid data (QA bit 1, e.g. Oct 2015 haze) are UNMAPPED, not 0 ha;
+        # annual sums cover mapped months only and years with an unmapped Aug-Oct month are flagged.
+        if "mcd64a1_valid_data_pct" in hist_df.columns:
+            _unm = pd.to_numeric(hist_df["mcd64a1_valid_data_pct"], errors="coerce") < 50.0
+        else:
+            _unm = pd.Series(False, index=hist_df.index)
+        hist_df["mcd64a1_unmapped"] = _unm & hist_df["burned_ha"].notna()
+        hist_df.loc[hist_df["mcd64a1_unmapped"], "burned_ha"] = float("nan")
+        hist_df["month"] = hist_df["year_month"].astype(str).str.slice(5, 7).astype(int)
+        hist_df["fire_season_unmapped"] = hist_df["mcd64a1_unmapped"] & hist_df["month"].isin([8, 9, 10])
+        ann_fire = hist_df.groupby("year").agg(
+            burned_ha=("burned_ha", lambda x: x.sum(min_count=1)),
+            unmapped_months=("mcd64a1_unmapped", "sum"),
+            fire_season_unmapped=("fire_season_unmapped", "any"),
+        ).reset_index()
+        ann_fire["burned_ha"] = ann_fire["burned_ha"].fillna(0.0)
 
         web_summary = {
             "project_id": ctx.project_id,
@@ -550,7 +631,15 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             "grid_meta": grid_meta,
             "kh_area_ha": kh_area_ha,
             "risk_tier_counts": {str(k): int(v) for k, v in pts["redd_risk_tier"].value_counts().items()},
-            "annual_fire": [{"year": int(r["year"]), "burned_ha": round(float(r["burned_ha"]), 1)} for _, r in ann_fire.iterrows()],
+            "annual_fire": [
+                {
+                    "year": int(r["year"]),
+                    "burned_ha": round(float(r["burned_ha"]), 1),
+                    "mcd64a1_unmapped_months": int(r["unmapped_months"]),
+                    "fire_season_unmapped_lower_bound": bool(r["fire_season_unmapped"]),
+                }
+                for _, r in ann_fire.iterrows()
+            ],
             "cmip6_rows": cckp.to_dict(orient="records"),
         }
         (web_dir / "jnr_summary.json").write_text(
@@ -559,8 +648,8 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
         compact_cols = [
             "row", "col", "lon", "lat", "kh_code", "elev_m", "slope_deg",
-            "dist_edge_2014_m", "forest_2023", "vt0007_risk_prob",
-            "vt0007_ad_ha_yr", "redd_risk_tier", "parcel_id",
+            "dist_nonforest_2023_m", "forest_2023", "logistic_risk_prob_2023", "vt0007_class_2023",
+            "allocated_ad_ha_yr", "redd_risk_tier", "parcel_id",
         ]
         (web_dir / "jnr_grid_250m.json").write_text(
             json.dumps({"meta": grid_meta, "rows": _sanitize_json(pts[compact_cols].to_dict(orient="records"))}, allow_nan=False),
@@ -574,16 +663,18 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     return {
         "project_id": ctx.project_id,
         "overall_status": envelope["stress_test"]["overall_status"],
-        "oos_roc_auc_2020_2023": model_summary["oos_roc_auc_2020_2023"],
-        "oos_top20_capture_lift_x": model_summary["oos_top20_capture_lift_x"],
-        "jurisdictional_annual_ad_ha_yr": round(jurisdictional_ad_ha_yr, 2),
+        "selected_allocation_model": bench["selected_model"],
+        "oos_roc_auc_confirmation": model_summary["oos_roc_auc_confirmation"],
+        "benchmark_medae_fit_pred_ha": [bench["benchmark_distance_to_edge"]["fit_medae_ha"], bench["benchmark_distance_to_edge"]["prediction_medae_ha"]],
+        "logistic_medae_fit_pred_ha": [bench["alternative_logistic"]["fit_medae_ha"], bench["alternative_logistic"]["prediction_medae_ha"]],
+        "aoi_defor_ad_ha_yr": round(aoi_defor_ad_ha_yr, 2),
         "grid_cells": int(len(pts)),
         "report_path": str(report_path),
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run Module 07: East Kalimantan JNR + VM0048/VT0007 REDD+.")
+    parser = argparse.ArgumentParser(description="Run Module 07: VM0048 v1.0 + VMD0055 avoided unplanned deforestation screening.")
     parser.add_argument(
         "--config",
         type=Path,

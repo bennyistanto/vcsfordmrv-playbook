@@ -98,6 +98,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional loss-adjusted Hansen GFC comparison raster for ST-01-FOREST-DEF-DRIFT.",
     )
     parser.add_argument(
+        "--eligibility-rule",
+        choices=["vm0047_v1_1_area_based", "conservative_non_forest"],
+        default="vm0047_v1_1_area_based",
+        help=(
+            "vm0047_v1_1_area_based (default): exclude managed forest in prior 10 years (VM0047 v1.1 "
+            "Sec 4.4.1(1)); conservative_non_forest: stricter playbook screen on any JRC TMF forest."
+        ),
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=None,
@@ -122,10 +131,19 @@ def main(argv: list[str] | None = None) -> int:
         catalog, "hansen_gfc_comparison", res_order
     )
 
+    validator = _load_validator()
+
+    # Managed-forest proxy: KLHK national land cover `Hutan Tanaman` (plantation forest for wood).
+    managed_forest_gdf = None
+    lc_path = _resolve_local_file(catalog, "klhk_landcover_2024", res_order)
+    if lc_path:
+        lc = _read_vector(lc_path)
+        if "KELAS_PL" in lc.columns:
+            managed_forest_gdf = lc[lc["KELAS_PL"].isin(validator.KLHK_MANAGED_FOREST_CLASSES)].copy()
+
     out_dir = args.output_dir or (
         REPO_ROOT / cfg["data_mode"]["outputs_dir"] / "01_boundaries_eligibility"
     )
-    validator = _load_validator()
     result = validator.run_module_01(
         parcels,
         project_id=cfg["project"]["id"],
@@ -139,6 +157,8 @@ def main(argv: list[str] | None = None) -> int:
         submission_crs=cfg["aoi"]["submission_crs"],
         peat_edge_buffer_m=cfg["aoi"]["peatland_edge_warn_buffer_m"],
         output_dir=out_dir,
+        managed_forest_gdf=managed_forest_gdf,
+        eligibility_rule=args.eligibility_rule,
     )
     print(json.dumps(result["twin_track"], indent=2))
     return 0

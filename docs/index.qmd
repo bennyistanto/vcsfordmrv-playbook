@@ -22,6 +22,9 @@ summary = FileAttachment("data/summary.json").json()
 wrcSum = FileAttachment("data/kalteng_wrc_ccb/wrc_summary.json").json()
 jnrSum = FileAttachment("data/kaltim_jnr_vm0048/jnr_summary.json").json()
 bcSum = FileAttachment("data/kenya_vm0033_ccb/bc_summary.json").json()
+jbWrc = FileAttachment("data/jambi_wrc_ccb/wrc_summary.json").json()
+jbJnr = FileAttachment("data/jambi_jnr_vm0048/jnr_summary.json").json()
+jbGate = FileAttachment("data/jambi_vm0033_gate/bc_gate_summary.json").json()
 
 m01 = summary.modules["01_boundaries_eligibility"].claim.metrics
 m02 = summary.modules["02_eo_biophysical"].claim.metrics
@@ -32,16 +35,20 @@ m06 = wrcSum.twin_track.claim.metrics
 m07 = jnrSum.twin_track.claim.metrics
 m08 = bcSum.twin_track.claim.metrics
 
-allModuleChecks = [
-  ...summary.modules["01_boundaries_eligibility"].stress_test.checks,
-  ...summary.modules["02_eo_biophysical"].stress_test.checks,
-  ...summary.modules["03_climate_risk"].stress_test.checks,
-  ...summary.modules["04_socioeconomic_safeguards"].stress_test.checks,
-  ...summary.modules["05_triangulation_audit"].stress_test.checks,
-  ...wrcSum.twin_track.stress_test.checks,
-  ...jnrSum.twin_track.stress_test.checks,
-  ...bcSum.twin_track.stress_test.checks
+checkGroups = [
+  {label: "Ch 01. Jambi - Boundaries & Peat Gate", chks: summary.modules["01_boundaries_eligibility"].stress_test.checks},
+  {label: "Ch 02. Jambi - EO Fusion & VM0047", chks: summary.modules["02_eo_biophysical"].stress_test.checks},
+  {label: "Ch 03. Jambi - Climate & NPRT v5", chks: summary.modules["03_climate_risk"].stress_test.checks},
+  {label: "Ch 04. Jambi - Socio, PODES & MAUP", chks: summary.modules["04_socioeconomic_safeguards"].stress_test.checks},
+  {label: "Ch 05. Jambi - Triangulation & VVB", chks: summary.modules["05_triangulation_audit"].stress_test.checks},
+  {label: "Ch 06. Jambi - Peatland WRC", chks: jbWrc.twin_track.stress_test.checks},
+  {label: "Ch 07. Jambi - JNR REDD+ & VM0048", chks: jbJnr.twin_track.stress_test.checks},
+  {label: "Ch 08. Jambi - VM0033 Gate", chks: jbGate.twin_track.stress_test.checks},
+  {label: "Ext A. Kalteng - Peatland WRC & CCB", chks: wrcSum.twin_track.stress_test.checks},
+  {label: "Ext B. Kaltim - JNR REDD+ & VM0048", chks: jnrSum.twin_track.stress_test.checks},
+  {label: "Ext C. Kenya - Blue Carbon VM0033", chks: bcSum.twin_track.stress_test.checks}
 ]
+allModuleChecks = checkGroups.flatMap(g => g.chks)
 totalCar = allModuleChecks.filter(c => c.status === "FAIL").length
 totalCl = allModuleChecks.filter(c => c.status === "WARN").length
 totalAoiHa = Math.round(54143 + m06.aoi_summary.aoi_area_ha + m07.aoi_summary.aoi_area_ha + m08.aoi_summary.aoi_area_ha)
@@ -52,6 +59,13 @@ totalAoiHa = Math.round(54143 + m06.aoi_summary.aoi_area_ha + m07.aoi_summary.ao
 Most dMRV tutorials only walk you down the *happy path*: draw a polygon, compute a vegetation index, multiply by a global biomass map, and print a credit number. Real **Verra VCS Version 5** audits do the exact opposite. An accredited **Validation/Verification Body (VVB)** actively tries to *break* your claim: checking for hidden tropical peatlands, oil palm masquerading as forest, cloud-biased optical trends, brackish methane cliffs, inflated REDD+ baselines, overlapping concessions, and missing community consent.
 
 **VCS for dMRV** is a casual-weekend open-source sandbox exploring digital carbon accounting the way a Lead VVB Auditor actually tests it: an **Adversarial Twin-Track** engine tested across **4 real-world landscapes on 2 continents** (Sumatra, Central Kalimantan, East Kalimantan, and Coastal Kenya), covering **4 Verra standards** (`VM0047`, `VM0007 WRC + CCB`, `JNR + VM0048`, and `VM0033 + CCB Gold + SD VISta`) and running **100% offline** with zero API keys required [@verra_vcs_v5; @verra_vm0047; @verra_vm0007_wrc; @verra_vm0048; @verra_vm0033]. See [About & FAQ](about/faq.qmd) for scope notes and independent-project disclaimers.
+:::
+
+::: {.callout-tip icon="false"}
+## Short on time? Start with the Decision Brief
+One page that turns all eight Jambi chapters into a decision: what could be credited under each Verra standard, what blocks it today, what could undo it, and the field work needed to reach issuance. Every number on it is read live from the module outputs.
+
+[Read the Jambi Decision Brief →](jambi-decision-brief.qmd){.btn .btn-success role="button"}
 :::
 
 ```{ojs}
@@ -66,7 +80,7 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card danger">
     <div class="kpi-val">${allModuleChecks.length} Stress-Tests</div>
-    <div class="kpi-lbl"><strong>${totalCar} CAR (FAIL)</strong> &amp; <strong>${totalCl} CL (WARN)</strong> red-team findings caught across Modules 01–08</div>
+    <div class="kpi-lbl"><strong>${totalCar} CAR (FAIL)</strong> &amp; <strong>${totalCl} CL (WARN)</strong> red-team findings across Jambi Ch 01 to 08 and Extensions A to C</div>
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">12 Live Notebooks</div>
@@ -116,7 +130,7 @@ html`<div class="journey-strip">
   <a class="journey-card jc-fail" href="01-boundaries-and-eligibility.html">
     <div class="journey-step">Chapter 01 • Boundaries</div>
     <div class="journey-title">The Peatland Trap</div>
-    <div class="journey-finding"><strong>${fmt.d1(m01.eligible_mineral_arr_ha)} ha</strong> eligible after Peatland Gate &amp; 10-yr eligibility checks; Hansen GFC disagrees with JRC TMF on monocultures.</div>
+    <div class="journey-finding"><strong>${fmt.d1(m01.eligible_mineral_arr_ha)} ha</strong> eligible after the Peatland Gate &amp; VM0047 v1.1 managed-forest check; Hansen GFC disagrees with JRC TMF on monocultures.</div>
   </a>
   <a class="journey-card jc-warn" href="02-eo-monitoring.html">
     <div class="journey-step">Chapter 02 • Earth Observation</div>
@@ -146,7 +160,7 @@ html`<div class="journey-strip">
   <a class="journey-card jc-warn" href="jambi-07-redd-jnr-biocf.html">
     <div class="journey-step">Chapter 07 • JNR REDD+</div>
     <div class="journey-title">BioCF-ISFL Allocation</div>
-    <div class="journey-finding">Shadow <code>VT0007</code> hits OOS <strong>AUC 0.761</strong> (<code>479.6 ha/yr</code>, <code>77%</code> clear-cut AUD) and exposes <strong>31.5%</strong> Hansen monoculture drift.</div>
+    <div class="journey-finding"><code>369.4 ha/yr</code> JRC TMF deforestation; a project-built risk diagnostic reaches OOS <strong>AUC 0.662</strong>, and Hansen vs. JRC drift is <strong>31.5%</strong>.</div>
   </a>
   <a class="journey-card jc-fail" href="jambi-08-blue-carbon-gate-and-ccb-sdvista.html">
     <div class="journey-step">Chapter 08 • Gate &amp; SDGs</div>
@@ -176,8 +190,8 @@ html`<div class="ext-grid">
   <div class="ext-card">
     <div class="ext-badge">Extension B • East Kalimantan Berau (EPSG:32650)</div>
     <h4>Jurisdictional &amp; Nested REDD+</h4>
-    <div class="ext-std">JNR v4.1 Scenario 2 • VM0048 / VMD0055 / VT0007 • Perpres 110/2025</div>
-    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymized <code>PBPH</code> concessions nested under the province). Shadow VT0007 hits OOS <strong>AUC ${m07.shadow_vt0007_model.oos_roc_auc_2020_2023.toFixed(3)}</strong> (<strong>${m07.shadow_vt0007_model.oos_top20_capture_lift_x}×</strong> lift) and exposes <strong>+125.9%</strong> uniform baseline inflation on deep <code>HL</code> interior.</p>
+    <div class="ext-std">VM0048 v1.0 • VMD0055 v1.2 • VT0007 v1.0 • Perpres 110/2025</div>
+    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymized <code>PBPH</code> concessions nested under the province). Avoided unplanned <em>deforestation</em> only: <strong>${m07.aoi_summary.aoi_defor_ad_ha_yr} ha/yr</strong> JRC TMF deforestation (degradation reported separately, not creditable under VM0048 v1.0). A project-built logistic risk diagnostic reaches only OOS <strong>AUC ${m07.logistic_risk_diagnostic.oos_roc_auc_confirmation.toFixed(3)}</strong>, so the VT0007 distance-to-edge benchmark is retained.</p>
     <div class="ext-links">
       <a href="07-redd-jnr-vm0048.html">Read Extension B →</a>
       <a href="notebooks/07-redd-jnr-code.html">Extension Notebook B →</a>
@@ -230,7 +244,7 @@ pilotLayerOptions = ({
     ["KLHK Kawasan Hutan 2025 Class", "kh"]
   ]),
   kaltim: new Map([
-    ["Shadow VT0007 Risk Stratum", "redd_tier"],
+    ["REDD+ Risk Stratum (screening)", "redd_tier"],
     ["Continuous Deforestation Risk Probability", "redd_prob"],
     ["Distance to 2014 Forest Edge (m)", "edge_dist"],
     ["KLHK Kawasan Hutan 2025 Class", "kh"]
@@ -408,29 +422,20 @@ homeMultiMap = {
 
 ---
 
-## Automated VVB Red-Team Verdict Across All Eight Modules (`01` → `08`)
+## Automated VVB Red-Team Verdict: 8 Jambi Chapters + 3 Extensions
 
 Every single module emits a machine-validated Twin-Track JSON report separating **PASS**, **Clarification Request (`WARN / CL`)**, and **Corrective Action Request (`FAIL / CAR`)**:
 
 ```{ojs}
 homeVerdictAll8 = {
-  const mods = [
-    {label: "01. Jambi - Boundaries & Peat Gate", chks: summary.modules["01_boundaries_eligibility"].stress_test.checks},
-    {label: "02. Jambi - EO Fusion & VM0047", chks: summary.modules["02_eo_biophysical"].stress_test.checks},
-    {label: "03. Jambi - Climate & NPRT v5", chks: summary.modules["03_climate_risk"].stress_test.checks},
-    {label: "04. Jambi - Socio, PODES & MAUP", chks: summary.modules["04_socioeconomic_safeguards"].stress_test.checks},
-    {label: "05. Jambi - Triangulation & VVB", chks: summary.modules["05_triangulation_audit"].stress_test.checks},
-    {label: "06. Kalteng - Peatland WRC & CCB", chks: wrcSum.twin_track.stress_test.checks},
-    {label: "07. Kaltim - JNR REDD+ & VM0048", chks: jnrSum.twin_track.stress_test.checks},
-    {label: "08. Kenya - Blue Carbon VM0033", chks: bcSum.twin_track.stress_test.checks}
-  ];
+  const mods = checkGroups;
   const rows = mods.flatMap(m => [
     {mod: m.label, status: "PASS", n: m.chks.filter(c => c.status === "PASS").length},
     {mod: m.label, status: "WARN (CL)", n: m.chks.filter(c => c.status === "WARN").length},
     {mod: m.label, status: "FAIL (CAR)", n: m.chks.filter(c => c.status === "FAIL").length}
   ]);
   return withDownload(Plot.plot({
-    width: Math.min(width, 860), height: 320, marginLeft: 225, marginRight: 24,
+    width: Math.min(width, 860), height: 400, marginLeft: 245, marginRight: 24,
     x: {label: "Automated VVB Red-Team Checks (count)", grid: true, tickFormat: "d"},
     y: {label: null, domain: mods.map(m => m.label)},
     color: {legend: true, domain: ["PASS", "WARN (CL)", "FAIL (CAR)"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
@@ -438,7 +443,7 @@ homeVerdictAll8 = {
       Plot.barX(rows, {x: "n", y: "mod", fill: "status", tip: true}),
       Plot.ruleX([0], {stroke: "#666"})
     ]
-  }), "home-audit-verdict-all-8-modules", `${allModuleChecks.length} automated VVB Red-Team Stress-Tests across all 4 AOIs and 8 modules (zero silent proxy-as-compliance passes).`);
+  }), "home-audit-verdict-all-8-modules", `${allModuleChecks.length} automated VVB Red-Team Stress-Tests: ${checkGroups.slice(0, 8).flatMap(g => g.chks).length} across Jambi Ch 01 to 08 and ${checkGroups.slice(8).flatMap(g => g.chks).length} across Extensions A to C (zero silent proxy-as-compliance passes).`);
 }
 ```
 
@@ -455,7 +460,7 @@ Plain-English walkthroughs of the Twin-Track philosophy, our [Four Pilot Landsca
 
 ::: {.g-col-12 .g-col-md-4 .track-card}
 ### 2. [Case Studies](01-boundaries-and-eligibility.qmd) - *Interactive Stories*
-Start with the 5-chapter **Jambi Flagship Walkthrough (`VM0047`)**, then jump straight into the 3 **Applied Extensions** (Central Kalimantan `WRC + CCB`, East Kalimantan `JNR + VM0048`, and Kenya `VM0033 + SD VISta`).
+Start with the 8-chapter **Jambi Flagship Full Package** (Ch 01 to 05 `VM0047` ARR, Ch 06 `VM0007 WRC`, Ch 07 `VM0048` REDD+, Ch 08 `VM0033` gate and `CCB` / `SD VISta`), then move to the 3 **Cross-AOI Extensions** (Central Kalimantan `WRC + CCB`, East Kalimantan `JNR + VM0048`, and Kenya `VM0033 + SD VISta`).
 :::
 
 ::: {.g-col-12 .g-col-md-4 .track-card}

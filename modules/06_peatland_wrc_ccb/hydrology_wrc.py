@@ -1,19 +1,26 @@
 """Geophysical, hydrological, carbon-flux screening, and CCB safeguards math for Module 06.
 
-Anchors on Verra VCS Version 5 + VM0007 (REDD+ Methodology Framework — Active Wetlands
-Restoration and Conservation / Rewetting of Drained Tropical Peatlands: VMD0042 BL-PEAT,
-VMD0046 M-PEAT, VMD0016 X-STR), IPCC (2014) 2013 Wetlands Supplement (Tables 2.1-2.4, 2.6-2.7,
-3.1-3.3), Government of Indonesia PP 57/2016 (Pasal 23 ayat 2 Fungsi Lindung zero-drainage vs.
-ayat 3 Fungsi Budidaya -0.40 m WTD), and Verra CCB Standards Third Edition (v3.1).
+Anchors on Verra VCS Version 5 + VM0007 REDD+ Methodology Framework v1.8 (active since
+2024-06-04; https://verra.org/methodologies/vm0007-redd-methodology-framework-redd-mf-v1-8/,
+read 2026-12-19) with its peat modules VMD0042 BL-PEAT v1.1 and VMD0046 M-PEAT v1.1 (versions as
+listed on that page per the 2026-12-19 audit, SC-16) and VMD0016 X-STR (version not checked here),
+IPCC (2014) 2013 Wetlands Supplement (Tables 2.1-2.4, 2.6-2.7, 3.1-3.3), Government of Indonesia
+PP 57/2016 (Pasal 9(4) fungsi lindung designation criteria; Pasal 23 damage criteria), and Verra
+CCB Standards Third Edition (v3.1).
 
 NOTE:
 - VM0036 applies strictly to drained TEMPERATE peatlands; drained TROPICAL peatland rewetting
-  under VCS uses VM0007 (WRC-RWE: VMD0042 BL-PEAT / VMD0046 M-PEAT / VMD0016 X-STR).
+  under VCS uses VM0007 v1.8 (WRC-RWE: VMD0042 BL-PEAT / VMD0046 M-PEAT / VMD0016 X-STR).
+  VM0027 (Rewetting Drained Tropical Peatlands) was inactivated on 2023-09-11.
 - Every remote-sensing wetness index (HLS NDMI, Sentinel-1 SAR VH), canal-block influence
   radius, and Hooijer (2010) / IPCC Tier-1 flux estimate computed here is strictly a
   ``screening_proxy`` or ``forensic_signal``. Issuance-ready VM0007 M-PEAT crediting requires
   continuous field dipwell/piezometer water-table depth (WTD) time series, peat-depth auger
   transects, canal-block engineering audits, and household-level FPIC documentation.
+- The Hooijer et al. (2010) slope (91 tCO2/ha/yr per m of groundwater depth, R2 = 0.71, n = 8)
+  was fitted only on agricultural sites on peat (incl. oil palm) with average water depth deeper
+  than 0.3 m (Biogeosciences 7:1505-1514, Sect. 2.1.5 and Fig. 4 caption). It is applied here only
+  when the assumed baseline land use is in that domain; otherwise it is reported as out of range.
 """
 
 from __future__ import annotations
@@ -304,111 +311,223 @@ def compute_drainage_and_rewetting_metrics(
     }
 
 
+# IPCC (2014) 2013 Supplement to the 2006 IPCC Guidelines: Wetlands, Ch. 2 Table 2.1 (tropical drained
+# organic soils, on-site CO2 EF in t CO2-C/ha/yr). Values and the shrubland 95% CI as read from the
+# official chapter PDF in the 2026-12-19 audit (temp/audit/methods-auditor-06-08.md, M06-04 and M06-06).
+# Tuple = (central, ci95_low, ci95_high); None where the CI was not read for this playbook.
+IPCC_T2_1_TROPICAL_CO2_C: dict[str, tuple[float, float | None, float | None]] = {
+    "shrubland": (5.3, -0.7, 9.5),  # "Forest Land and cleared Forest Land (shrubland), drained", n = 21
+    "grassland": (9.6, None, None),
+    "cropland": (14.0, None, None),  # cropland only; plantations are listed separately in Table 2.1
+    "oil_palm_plantation": (11.0, None, None),
+    "acacia_plantation": (20.0, None, None),  # acacia short rotation
+}
+IPCC_CLASS_LABELS: dict[str, str] = {
+    "shrubland": "Drained tropical forest land / cleared forest (shrubland), IPCC Table 2.1",
+    "grassland": "Drained tropical grassland, IPCC Table 2.1",
+    "cropland": "Drained tropical cropland, IPCC Table 2.1",
+    "oil_palm_plantation": "Drained tropical oil palm plantation, IPCC Table 2.1",
+    "acacia_plantation": "Drained tropical acacia (short rotation) plantation, IPCC Table 2.1",
+}
+# Hooijer et al. (2010) Fig. 4: regression fitted on agricultural sites on peat (incl. oil palm);
+# forest, degraded/unproductive land and sites with average water depth within 0.3 m were excluded.
+HOOIJER_FITTED_DOMAIN_CLASSES = {"cropland", "oil_palm_plantation", "acacia_plantation"}
+HOOIJER_MIN_FITTED_WTD_M = 0.30
+C_TO_CO2 = 44.0 / 12.0
+
+
 def compute_wrc_screening_carbon_budget(
     *,
     drained_peat_ha: float,
     rewetted_screened_ha: float,
     wrc_params: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compute screening-only VM0007 (VMD0042/VMD0046) & IPCC (2014) Wetlands flux estimates + fire payback.
+    """Compute screening-only VM0007 v1.8 (VMD0042/VMD0046) & IPCC (2014) Wetlands flux estimates + fire payback.
 
-    IPCC (2014) 2013 Wetlands Supplement Tables 2.1-2.4 & 3.1-3.3 (Tropical organic soils, AR5 GWP100 CH4=28):
-    - Table 2.1 Forest/cleared-forest shrubland CO2: 5.3 tC/ha/yr (19.43 tCO2/ha/yr)
-    - Table 2.1 Grassland sensitivity: 9.6 tC/ha/yr (35.20 tCO2/ha/yr); Cropland/plantation: 14.0 tC/ha/yr (51.33)
-    - Table 3.1 Rewetted tropical organic soil CO2: 0.0 tC/ha/yr (empirical data gap in IPCC 2014)
-    - Table 2.4 Ditch CH4: 2,259 kg CH4/ha_ditch/yr * 0.02 Frac_ditch * 28 / 1000 = 1.27 tCO2e/ha/yr
-    - Table 2.3 Drained land-surface CH4: 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr
-    - Table 3.3 Rewetted CH4: 41 kg CH4-C/ha/yr * (16/12) * 28 / 1000 = 1.53 tCO2e/ha/yr (year-round wet)
-    - Tables 2.2 minus 3.2 DOC delta: (0.82 - 0.57) tC/ha/yr * 44/12 = 0.92 tCO2/ha/yr
-    - Table 2.5 N2O omitted conservatively; Tables 2.6-2.7 ~25 cm burn (~250 t dm/ha) = ~571 tCO2e/ha.
+    IPCC (2014) 2013 Wetlands Supplement, tropical organic soils, AR5 GWP100 CH4 = 28 (VCS v5.0 Sect. 3.14.4):
+    - Table 2.1 on-site CO2 (t CO2-C/ha/yr): shrubland 5.3 (95% CI -0.7 to 9.5), grassland 9.6, cropland 14,
+      oil palm 11, acacia 20. Converted with 44/12.
+    - Table 3.1 rewetted tropical organic soil CO2: 0 (the Ch. 3 text says data for rewetted tropical organic
+      soils are lacking; the value is taken from undrained/natural sites, so it is not a measured rewetted rate).
+    - Table 2.2 DOC drained 0.82 and Table 3.2 DOC rewetted 0.51 t CO2-C/ha/yr: delta 0.31 * 44/12 = 1.14 tCO2/ha/yr.
+    - Table 2.4 ditch CH4 2,259 kg CH4/ha_ditch/yr * Frac_ditch 0.02 * 28 / 1000 = 1.27 tCO2e/ha/yr.
+    - Table 2.3 drained land-surface CH4 (forest/shrubland) 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr.
+    - Table 3.3 rewetted CH4 41 kg CH4-C/ha/yr * 16/12 * 28 / 1000 = 1.53 tCO2e/ha/yr.
+    - Table 2.5 N2O omitted conservatively.
+    - Tables 2.6 & 2.7 wildfire: tropical drained peat fuel consumption 353 t d.m./ha (95% CI 170-536) with
+      Table 2.7 tropical EFs CO2-C 464 and CH4 21 g/kg d.m. (Eq. 2.8, combustion factor taken as 1.0; CO not counted).
+
+    The avoided emission for any class is capped at that class's baseline emission (it can never exceed it).
     """
+    gwp_ch4 = float(wrc_params.get("gwp100_ch4", 28.0))
     slope = float(wrc_params.get("hooijer_co2_slope_tco2_per_ha_yr_per_m", 91.0))
-    ipcc_shrub_co2 = float(wrc_params.get("ipcc_drained_co2_shrub_tco2_ha_yr", 19.43))
-    ipcc_grass_co2 = float(wrc_params.get("ipcc_drained_co2_grassland_tco2_ha_yr", 35.20))
-    ipcc_crop_co2 = float(wrc_params.get("ipcc_drained_co2_cropland_tco2_ha_yr", 51.33))
+    primary_class = str(wrc_params.get("baseline_land_use_class", "shrubland"))
+    if primary_class not in IPCC_T2_1_TROPICAL_CO2_C:
+        raise ValueError(f"Unknown baseline_land_use_class '{primary_class}'; expected one of {sorted(IPCC_T2_1_TROPICAL_CO2_C)}.")
+    baseline_wtd_m = float(wrc_params.get("hooijer_assumed_baseline_wtd_m", 0.33))
     ipcc_rewet_co2 = float(wrc_params.get("ipcc_rewetted_co2_tco2_ha_yr", 0.0))
     ipcc_ditch_ch4 = float(wrc_params.get("ipcc_drained_ch4_ditch_tco2e_ha_yr", 1.27))
     ipcc_land_ch4 = float(wrc_params.get("ipcc_drained_ch4_land_tco2e_ha_yr", 0.14))
     ipcc_rewet_ch4 = float(wrc_params.get("ipcc_rewetted_ch4_tco2e_ha_yr", 1.53))
-    ipcc_doc_delta = float(wrc_params.get("ipcc_doc_delta_tco2_ha_yr", 0.92))
-    fire_depth_cm = float(wrc_params.get("fire_burn_depth_cm", 25.0))
-    fire_tco2e_ha = float(wrc_params.get("fire_single_event_tco2e_per_ha", 571.0))
+    doc_drained_c = float(wrc_params.get("ipcc_doc_drained_tc_ha_yr", 0.82))  # Table 2.2 tropical
+    doc_rewet_c = float(wrc_params.get("ipcc_doc_rewetted_tc_ha_yr", 0.51))  # Table 3.2 tropical EF_DOC_REWETTED
+    doc_drained = doc_drained_c * C_TO_CO2
+    doc_rewet = doc_rewet_c * C_TO_CO2
+    ipcc_doc_delta = doc_drained - doc_rewet
 
-    # Net CH4 balance for full rewetting (drained ditch + land CH4 minus rewetted surface CH4 => slight penalty!)
+    # Fire: IPCC Wetlands Supplement Table 2.6 (fuel consumed) x Table 2.7 (emission factors)
+    fire_fuel_t_dm = float(wrc_params.get("fire_fuel_consumed_t_dm_ha", 353.0))
+    fire_fuel_ci = wrc_params.get("fire_fuel_consumed_ci95_t_dm_ha", [170.0, 536.0])
+    ef_co2c_g_kg = float(wrc_params.get("fire_ef_co2_c_g_per_kg_dm", 464.0))
+    ef_ch4_g_kg = float(wrc_params.get("fire_ef_ch4_g_per_kg_dm", 21.0))
+
+    def _fire_tco2e(fuel_t_dm: float) -> float:
+        return fuel_t_dm * ef_co2c_g_kg / 1000.0 * C_TO_CO2 + fuel_t_dm * ef_ch4_g_kg / 1000.0 * gwp_ch4
+
+    fire_tco2e_ha = _fire_tco2e(fire_fuel_t_dm)
+    fire_ci = [_fire_tco2e(float(fire_fuel_ci[0])), _fire_tco2e(float(fire_fuel_ci[1]))]
+    # Alternative assumption kept for comparison only: burn depth x 0.1 g/cm3 bulk density (Table 2.6 note).
+    alt_depth_cm = float(wrc_params.get("fire_alt_burn_depth_cm", 25.0))
+    alt_fuel = alt_depth_cm * 10.0  # 1 cm over 1 ha at 0.1 g/cm3 = 10 t d.m.
+    fire_alt_tco2e_ha = _fire_tco2e(alt_fuel)
+
+    # Net CH4 balance for full rewetting (drained ditch + land CH4 minus rewetted surface CH4 => small penalty)
     ipcc_drained_ch4_total = ipcc_ditch_ch4 + ipcc_land_ch4
-    ipcc_net_ch4_delta = ipcc_drained_ch4_total - ipcc_rewet_ch4  # ~ -0.12 tCO2e/ha/yr (penalty)
+    ipcc_net_ch4_delta = ipcc_drained_ch4_total - ipcc_rewet_ch4
 
-    # Hooijer (2010) partial WTD-lift screening: CO2-only avoidance minus conservative rewetted CH4 penalty (NO full ditch credit!)
-    hooijer_scenarios = {}
-    for label, delta_wtd_m in (("conservative_20cm", 0.20), ("target_35cm_pp57", 0.35), ("optimistic_50cm", 0.50)):
-        co2_only_ha_yr = slope * delta_wtd_m
-        # Apply conservative net CH4 penalty (never positive credit on partial canal blocking)
-        net_ha_yr = max(0.0, co2_only_ha_yr + min(0.0, ipcc_net_ch4_delta))
-        hooijer_scenarios[label] = {
-            "assumed_wtd_lift_m": delta_wtd_m,
-            "co2_only_tco2_per_ha_yr": round(co2_only_ha_yr, 2),
-            "net_tco2e_per_ha_yr": round(net_ha_yr, 2),
-            "annual_tco2e_yr": round(rewetted_screened_ha * net_ha_yr, 1),
+    def _class_rates(co2_c: float) -> dict[str, float]:
+        drained_co2 = co2_c * C_TO_CO2
+        baseline = drained_co2 + doc_drained + ipcc_drained_ch4_total
+        project = ipcc_rewet_co2 + doc_rewet + ipcc_rewet_ch4
+        avoided = min(baseline - project, baseline)
+        return {
+            "drained_co2_tco2_ha_yr": drained_co2,
+            "baseline_emission_tco2e_ha_yr": baseline,
+            "project_emission_tco2e_ha_yr": project,
+            "avoided_tco2e_ha_yr": avoided,
         }
 
-    # IPCC (2014) Tier-1 primary baseline (Drained Tropical Forest/Shrubland Table 2.1 = 19.43 tCO2/ha/yr)
-    def _ipcc_net(drained_co2: float) -> float:
-        return max(0.0, (drained_co2 - ipcc_rewet_co2) + ipcc_doc_delta + ipcc_net_ch4_delta)
+    class_rates = {k: _class_rates(v[0]) for k, v in IPCC_T2_1_TROPICAL_CO2_C.items()}
+    primary = class_rates[primary_class]
+    primary_net = max(0.0, primary["avoided_tco2e_ha_yr"])
+    ipcc_annual_primary = rewetted_screened_ha * primary_net
 
-    ipcc_shrub_net = _ipcc_net(ipcc_shrub_co2)
-    ipcc_grass_net = _ipcc_net(ipcc_grass_co2)
-    ipcc_crop_net = _ipcc_net(ipcc_crop_co2)
+    # 95% CI on the dominant term only (Table 2.1 CO2), other terms held at central values.
+    _, ci_lo_c, ci_hi_c = IPCC_T2_1_TROPICAL_CO2_C[primary_class]
+    if ci_lo_c is not None and ci_hi_c is not None:
+        rate_lo = _class_rates(ci_lo_c)["avoided_tco2e_ha_yr"]
+        rate_hi = _class_rates(ci_hi_c)["avoided_tco2e_ha_yr"]
+        ci_rate = [round(rate_lo, 2), round(rate_hi, 2)]
+        ci_annual = [round(rewetted_screened_ha * rate_lo, 1), round(rewetted_screened_ha * rate_hi, 1)]
+        ci_note = (
+            f"IPCC Table 2.1 95% CI for the {primary_class} CO2 EF ({ci_lo_c} to {ci_hi_c} t CO2-C/ha/yr) applied to the CO2 "
+            "term only; DOC and CH4 held at central values. This is not a full uncertainty propagation. A negative lower "
+            "bound means rewetting could avoid nothing or add emissions at the low end of the CI."
+        )
+    else:
+        ci_rate, ci_annual = None, None
+        ci_note = f"No IPCC 95% CI was loaded for class '{primary_class}'; no interval is reported."
 
-    ipcc_annual_shrub = rewetted_screened_ha * ipcc_shrub_net
-    hooijer_target_annual = hooijer_scenarios["target_35cm_pp57"]["annual_tco2e_yr"]
+    # Hooijer (2010) screening, only inside its fitted domain. Effective lift cannot take the water table
+    # above the 0.3 m fitting floor, so avoided CO2 <= slope * (baseline WTD - 0.3) <= baseline Hooijer emission.
+    hooijer_applicable = primary_class in HOOIJER_FITTED_DOMAIN_CLASSES and baseline_wtd_m > HOOIJER_MIN_FITTED_WTD_M
+    hooijer_scenarios: dict[str, Any] = {}
+    for label, delta_wtd_m in (("lift_20cm", 0.20), ("lift_35cm", 0.35), ("lift_50cm", 0.50)):
+        eff_lift = max(0.0, min(delta_wtd_m, baseline_wtd_m - HOOIJER_MIN_FITTED_WTD_M))
+        co2_only = min(slope * eff_lift, slope * baseline_wtd_m)
+        net_ha_yr = max(0.0, co2_only + min(0.0, ipcc_net_ch4_delta))
+        hooijer_scenarios[label] = {
+            "assumed_wtd_lift_m": delta_wtd_m,
+            "assumed_baseline_wtd_m": baseline_wtd_m,
+            "effective_lift_within_fitted_domain_m": round(eff_lift, 3),
+            "hooijer_applicable": hooijer_applicable,
+            "co2_only_tco2_per_ha_yr": round(co2_only, 2) if hooijer_applicable else None,
+            "net_tco2e_per_ha_yr": round(net_ha_yr, 2) if hooijer_applicable else None,
+            "annual_tco2e_yr": round(rewetted_screened_ha * net_ha_yr, 1) if hooijer_applicable else None,
+            "unbounded_extrapolation_not_used_tco2_per_ha_yr": round(slope * delta_wtd_m, 2),
+        }
+    hooijer_mid = hooijer_scenarios["lift_35cm"]
     model_divergence_pct = (
-        round(100.0 * abs(hooijer_target_annual - ipcc_annual_shrub) / max(ipcc_annual_shrub, 1e-6), 1)
-        if ipcc_annual_shrub > 0
-        else 0.0
+        round(100.0 * abs(hooijer_mid["annual_tco2e_yr"] - ipcc_annual_primary) / ipcc_annual_primary, 1)
+        if (hooijer_applicable and ipcc_annual_primary > 0)
+        else None
     )
 
-    target_rate = hooijer_scenarios["target_35cm_pp57"]["net_tco2e_per_ha_yr"]
-    fire_payback_hooijer = round(fire_tco2e_ha / max(target_rate, 1e-6), 1)
-    fire_payback_ipcc_shrub = round(fire_tco2e_ha / max(ipcc_shrub_net, 1e-6), 1)
+    fire_payback_ipcc = round(fire_tco2e_ha / primary_net, 1) if primary_net > 0 else None
+    fire_payback_ipcc_range = (
+        [round(fire_ci[0] / primary_net, 1), round(fire_ci[1] / primary_net, 1)] if primary_net > 0 else None
+    )
+    hooijer_rate = hooijer_mid["net_tco2e_per_ha_yr"]
+    fire_payback_hooijer = round(fire_tco2e_ha / hooijer_rate, 1) if (hooijer_applicable and hooijer_rate) else None
+
+    sensitivity = {}
+    for k, v in IPCC_T2_1_TROPICAL_CO2_C.items():
+        r = max(0.0, class_rates[k]["avoided_tco2e_ha_yr"])
+        sensitivity[k] = {
+            "table_2_1_co2_c_t_ha_yr": v[0],
+            "drained_co2_tco2_ha_yr": round(class_rates[k]["drained_co2_tco2_ha_yr"], 2),
+            "net_tco2e_per_ha_yr": round(r, 2),
+            "annual_tco2e_yr": round(rewetted_screened_ha * r, 1),
+        }
 
     return {
         "compliance_level": "screening_proxy",
         "drained_peat_ha": round(drained_peat_ha, 2),
         "rewetted_screened_ha": round(rewetted_screened_ha, 2),
+        "baseline_land_use_class": primary_class,
+        "baseline_land_use_class_source": "assumption in project config (not mapped per stratum)",
+        "hooijer_domain": {
+            "applicable": hooijer_applicable,
+            "fitted_domain": "agricultural land on peat (incl. oil palm), average water depth > 0.3 m; n = 8, R2 = 0.71 (Hooijer et al. 2010, Fig. 4)",
+            "assumed_baseline_wtd_m": baseline_wtd_m,
+            "reason": (
+                "baseline land use is inside the fitted domain"
+                if hooijer_applicable
+                else f"baseline land use '{primary_class}' is outside the agricultural sites the slope was fitted on; Hooijer not applied"
+            ),
+        },
         "hooijer_scenarios": hooijer_scenarios,
         "ipcc_tier1_screening": {
-            "primary_land_cover_class": "Drained Tropical Forest / Cleared Shrubland (IPCC Table 2.1)",
-            "avoided_co2_tco2_ha_yr": round(ipcc_shrub_co2 - ipcc_rewet_co2, 2),
+            "primary_land_cover_class": IPCC_CLASS_LABELS[primary_class],
+            "avoided_co2_tco2_ha_yr": round(primary["drained_co2_tco2_ha_yr"] - ipcc_rewet_co2, 2),
             "avoided_doc_tco2_ha_yr": round(ipcc_doc_delta, 2),
             "drained_ch4_total_tco2e_ha_yr": round(ipcc_drained_ch4_total, 2),
             "rewetted_ch4_penalty_tco2e_ha_yr": round(ipcc_rewet_ch4, 2),
             "net_ch4_delta_tco2e_ha_yr": round(ipcc_net_ch4_delta, 2),
-            "net_tco2e_per_ha_yr": round(ipcc_shrub_net, 2),
-            "annual_tco2e_yr": round(ipcc_annual_shrub, 1),
-            "conservative_ci_low_tco2e_yr": round(ipcc_annual_shrub * 0.50, 1),
-            "ci_high_tco2e_yr": round(ipcc_annual_shrub * 1.50, 1),
-            "land_cover_ef_sensitivity_annual_tco2e_yr": {
-                "shrubland_secondary_forest_19.4": round(ipcc_annual_shrub, 1),
-                "grassland_35.2": round(rewetted_screened_ha * ipcc_grass_net, 1),
-                "cropland_plantation_51.3": round(rewetted_screened_ha * ipcc_crop_net, 1),
-            },
-            "table_3_1_note": "IPCC Table 3.1 rewetted tropical organic soil CO2 = 0 tC/ha/yr reflects an empirical data gap rather than a zero-variance measurement; Table 2.5 N2O is omitted conservatively.",
+            "baseline_emission_tco2e_ha_yr": round(primary["baseline_emission_tco2e_ha_yr"], 2),
+            "net_tco2e_per_ha_yr": round(primary_net, 2),
+            "annual_tco2e_yr": round(ipcc_annual_primary, 1),
+            "table_2_1_co2_95ci_net_tco2e_ha_yr": ci_rate,
+            "table_2_1_co2_95ci_annual_tco2e_yr": ci_annual,
+            "ci_note": ci_note,
+            "land_cover_ef_sensitivity": sensitivity,
+            "table_3_1_note": (
+                "IPCC Table 3.1 rewetted tropical organic soil CO2 = 0 t C/ha/yr: the Wetlands Supplement Ch. 3 states that data "
+                "for rewetted tropical organic soils are lacking and the value rests on undrained (natural) sites, so it is not a "
+                "measured rewetted rate. CH4 terms use the forest/shrubland Table 2.3 value for every class. Table 2.5 N2O omitted conservatively."
+            ),
         },
         "hooijer_vs_ipcc_divergence_pct": model_divergence_pct,
         "fire_reversal_payback": {
-            "assumed_burn_depth_cm": fire_depth_cm,
-            "single_fire_tco2e_per_ha": fire_tco2e_ha,
-            "years_of_hooijer_target_wiped_out": fire_payback_hooijer,
-            "years_of_ipcc_shrub_wiped_out": fire_payback_ipcc_shrub,
+            "fire_fuel_consumed_t_dm_ha": fire_fuel_t_dm,
+            "fire_fuel_consumed_ci95_t_dm_ha": [float(fire_fuel_ci[0]), float(fire_fuel_ci[1])],
+            "single_fire_tco2e_per_ha": round(fire_tco2e_ha, 1),
+            "single_fire_tco2e_per_ha_ci95": [round(fire_ci[0], 1), round(fire_ci[1], 1)],
+            "source": "IPCC Wetlands Supplement Table 2.6 (tropical, wildfire drained peat) x Table 2.7 (tropical CO2-C 464, CH4 21 g/kg d.m.), GWP CH4 = 28",
+            "alt_assumption_burn_depth_cm": alt_depth_cm,
+            "alt_assumption_single_fire_tco2e_per_ha": round(fire_alt_tco2e_ha, 1),
+            "years_of_ipcc_primary_wiped_out": fire_payback_ipcc,
+            "years_of_ipcc_primary_wiped_out_ci95": fire_payback_ipcc_range,
+            "years_of_hooijer_lift_35cm_wiped_out": fire_payback_hooijer,
             "nprt_reversal_attribution_note": (
                 "Under VCS v5 / AFOLU NPRT, Indonesian El Nino peat fires are predominantly anthropogenic ignitions "
-                "amplified by drainage and drought—risking classification as AVOIDABLE reversals (proponent liability) "
+                "amplified by drainage and drought, risking classification as AVOIDABLE reversals (proponent liability) "
                 "rather than unavoidable natural reversals covered by the pooled buffer."
             ),
         },
         "note": (
             "NOTE (screening_proxy): Canal-block proximity and IPCC/Hooijer default emission factors "
-            "cannot be used for VM0007 (VMD0046 M-PEAT) credit issuance without continuous dipwell/piezometer "
+            "cannot be used for VM0007 v1.8 (VMD0046 M-PEAT) credit issuance without continuous dipwell/piezometer "
             "WTD time series demonstrating sustained water-table lift across dry and wet seasons."
         ),
     }
@@ -449,9 +568,9 @@ def evaluate_wrc_ccb_stress_tests(
                 "continuous_wtd_timeseries_required": True,
             },
             "interpretation": (
-                f"PRIMS maps {gwl_count} BRGM GWL telemetry station locations ({gwl_per_10k}/10,000 ha), "
-                "but spatial point files do NOT contain metered daily/hourly WTD records. Until continuous "
-                "pre-/post-rewetting piezometer logs are audited, all flux estimates remain screening_proxy."
+                f"The bundled PRIMS layer holds {gwl_count} groundwater-level (GWL) station point locations ({gwl_per_10k}/10,000 ha) "
+                "with a station label only: it carries no water-table readings of any kind. Until continuous "
+                "pre-/post-rewetting dipwell or piezometer logs are obtained and audited, all flux estimates remain screening_proxy."
             ),
         }
     )
@@ -459,7 +578,10 @@ def evaluate_wrc_ccb_stress_tests(
         "[ST-06-NO-IN-SITU-WTD-TIME-SERIES] Obtain raw BRGM/project dipwell WTD logs & calibration records before VM0007 VMD0046 M-PEAT issuance."
     )
 
-    # 2. Statutory Additionality Attack: GoI PP 57/2016 Pasal 23 ayat 2 (Fungsi Lindung) vs ayat 3 (Fungsi Budidaya)
+    # 2. Statutory Additionality Attack: GoI PP 57/2016. Pasal 9(4)a lists peat >= 3 m as a ground for the Minister to
+    #    DESIGNATE fungsi lindung; Pasal 23(2)a makes artificial drainage a damage criterion in DESIGNATED fungsi lindung;
+    #    Pasal 23(3)a sets a 0.4 m maximum water-table depth at compliance points in fungsi budidaya. This screen uses
+    #    KH protected status or >= 3 m peat as a proxy because the KHG function (designation) map is not bundled.
     statutory_parcels = [
         r["parcel_id"]
         for r in parcel_records
@@ -469,7 +591,7 @@ def evaluate_wrc_ccb_stress_tests(
     checks.append(
         {
             "check_id": "ST-06-PP57-REGULATORY-ADDITIONALITY",
-            "attack_vector": "Regulatory surplus & GoI PP 57/2016 additionality: Pasal 23 ayat 2 (zero artificial drainage on Fungsi Lindung / TN / HL / TAHURA / >=3 m deep peat) vs. Pasal 23 ayat 3 (-0.40 m WTD ceiling on Fungsi Budidaya APL)",
+            "attack_vector": "Regulatory surplus & GoI PP 57/2016 additionality: artificial drainage is a damage criterion in designated Fungsi Lindung (Pasal 23(2)a; >=3 m peat is a designation ground under Pasal 9(4)a) vs. a 0.4 m maximum water-table depth at compliance points in Fungsi Budidaya (Pasal 23(3)a)",
             "status": st2_status,
             "observed_value": {
                 "parcels_in_fungsi_lindung_or_deep_peat": statutory_parcels,
@@ -477,15 +599,17 @@ def evaluate_wrc_ccb_stress_tests(
             },
             "threshold": {"max_statutory_or_deep_peat_without_surplus_proof_pct": 25.0},
             "interpretation": (
-                f"{len(statutory_parcels)} of {len(parcel_records)} test strata ({', '.join(statutory_parcels) or 'none'}) "
-                "overlap statutory TN/HL/TAHURA or >=3 m deep peat (PP 57/2016 Pasal 23 ayat 2 zero-drainage Fungsi Lindung mandate), "
-                "while APL cultivation zones fall under Pasal 23 ayat 3 (-0.40 m WTD ceiling). VVB must verify systematic enforcement gaps and VCS v5 regulatory surplus."
+                f"{len(statutory_parcels)} of {len(parcel_records)} synthetic test strata ({', '.join(statutory_parcels) or 'none'}) "
+                "overlap statutory TN/HL/TAHURA or >=3 m deep peat. Deep peat is a ground for designating Fungsi Lindung (PP 57/2016 Pasal 9(4)a), "
+                "not an automatic designation, so the official KHG function map must be checked. Where designated, artificial drainage is a damage "
+                "criterion (Pasal 23(2)a); in Fungsi Budidaya the criterion is a water table deeper than 0.4 m at compliance points (Pasal 23(3)a). "
+                "VVB must verify enforcement gaps and VCS v5 regulatory surplus."
             ),
         }
     )
     if st2_status != "PASS":
         flags.append(
-            f"[ST-06-PP57-REGULATORY-ADDITIONALITY] Audit VCS v5 regulatory surplus & PP 57/2016 Pasal 23 (ayat 2 Fungsi Lindung vs ayat 3 Fungsi Budidaya) on {', '.join(statutory_parcels)}."
+            f"[ST-06-PP57-REGULATORY-ADDITIONALITY] Check the KHG function (lindung / budidaya) designation map and audit VCS v5 regulatory surplus under PP 57/2016 Pasal 9 and 23 on {', '.join(statutory_parcels)}."
         )
 
     # 3. Canal-Block Coverage Gap (Separating KSE blocks from SBO boreholes over exact peat intersection!)
@@ -528,9 +652,23 @@ def evaluate_wrc_ccb_stress_tests(
         r["parcel_id"] for r in parcel_records if float(r.get("burnscar_2015_2019_pct", 0.0)) >= 5.0
     ]
     peak_fire_ha = float(climate_summary.get("peak_el_nino_burned_ha", 0.0))
-    payback_hooijer = float(aoi_summary.get("fire_payback_years_hooijer", 18.0))
-    payback_ipcc = float(aoi_summary.get("fire_payback_years_ipcc_shrub", 28.0))
+    fire_tco2e_ha = aoi_summary.get("fire_single_event_tco2e_per_ha")
+    fire_ci = aoi_summary.get("fire_single_event_tco2e_per_ha_ci95")
+    payback_hooijer = aoi_summary.get("fire_payback_years_hooijer")
+    payback_ipcc = aoi_summary.get("fire_payback_years_ipcc_primary")
+    payback_ipcc_ci = aoi_summary.get("fire_payback_years_ipcc_primary_ci95")
     st4_status = "FAIL" if (burn_scars_parcels or peak_fire_ha >= 1000.0) else "WARN"
+    payback_txt = f"~{payback_ipcc:.1f} yr" if payback_ipcc is not None else "an undefined number of years (zero net rate)"
+    if payback_ipcc_ci:
+        payback_txt += f" (fuel-consumption 95% CI: {payback_ipcc_ci[0]:.1f}-{payback_ipcc_ci[1]:.1f} yr)"
+    fire_txt = f"~{fire_tco2e_ha:,.0f} tCO2e/ha" if fire_tco2e_ha is not None else "an unquantified emission"
+    if fire_ci:
+        fire_txt += f" (95% CI {fire_ci[0]:,.0f}-{fire_ci[1]:,.0f})"
+    hooijer_txt = (
+        f"; Hooijer +0.35 m lift equivalent: ~{payback_hooijer:.1f} yr"
+        if payback_hooijer is not None
+        else "; Hooijer not applied (baseline class outside its fitted domain)"
+    )
     checks.append(
         {
             "check_id": "ST-06-EL-NINO-PEAT-FIRE-REVERSAL",
@@ -539,15 +677,20 @@ def evaluate_wrc_ccb_stress_tests(
             "observed_value": {
                 "parcels_with_ge5pct_burnscar_2015_2019": burn_scars_parcels,
                 "peak_el_nino_year_modis_burned_ha": round(peak_fire_ha, 1),
-                "years_of_hooijer_target_wiped_by_25cm_fire": payback_hooijer,
-                "years_of_ipcc_shrub_wiped_by_25cm_fire": payback_ipcc,
+                "single_fire_tco2e_per_ha": fire_tco2e_ha,
+                "single_fire_tco2e_per_ha_ci95": fire_ci,
+                "years_of_ipcc_primary_wiped_by_one_fire": payback_ipcc,
+                "years_of_ipcc_primary_wiped_by_one_fire_ci95": payback_ipcc_ci,
+                "years_of_hooijer_lift_35cm_wiped_by_one_fire": payback_hooijer,
             },
             "threshold": {"max_burnscar_overlap_pct": 5.0, "single_fire_payback_risk_years": 10.0},
             "interpretation": (
-                f"A single 25 cm tropical peat fire (~571 tCO2e/ha, IPCC Tables 2.6-2.7) wipes out ~{payback_hooijer:.1f} yr (Hooijer) "
-                f"to ~{payback_ipcc:.1f} yr (IPCC shrubland) of avoided drainage oxidation; {len(burn_scars_parcels)} parcel(s) carry >=5% "
-                f"mapped 2015-2019 burn scars and AOI MODIS El Nino burning peaked at {peak_fire_ha:.0f} ha. Because Indonesian peat fires "
-                "are mostly anthropogenic ignitions amplified by drought, reversals risk AVOIDABLE classification (proponent liability) under NPRT v5."
+                f"One wildfire on drained tropical peat at the IPCC Tier 1 default fuel consumption (353 t d.m./ha, Wetlands Supplement "
+                f"Table 2.6, with Table 2.7 emission factors) releases {fire_txt}, wiping out {payback_txt} of IPCC Tier 1 avoided "
+                f"emissions for the assumed baseline class{hooijer_txt}. {len(burn_scars_parcels)} synthetic stratum/strata carry >=5% "
+                f"mapped 2015-2019 burn scars; the AOI MODIS maximum in the listed El Nino replay years was {peak_fire_ha:.0f} ha. "
+                "Because Indonesian peat fires are mostly anthropogenic ignitions amplified by drought, reversals risk AVOIDABLE "
+                "classification (proponent liability) under NPRT v5."
             ),
         }
     )
@@ -555,25 +698,40 @@ def evaluate_wrc_ccb_stress_tests(
         "[ST-06-EL-NINO-PEAT-FIRE-REVERSAL] Conduct ignition forensics (avoidable vs. unavoidable NPRT v5 liability) and maintain elevated fire-patrol & buffer reserves."
     )
 
-    # 5. CH4 Trade-Off, Hooijer-vs-IPCC EF Divergence & C-Band SAR Saturation
-    div_pct = float(aoi_summary.get("hooijer_vs_ipcc_divergence_pct", 0.0))
-    st5_status = "WARN" if div_pct >= 20.0 else "PASS"
+    # 5. CH4 Trade-Off, IPCC Table 2.1 CI width, Hooijer domain & C-Band SAR Saturation
+    div_pct = aoi_summary.get("hooijer_vs_ipcc_divergence_pct")
+    ci_annual = aoi_summary.get("ipcc_table_2_1_co2_95ci_annual_tco2e_yr")
+    hooijer_ok = bool(aoi_summary.get("hooijer_applicable", False))
+    ci_crosses_zero = bool(ci_annual) and float(ci_annual[0]) <= 0.0
+    st5_status = "WARN" if (ci_crosses_zero or (div_pct is not None and float(div_pct) >= 20.0) or not hooijer_ok) else "PASS"
+    ci_txt = (
+        f"the IPCC Table 2.1 95% CI on the CO2 term alone spans {ci_annual[0]:,.0f} to {ci_annual[1]:,.0f} tCO2e/yr"
+        if ci_annual
+        else "no IPCC 95% CI is loaded for the assumed class"
+    )
+    model_txt = (
+        f"Hooijer (+0.35 m lift) and IPCC Tier 1 diverge by {float(div_pct):.1f}%"
+        if div_pct is not None
+        else "Hooijer et al. (2010) is not applied because the assumed baseline class is outside the 8 agricultural sites its slope was fitted on"
+    )
     checks.append(
         {
             "check_id": "ST-06-CH4-AND-MODEL-UNCERTAINTY",
-            "attack_vector": "Rewetted CH4 penalty (-0.12 tCO2e/ha/yr net under IPCC Tables 2.3/2.4/3.3), Hooijer vs. IPCC Tier-1 EF spread, and C-band SAR saturation",
+            "attack_vector": "Rewetted CH4 penalty (-0.12 tCO2e/ha/yr net under IPCC Tables 2.3/2.4/3.3), IPCC Table 2.1 confidence interval, Hooijer applicability, and C-band SAR saturation",
             "status": st5_status,
             "observed_value": {
-                "hooijer_vs_ipcc_shrub_divergence_pct": div_pct,
+                "hooijer_applicable": hooijer_ok,
+                "hooijer_vs_ipcc_divergence_pct": div_pct,
+                "ipcc_table_2_1_co2_95ci_annual_tco2e_yr": ci_annual,
                 "rewetted_ch4_penalty_tco2e_ha_yr": float(
                     cfg.get("wrc_parameters", {}).get("ipcc_rewetted_ch4_tco2e_ha_yr", 1.53)
                 ),
                 "sar_saturation_caveat": "C-band Sentinel-1 VH saturates in closed canopy peat swamp forest (GEE S1_GRD, not RTC)",
             },
-            "threshold": {"max_ef_model_divergence_pct": 20.0},
+            "threshold": {"max_ef_model_divergence_pct": 20.0, "warn_if_ci_lower_bound_le_zero": True},
             "interpretation": (
-                f"Hooijer (+0.35 m lift) and IPCC Table 2.1 shrubland Tier-1 diverge by {div_pct:.1f}% (and cropland/grassland EFs span 2.6x), "
-                "while rewetted CH4 (1.53 tCO2e/ha/yr, Table 3.3 with 16/12 C->CH4 conversion) slightly exceeds drained ditch+land CH4 (1.41 tCO2e/ha/yr)."
+                f"{model_txt}; {ci_txt}. Rewetted CH4 (1.53 tCO2e/ha/yr, Table 3.3 with 16/12 C->CH4 conversion) slightly "
+                "exceeds drained ditch+land CH4 (1.41 tCO2e/ha/yr)."
             ),
         }
     )
@@ -601,7 +759,7 @@ def evaluate_wrc_ccb_stress_tests(
             "interpretation": (
                 f"Across {podes_total_v} matched core DMPG/PODES villages, 2023-2024 floods occurred in {podes_flood_v} and karhutla in {podes_fire_v} "
                 f"(note: r517 agri_burning={podes_burn_v} carries legal under-reporting bias under UU 32/2009). Blocking canals without village FPIC "
-                "and paludiculture agreements risks CCB Community harm; CCB Biodiversity (HCV / Sebangau IUCN Red-List species) is not yet audited beyond JRC TMF habitat proxy."
+                "and paludiculture agreements risks CCB Community harm; CCB Biodiversity (HCV / IUCN Red-List species) is not yet audited beyond JRC TMF habitat proxy."
             ),
         }
     )
@@ -638,7 +796,7 @@ def evaluate_wrc_ccb_stress_tests(
     )
     if st7_status != "PASS":
         flags.append(
-            "[ST-06-CMIP6-40YR-PEAT-DRYING] Stress-test canal-block water retention under SSP5-8.5 2060-2079 extreme heat (+65 days >35C) & multi-week dry spells."
+            f"[ST-06-CMIP6-40YR-PEAT-DRYING] Stress-test canal-block water retention under SSP5-8.5 2040-2079 extreme heat ({hd35_delta_max:+.0f} days >35C) & multi-week dry spells."
         )
 
     return checks, flags

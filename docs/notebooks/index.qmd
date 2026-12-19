@@ -1,6 +1,6 @@
 ---
 title: "Python Notebooks: Live Executable dMRV Walkthroughs"
-subtitle: "Step-by-step executable Python notebooks across all 4 AOIs: Setup & Jambi Core Pipeline (Notebooks 00–05) plus Applied Multi-AOI Extensions for Kalteng, Kaltim, and Coastal Kenya (Notebooks 06–08)"
+subtitle: "Step-by-step executable Python notebooks across all 4 AOIs: Data staging (Notebook 00), the Jambi flagship (Notebooks 01 to 08, one per chapter) and Extension Notebooks A, B and C for Central Kalimantan, East Kalimantan and Kwale, Kenya"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -53,7 +53,7 @@ pd.DataFrame([
 | **[04. Socio, MAUP & PODES](04-socio-code.qmd)** | Global vs. Indonesia socio adapter duel, `2/5/10 km` surrounding-frontier bars, MAUP peak-attenuation proof, and 29-village BPS PODES 2024 *karhutla* & SKTM choropleths | [Ch 04: Socio Safeguards](../04-socioeconomic-safeguards.qmd) |
 | **[05. Triangulation & Lineage](05-triangulation-code.qmd)** | `8,910 × 77` `250 m` grid inspection, 3 orthogonal conflict heatmaps, non-compensatory red-line assertion (`0` leaks to `P3`), 30-plot VVB map, and live SHA-256 verification | [Ch 05: VVB Verdict](../05-audit-package.qmd) |
 | **[06. Jambi Peatland WRC & CCB](jambi-06-peatland-wrc-code.qmd)** | Flips Jambi's `30,425 ha` (`56.2%`) excluded Londerang peat & `1,983 km` canals into a live `VM0007 WRC` & `CCB` run with zero extra data | [Ch 06: Jambi Peatland WRC](../jambi-06-peatland-rewetting.qmd) |
-| **[07. Jambi JNR & VM0048](jambi-07-redd-jnr-code.qmd)** | Jambi BioCF-ISFL Shadow `VT0007` risk calibration (`OOS AUC = 0.761`), `77%` clear-cut AUD blended EF (`449 t/ha`), and `31.5%` Hansen monoculture drift | [Ch 07: Jambi JNR REDD+](../jambi-07-redd-jnr-biocf.qmd) |
+| **[07. Jambi JNR & VM0048](jambi-07-redd-jnr-code.qmd)** | Jambi deforestation-only AD (`369.4 ha/yr`), logistic risk diagnostic (`OOS AUC = 0.662`) vs. VT0007 benchmark emulation, VMD0055 v1.2 leakage belts, and `31.5%` Hansen monoculture drift | [Ch 07: Jambi JNR REDD+](../jambi-07-redd-jnr-biocf.qmd) |
 | **[08. Jambi VM0033 Gate & CCB](jambi-08-blue-carbon-ccb-code.qmd)** | Automated `VM0033` non-tidal applicability rejection on inland Jambi (`0 ha` mangroves) + 29-village `CCB` flood & `SD VISta` SDG 1 priority mapping | [Ch 08: VM0033 Gate & SDGs](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) |
 
 ## Tier 2 - Cross-AOI Transferability Notebooks (`Extensions A` → `C`)
@@ -61,8 +61,8 @@ pd.DataFrame([
 | Extension Notebook | What You Will Execute & Plot Live | Paired Extension Dossier |
 | :--- | :--- | :--- |
 | **[Ext. A - Kalteng Peatland WRC & CCB](06-peatland-wrc-code.qmd)** | Multi-AOI `ProjectContext` (`EPSG:32750`), GEM-15 peat dome + `128` `KSE` vs. `1,025` `SBO` map, exact `EPSG:6933` `peat ∩ drained ∩ kse` math, IPCC Wetlands `CH₄/CO₂`, and 2040–2079 CMIP6 | [Extension A - Central Kalimantan](../06-peatland-rewetting-ccb.qmd) |
-| **[Ext. B - Kaltim JNR & VM0048](07-redd-jnr-code.qmd)** | Northern-hemisphere `EPSG:32650` Berau FCPF corridor, native `30 m` JRC TMF disturbance aggregation, out-of-sample `2020–2023` ROC curve (`2.25×` lift), and `+125.9%` baseline-inflation proof | [Extension B - East Kalimantan](../07-redd-jnr-vm0048.qmd) |
-| **[Ext. C - Kenya Blue Carbon & SD VISta](08-blue-carbon-code.qmd)** | Cross-continent `EPSG:32737` (Kwale / Gazi Bay, Kenya) 100% open global stack, ESA WorldCover mangroves, `VM0033 v2.1` restoration-only salinity-CH₄ sensitivity (`-24.9%` Wet / `-53.2%` Dry), and `+0.48 m` 2065 coastal squeeze | [Extension C - Kwale, Kenya](../08-blue-carbon-kenya.qmd) |
+| **[Ext. B - Kaltim JNR & VM0048](07-redd-jnr-code.qmd)** | Northern-hemisphere `EPSG:32650` Berau FCPF corridor, native `30 m` JRC TMF deforestation aggregation (`3.98 ha/yr`; degradation reported separately), out-of-sample `2020–2023` check (`AUC 0.522`, so the VT0007 benchmark is retained) | [Extension B - East Kalimantan](../07-redd-jnr-vm0048.qmd) |
+| **[Ext. C - Kenya Blue Carbon & SD VISta](08-blue-carbon-code.qmd)** | Cross-continent `EPSG:32737` (Kwale / Gazi Bay, Kenya) 100% open global stack, ESA WorldCover mangroves, `VM0033 v2.1` restoration-only salinity-CH₄ sensitivity (`-26.8%` Wet / `-62.6%` Dry), and `+0.48 m` 2065 coastal squeeze | [Extension C - Kwale, Kenya](../08-blue-carbon-kenya.qmd) |
 
 ## Full End-to-End Offline CLI (Re-Run Everything in ~2 Minutes)
 

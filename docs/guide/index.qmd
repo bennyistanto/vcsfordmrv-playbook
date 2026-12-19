@@ -14,20 +14,30 @@ A seller's brochure shows sunlit photos and a headline price (*the Proponent Cla
 
 **MRV** stands for **Monitoring, Reporting, and Verification**: the evidence chain that proves a tree-planting or forest-conservation project genuinely removed or prevented carbon dioxide emissions. **Digital MRV (dMRV)** automates parts of that chain using satellite imagery, radar, climate projections, digital land-tenure registries, and reproducible code with cryptographic (`SHA-256`) audit trails.
 
-Under **Verra Verified Carbon Standard (VCS) Version 5** [@verra_vcs_v5], this v1 playbook anchors on three real, interconnected Verra instruments for **Afforestation, Reforestation, and Revegetation (ARR)** on mineral soils (**VM0047** [@verra_vm0047], **VMD0054** [@verra_vmd0054], and **AFOLU NPRT** [@verra_nprt]) with a Phase B roadmap expanding to **CCB** [@verra_ccb] and **JNR / VM0048** [@verra_jnr]:
+Under **Verra Verified Carbon Standard (VCS) Version 5** [@verra_vcs_v5], this playbook runs eight chapters on one flagship landscape (Jambi, Sumatra) and three cross-AOI extensions. Chapters 01 to 05 cover **Afforestation, Reforestation, and Revegetation (ARR)** on mineral soils (**VM0047** [@verra_vm0047], **VMD0054** [@verra_vmd0054], **AFOLU NPRT** [@verra_nprt]); Chapters 06 to 08 and Extensions A to C cover peatland rewetting, jurisdictional REDD+, coastal blue carbon and co-benefit standards (**VM0007**, **VM0048** [@verra_vm0048], **JNR** [@verra_jnr], **VM0033** [@verra_vm0033], **CCB** [@verra_ccb], **SD VISta** [@verra_sdvista]):
 
 | Verra Standard / Module | Plain-English Question It Answers | Where You See It Here |
 | :--- | :--- | :--- |
 | **VCS v5 Geolocation & dMRV Lineage** | Are project polygons topologically clean (`EPSG:4326`), measured in equal-area units (`EPSG:6933`), and traceable to exact code + data checksums? | [Case Study Ch 01](../01-boundaries-and-eligibility.qmd) & [Ch 05](../05-audit-package.qmd) |
-| **VM0047 (Area-Based ARR)** | Was the land truly non-forest for 10 years? Are planted trees growing faster than matched **control plots**? How much statistical uncertainty must be deducted? | [Case Study Ch 01](../01-boundaries-and-eligibility.qmd) & [Ch 02](../02-eo-monitoring.qmd) |
+| **VM0047 (Area-Based ARR)** | Was the land managed forest (for wood products) at any point in the prior 10 years (VM0047 v1.1 Sec 4.4.1(1))? Are planted trees growing faster than matched **control plots**? How much statistical uncertainty must be deducted? | [Case Study Ch 01](../01-boundaries-and-eligibility.qmd) & [Ch 02](../02-eo-monitoring.qmd) |
 | **AFOLU NPRT (v4.2 / v5.0)** | Could wildfire, El Niño drought, extreme floods, or governance disputes wipe out those trees over the next **40+ years**, and how big a buffer reserve is needed? | [Case Study Ch 03](../03-climate-context.qmd) & [Ch 04](../04-socioeconomic-safeguards.qmd) |
 | **VMD0054 (Leakage) & VCS Safeguards** | If planting trees displaces smallholder farms or fuelwood collection, will clearing just shift next door? Were local communities consulted (**FPIC**)? | [Case Study Ch 04](../04-socioeconomic-safeguards.qmd) |
+| **VM0007 WRC (Peatland Rewetting) & CCB** | Does blocking canals raise the water table enough to cut peat oxidation and fire, and how long until fire emissions are paid back? | [Ch 06 Jambi](../jambi-06-peatland-rewetting.qmd) & [Extension A Central Kalimantan](../06-peatland-rewetting-ccb.qmd) |
+| **VM0048 / VMD0055 / VT0007 & JNR** | How much deforestation would have happened without the project, who sets that baseline, and how does a project nest inside a jurisdiction? | [Ch 07 Jambi](../jambi-07-redd-jnr-biocf.qmd) & [Extension B East Kalimantan](../07-redd-jnr-vm0048.qmd) |
+| **VM0033 (Blue Carbon), CCB & SD VISta** | Is the site tidal wetland at all? If so, how much restoration carbon survives salinity and sea-level rise, and what do communities gain? | [Ch 08 Jambi (gate)](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) & [Extension C Kwale, Kenya](../08-blue-carbon-kenya.qmd) |
 
-*(v2 Roadmap: the same architecture extends to **VM0048 / VMD0055 / VT0007** Unplanned REDD+ jurisdictional baselines, leveraging Jambi's World Bank BioCF-ISFL program.)*
+::: {.callout-note}
+## How this playbook is organised: 8 chapters + 3 extensions
+- **Flagship Full Package, Jambi (Chapters 01 to 08):** Ch 01 to 05 run mineral-soil ARR (`VM0047`, `VMD0054`, NPRT); Ch 06 runs peatland rewetting (`VM0007 WRC` + `CCB`); Ch 07 runs avoided unplanned deforestation (`VM0048` + `VMD0055`, `JNR` nesting); Ch 08 applies the `VM0033` applicability gate and `CCB` / `SD VISta` village screening.
+- **Cross-AOI Transferability Extensions (A, B, C):** the same Modules 06, 07 and 08 on Central Kalimantan (A), East Kalimantan (B) and Kwale, Kenya (C), to show nothing is hard-coded to Jambi.
+- The **[Jambi Decision Brief](../jambi-decision-brief.qmd)** pulls the headline results of Chapters 01 to 08 into one page for decision makers.
+- Every chapter and extension has a paired notebook under **Notebooks**.
+:::
+
 
 ## How the Adversarial Twin-Track Pipeline Works
 
-Every module (`01` through `05`) takes real geospatial data, computes the standard Verra metric, and immediately fires automated **Red-Team attacks** modeled on real **Validation/Verification Body (VVB)** and carbon-rating agency (Sylvera, BeZero, Calyx) scrutiny:
+Every module (`01` through `08`) takes real geospatial data, computes the standard Verra metric, and immediately fires automated **Red-Team attacks** modeled on real **Validation/Verification Body (VVB)** and carbon-rating agency (Sylvera, BeZero, Calyx) scrutiny. The flagship runs all eight chapters on Jambi; the extensions rerun Modules 06 to 08 elsewhere:
 
 ```{mermaid}
 flowchart TD
@@ -44,8 +54,18 @@ flowchart TD
   R3["Red-Team Attack:<br/>Non-Drought Human Fire"]
   R4["Red-Team Attack:<br/>Global Blind Spots & MAUP"]
   R5["Red-Team Gate:<br/>8 Open Issuance Blockers"]
+  M6["<b>Ch 06: Peatland Rewetting (VM0007 WRC)</b><br/>Canals • KSE • IPCC Wetlands • Fire Payback"]
+  M7["<b>Ch 07: Avoided Deforestation (VM0048)</b><br/>JRC TMF AD • VT0007 Emulation • JNR Nesting"]
+  M8["<b>Ch 08: VM0033 Gate & CCB / SD VISta</b><br/>Applicability Gate • 29-Village Screening"]
+  EXT["<b>Extensions A, B, C</b><br/>Same Modules 06-08 on Central Kalimantan,<br/>East Kalimantan & Kwale, Kenya"]
 
   D --> M1 --> M2 --> M3 --> M4 --> M5
+  D --> M6
+  D --> M7
+  D --> M8
+  M6 -.-> EXT
+  M7 -.-> EXT
+  M8 -.-> EXT
   M1 -.-> R1
   M2 -.-> R2
   M3 -.-> R3
@@ -56,7 +76,7 @@ flowchart TD
   classDef claim fill:#dcfce7,stroke:#15803d,color:#0f172a,stroke-width:1.5px;
   classDef red fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d,stroke-width:1.5px;
   class D data;
-  class M1,M2,M3,M4,M5 claim;
+  class M1,M2,M3,M4,M5,M6,M7,M8,EXT claim;
   class R1,R2,R3,R4,R5 red;
 ```
 
@@ -98,11 +118,14 @@ Cross-source diagnostics built to **expose risk and guide field auditors**, not 
 
 ## Live Snapshot: How Many Claims Survive Red-Team Scrutiny in Jambi?
 
-Here is the actual outcome of running all 34 automated VVB checks across our Jambi pilot, showing why **honest dMRV catches problems early** instead of hiding them behind uncalibrated proxies [@olofsson2014]:
+Here is the actual outcome of every automated VVB check run on Jambi (Chapters 01 to 08; Chapter 08 runs Module 08 in Gate-0 mode, so its checks test applicability rather than carbon), loaded live from the module outputs and showing why **honest dMRV catches problems early** instead of hiding them behind uncalibrated proxies [@olofsson2014]:
 
 ```{ojs}
 import {withDownload} from "../assets/js/dl.js"
 summary = FileAttachment("../data/summary.json").json()
+jbWrc = FileAttachment("../data/jambi_wrc_ccb/wrc_summary.json").json()
+jbJnr = FileAttachment("../data/jambi_jnr_vm0048/jnr_summary.json").json()
+jbGate = FileAttachment("../data/jambi_vm0033_gate/bc_gate_summary.json").json()
 
 guideVerdictPlot = {
   const mods = [
@@ -110,10 +133,14 @@ guideVerdictPlot = {
     ["02_eo_biophysical", "02. EO Fusion & VM0047"],
     ["03_climate_risk", "03. Climate & NPRT v5"],
     ["04_socioeconomic_safeguards", "04. Socio, PODES & MAUP"],
-    ["05_triangulation_audit", "05. Triangulation & VVB"]
+    ["05_triangulation_audit", "05. Triangulation & VVB"],
+    ["jambi_06", "06. Peatland WRC & CCB"],
+    ["jambi_07", "07. JNR & VM0048"],
+    ["jambi_08", "08. VM0033 Gate 0"]
   ];
+  const checksFor = id => id === "jambi_06" ? jbWrc.twin_track.stress_test.checks : id === "jambi_07" ? jbJnr.twin_track.stress_test.checks : id === "jambi_08" ? jbGate.twin_track.stress_test.checks : summary.modules[id].stress_test.checks;
   const rows = mods.flatMap(([id, label]) => {
-    const chks = summary.modules[id].stress_test.checks;
+    const chks = checksFor(id);
     return [
       {mod: label, status: "PASS", count: chks.filter(c => c.status === "PASS").length},
       {mod: label, status: "WARN (CL)", count: chks.filter(c => c.status === "WARN").length},
@@ -121,12 +148,12 @@ guideVerdictPlot = {
     ];
   });
   return withDownload(Plot.plot({
-    width: Math.min(width, 760), height: 235, marginLeft: 185, marginRight: 20,
+    width: Math.min(width, 760), height: 310, marginLeft: 185, marginRight: 20,
     x: {label: "Automated Red-Team Checks", grid: true, tickFormat: "d"},
     y: {label: null, domain: mods.map(d => d[1])},
     color: {legend: true, domain: ["PASS", "WARN (CL)", "FAIL (CAR)"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
     marks: [Plot.barX(rows, {x: "count", y: "mod", fill: "status", tip: true})]
-  }), "guide-verdict-summary", "Live Jambi stress-test rollup loaded from docs/data/summary.json.");
+  }), "guide-verdict-summary", `Live Jambi stress-test rollup across Chapters 01 to 08 (${mods.reduce((n, [id]) => n + checksFor(id).length, 0)} checks).`);
 }
 ```
 
@@ -134,5 +161,6 @@ guideVerdictPlot = {
 
 * Want to see **where Jambi sits on the map** and inspect the 4 labeled test parcels (`ARR-01`–`ARR-04`)? Read [Area of Interest: The Jambi Pilot Landscape](aoi.qmd).
 * Want to understand **why we keep native resolutions AND a `250 m` grid**? Read [Two Spatial Scales: Native Math vs. 250 m Grid](gridding.qmd).
-* Want to jump straight into the **real Jambi story**? Start with [Case Study Ch 01 - The Peatland Trap](../01-boundaries-and-eligibility.qmd).
+* Want to jump straight into the **real Jambi story**? Start with [Case Study Ch 01 - The Peatland Trap](../01-boundaries-and-eligibility.qmd) and follow it to Ch 08.
+* Want to see the **same modules on other landscapes**? Open [Extension A - Central Kalimantan](../06-peatland-rewetting-ccb.qmd), [Extension B - East Kalimantan](../07-redd-jnr-vm0048.qmd) or [Extension C - Kwale, Kenya](../08-blue-carbon-kenya.qmd).
 * Want to inspect or run the **exact Python algorithms**? Open [Notebooks Overview](../notebooks/index.qmd).

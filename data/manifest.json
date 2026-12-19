@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-16T11:39:35.988079+00:00",
-  "git_commit_sha": "52b12dccbae3d41bb938f6c7be73e2abd5d06e0e",
+  "generated_at_utc": "2026-12-19T08:48:36.119812+00:00",
+  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
   "aoi_id": "muaro_jambi_batanghari_londerang_edge",
   "bbox_wgs84": [
     103.68,
@@ -10,7 +10,7 @@
     -1.34
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 24.9913,
+  "total_size_mb": 24.9897,
   "status": "staged_ready",
   "files": [
     {
@@ -18,7 +18,7 @@
       "path": "data/boundaries/admin_boundaries.parquet",
       "size_mb": 0.0709,
       "sha256": "5c737869b5508d18689476d0243f38d494f663d19d410789513e5c868c392402",
-      "license": "Indonesian Government Open Data (BIG) / CC BY 4.0 fallback (geoBoundaries)",
+      "license": "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)",
       "compliance_level": "audit_ready",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
@@ -36,9 +36,9 @@
     {
       "dataset_id": "climate_historical_fire",
       "path": "data/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0262,
-      "sha256": "5e2f99a760397503d76c51805d14d6dae689b1c3ead80aa3adc5e58aea50cf04",
-      "license": "Copernicus Open Access / NASA & UCSB Public Domain",
+      "size_mb": 0.0287,
+      "sha256": "8a48e568ef8826afae0c2367a4d788f1d55af9e6b6aa22199d371cff248378bb",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
@@ -78,7 +78,7 @@
       "path": "data/eo/jrc_tmf_annual.tif",
       "size_mb": 0.282,
       "sha256": "f4105e9b9bf272b3b99d405ccb16dfcc99b6666d21523ec15b998e0a209eb24d",
-      "license": "CC BY 4.0 (European Commission JRC)",
+      "license": "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
@@ -98,7 +98,7 @@
       "path": "data/eo/sentinel1_rtc_composites.tif",
       "size_mb": 3.9107,
       "sha256": "6d951a853bb86b6509d7b6efc5147a7a528260d8c5f7e95c350de9937dddf685",
-      "license": "Copernicus Open Access",
+      "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
@@ -176,12 +176,12 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/topography/gem15_copdem_fused.tif",
-      "size_mb": 4.9816,
-      "sha256": "b235eae2386805ced76c451fc8c91126f8e9840d3708bfb902042a7b56d25b47",
-      "license": "CC BY 4.0 (GEM-15) + Copernicus Open Access (GLO-30)",
+      "size_mb": 4.9776,
+      "sha256": "e8ae33e596c9cdcd6137f679e57cabacbce1bb30d5937bb6e8f52e29eaa91fe5",
+      "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",
-      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=1.1872)"
+      "source_provenance": "GEE:gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+JRC/GSW1_4(datum_offset_m=0.0)"
     }
   ]
 }

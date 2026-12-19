@@ -26,7 +26,7 @@ NOTE:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import geopandas as gpd
@@ -54,7 +54,20 @@ class HistoricalClimateSummary:
     precip_source_agreement: dict[str, Any]
     observed_baseline_2000_2014: dict[str, float | None]
     spatial_burn_forensics: dict[str, Any] | None
+    unmapped_burn_months: int = 0
+    fire_season_unmapped_years: list[int] = field(default_factory=list)
 
+
+# Calendar months whose SPI Gamma fit fell back to all years because the pre-monitoring baseline
+# was too short (reported so the 'strictly pre-monitoring' claim can be checked).
+SPI_FIT_FALLBACK_MONTHS: set[int] = set()
+
+# MCD64A1 masks both unburned and unmapped pixels in BurnDate, so a month with too few valid
+# observations (QA bit 1, e.g. under the Sep-Nov 2015 smoke haze) reads as 0 ha. Months whose
+# valid-data share of land pixels falls below this threshold are treated as UNMAPPED (NaN), not
+# as zero burn. The 50% cut-off and the Aug-Oct fire-season window are playbook choices.
+MCD64A1_MIN_VALID_PCT: float = 50.0
+FIRE_SEASON_MONTHS: tuple[int, ...] = (8, 9, 10)
 
 def _finite_or_none(val: Any, digits: int = 4) -> float | None:
     """Return rounded float if finite, else None (strict RFC-8259 JSON safety)."""
@@ -138,7 +151,10 @@ def compute_gamma_spi(
         if year_arr is not None and baseline_end_year is not None:
             fit_idx = all_idx[year_arr[all_idx] <= baseline_end_year]
             if len(fit_idx) < min_positive_samples:
+                # NOTE: baseline too short for this calendar month; the Gamma fit falls back to ALL
+                # years (monitoring period included), so this month is NOT strictly pre-monitoring.
                 fit_idx = all_idx
+                SPI_FIT_FALLBACK_MONTHS.add(int(m))
         else:
             fit_idx = all_idx
 
@@ -279,7 +295,7 @@ def analyze_spatial_burn_forensics(
                 near_canals = canals_clean_s.iloc[cand_idx].intersection(burn_env_m)
                 near_canals = near_canals[~near_canals.is_empty].explode(index_parts=False)
                 if len(near_canals):
-                    canal_buf_m = unary_union(near_canals.buffer(canal_proximity_m, quad_segs=6).tolist())
+                    canal_buf_m = unary_union(near_canals.buffer(canal_proximity_m, resolution=6).tolist())
                     canal_buf_ea = (
                         gpd.GeoSeries([canal_buf_m], crs=local_metric_crs)
                         .to_crs(equal_area_crs)
@@ -356,6 +372,15 @@ def analyze_historical_climate_and_fire(
     df["year"] = dt.dt.year
     df["month"] = dt.dt.month
 
+    # Product availability (MCD64A1 image exists) vs. mappability (enough valid observations)
+    df["mcd64a1_product_available"] = df["mcd64a1_burned_ha"].notna()
+    if "mcd64a1_valid_data_pct" in df.columns:
+        valid_pct = pd.to_numeric(df["mcd64a1_valid_data_pct"], errors="coerce")
+        df["mcd64a1_unmapped"] = df["mcd64a1_product_available"] & (valid_pct < MCD64A1_MIN_VALID_PCT)
+    else:
+        df["mcd64a1_unmapped"] = False
+    df.loc[df["mcd64a1_unmapped"], "mcd64a1_burned_ha"] = np.nan
+
     # Fit climatology strictly on pre-monitoring baseline years (prevents monitoring leakage)
     mon_start_year = int(monitoring_start[:4])
     baseline_end_year = mon_start_year - 1 if (df["year"] < mon_start_year).sum() >= 60 else None
@@ -383,7 +408,8 @@ def analyze_historical_climate_and_fire(
     df["drought_severe"] = df["spi_3"] <= -1.5
 
     burn_valid = df["mcd64a1_burned_ha"].notna()
-    missing_burn_months = int((~burn_valid).sum())
+    missing_burn_months = int((~df["mcd64a1_product_available"]).sum())
+    unmapped_burn_months = int(df["mcd64a1_unmapped"].sum())
     is_drought = burn_valid & df["drought_moderate_or_worse"]
     is_transitional = burn_valid & (~df["drought_moderate_or_worse"]) & df["spi_3"].notna() & (df["spi_3"] <= -0.5)
     is_non_drought = burn_valid & (~df["drought_moderate_or_worse"]) & df["spi_3"].notna() & (df["spi_3"] > -0.5)
@@ -409,6 +435,13 @@ def analyze_historical_climate_and_fire(
         "mean_vpd_kpa": _finite_or_none(mon["vpd_kpa"].mean(), 3) if len(mon) else None,
         "min_spi_3": _finite_or_none(mon["spi_3"].min(), 3) if mon["spi_3"].notna().any() else None,
         "drought_months_spi3_le_neg1": int((mon["spi_3"] <= -1.0).sum()),
+        # Same drought rule as the MECE partition above (SPI-3 <= -1.0 OR VPD z >= 1.0)
+        "drought_months_spi_or_vpd_rule": int(mon["drought_moderate_or_worse"].fillna(False).sum()),
+        "burned_ha_in_drought_rule_months": _finite_or_none(
+            mon.loc[mon["drought_moderate_or_worse"].fillna(False), "mcd64a1_burned_ha"].sum(min_count=1), 2
+        )
+        if mon["mcd64a1_burned_ha"].notna().any()
+        else None,
         "total_burned_ha": _finite_or_none(mon["mcd64a1_burned_ha"].sum(min_count=1), 2)
         if mon["mcd64a1_burned_ha"].notna().any()
         else None,
@@ -421,11 +454,17 @@ def analyze_historical_climate_and_fire(
             annual_precip_mm=("chirps_precip_mm", "sum"),
             min_spi_3=("spi_3", "min"),
             max_vpd_kpa=("vpd_kpa", "max"),
-            valid_burn_months=("mcd64a1_burned_ha", lambda s: int(s.notna().sum())),
+            valid_burn_months=("mcd64a1_product_available", lambda s: int(s.sum())),
+            unmapped_months=("mcd64a1_unmapped", lambda s: int(s.sum())),
             burned_ha=("mcd64a1_burned_ha", lambda s: s.sum(min_count=1)),
         )
         .reset_index()
     )
+    season_unmapped = (
+        df[df["month"].isin(FIRE_SEASON_MONTHS)].groupby("year")["mcd64a1_unmapped"].any()
+    )
+    annual["fire_season_unmapped"] = annual["year"].map(season_unmapped).fillna(False).astype(bool)
+    fire_season_unmapped_years = [int(y) for y in annual.loc[annual["fire_season_unmapped"], "year"]]
     complete_fire = annual[annual["valid_burn_months"] == 12].copy()
     partial_fire_years = [int(y) for y in annual.loc[annual["valid_burn_months"] < 12, "year"].tolist()]
 
@@ -452,6 +491,15 @@ def analyze_historical_climate_and_fire(
         "total_climate_years": int(len(annual)),
         "complete_fire_years": int(len(complete_fire)),
         "partial_fire_years": partial_fire_years,
+        "mcd64a1_min_valid_pct_threshold": MCD64A1_MIN_VALID_PCT,
+        "fire_season_months": list(FIRE_SEASON_MONTHS),
+        "years_with_unmapped_fire_season_month": fire_season_unmapped_years,
+        "el_nino_years_with_unmapped_fire_season_month": [y for y in present_en if y in fire_season_unmapped_years],
+        "note": (
+            "Annual burned_ha sums only MAPPED months; months with < "
+            f"{MCD64A1_MIN_VALID_PCT:.0f}% MCD64A1 valid data are excluded (unmapped, not zero). Years listed in "
+            "years_with_unmapped_fire_season_month are lower bounds."
+        ),
     }
 
     # MECE fire attribution totals
@@ -549,4 +597,6 @@ def analyze_historical_climate_and_fire(
         precip_source_agreement=precip_agreement,
         observed_baseline_2000_2014=obs_baseline,
         spatial_burn_forensics=spatial_burn,
+        unmapped_burn_months=unmapped_burn_months,
+        fire_season_unmapped_years=fire_season_unmapped_years,
     )

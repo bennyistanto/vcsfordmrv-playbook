@@ -1,6 +1,6 @@
 ---
-title: "Notebook 06: Jambi Peatland Rewetting (VM0007 WRC & CCB)"
-subtitle: "Live executable Python walkthrough flipping Jambi's 56.2% excluded KHG Batanghari–Mendahara / Londerang peat dome into a VM0007 WRC-RWE + CCB screening run using zero extra datasets"
+title: "Notebook 06: Jambi Peatland Rewetting (VM0007 v1.8 WRC & CCB)"
+subtitle: "Live executable Python walkthrough flipping Jambi's 56.2% excluded KHG Batanghari–Mendahara / Londerang peat dome into a VM0007 v1.8 WRC-RWE + CCB screening run using no extra datasets"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,7 +9,7 @@ execute:
 ---
 
 ::: {.story-hook}
-**Same Jambi `data/` bundle (`24.99 MB`), new Verra standard (`VM0007 WRC + CCB`):** Swap only `--config config/projects/jambi_wrc_ccb.yaml` to run Module 06 on Jambi's `30,425 ha` peatland and `1,983 km` drainage canals! See [Chapter 06](../jambi-06-peatland-rewetting.qmd) for the interactive web story, and [Extension Notebook A](06-peatland-wrc-code.qmd) for Central Kalimantan Block C (`128` built KSE blocks).
+**Same Jambi `data/` bundle, another Verra methodology (`VM0007` v1.8 WRC + CCB):** Swap only `--config config/projects/jambi_wrc_ccb.yaml` to run Module 06 on Jambi's `30,425 ha` peatland and `1,983 km` drainage canals! See [Chapter 06](../jambi-06-peatland-rewetting.qmd) for the interactive web story, and [Extension Notebook A](06-peatland-wrc-code.qmd) for Central Kalimantan Block C (`128` built KSE blocks). The four `JAMBI-WRC` strata are synthetic hand-drawn boxes.
 :::
 
 ## Step 1 - Load Jambi WRC `ProjectContext` & Inspect Staged Peat & Canal Layers
@@ -106,4 +106,4 @@ pd.DataFrame([
 ```
 
 **Re-run CLI:** `python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml`  
-**Next Flagship Notebook:** [Notebook 07 - Jambi JNR & VM0048 Shadow Risk](jambi-07-redd-jnr-code.qmd)
+**Next Flagship Notebook:** [Notebook 07 - Jambi VM0048 / VMD0055 Deforestation Screening](jambi-07-redd-jnr-code.qmd)
