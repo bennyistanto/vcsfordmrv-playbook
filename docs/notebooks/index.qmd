@@ -9,7 +9,7 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on, cell-by-cell execution across 4 landscapes:** While **Case Studies** tells the investigative story with interactive Observable Plot dashboards, every page in **Notebooks** is a **live executable Python notebook** rendered directly against our 4 isolated offline bundles (**70 SHA-256-verified layers, 104.4 MB total**): organized into **Tier 1: Setup & Jambi Core Pipeline (`00`–`05`)** and **Tier 2: Applied Multi-AOI Extensions (`06`–`08`)**!
+**Hands-on, cell-by-cell execution across 4 landscapes:** While **Case Studies** tells the investigative story with interactive Observable Plot dashboards, every page in **Notebooks** is a **live executable Python notebook** rendered directly against our 4 isolated offline bundles (**70 SHA-256-verified layers, 104.5 MB total**): organized into **Tier 1: Setup & Jambi Core Pipeline (`00`–`05`)** and **Tier 2: Applied Multi-AOI Extensions (`06`–`08`)**!
 :::
 
 ## Live Environment & Offline Bundle Health Check

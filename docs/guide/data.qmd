@@ -16,7 +16,7 @@ Every dMRV analysis has an **ideal issuance-ready condition** (the exact ground 
 
 ```{ojs}
 html`<div class="kpi-row">
-  <div class="kpi"><div class="v">4 AOIs / 104.4 MB</div><div class="l">tracked offline bundles: Jambi (34.0), Kalteng (22.9), Kaltim (29.8), Kenya (17.8 MB)</div></div>
+  <div class="kpi"><div class="v">4 AOIs / 104.5 MB</div><div class="l">tracked offline bundles: Jambi (34.0), Kalteng (22.9), Kaltim (29.8), Kenya (17.9 MB)</div></div>
   <div class="kpi"><div class="v">9 Domains</div><div class="l">mapped from ideal target variable to IDN, Kenya, and global fallback</div></div>
   <div class="kpi"><div class="v">0 Secrets</div><div class="l">zero hardcoded local paths, API keys, PII, or restricted commercial licenses</div></div>
   <div class="kpi"><div class="v">3 Tiers</div><div class="l">deterministic catalog lookup: <code>bundled -> local_env -> cloud</code></div></div>
@@ -208,10 +208,10 @@ Every bundled raster and vector is compressed (DEFLATE COGs with overviews, ZSTD
 
 ```{ojs}
 aoiBundles = [
-  {aoi: "Jambi (IDN, Ch 1-8)", mb: 33.95, mode: "Indonesia National + Global"},
+  {aoi: "Jambi (IDN, Ch 1-8)", mb: 33.96, mode: "Indonesia National + Global"},
   {aoi: "Berau (IDN, Ext B)", mb: 29.78, mode: "Indonesia National + Global"},
-  {aoi: "Pulang Pisau (Ext A)", mb: 22.87, mode: "Indonesia National + Global"},
-  {aoi: "Kwale (Kenya, Ext C)", mb: 17.84, mode: "100% Open Global Only"}
+  {aoi: "Pulang Pisau (Ext A)", mb: 22.88, mode: "Indonesia National + Global"},
+  {aoi: "Kwale (Kenya, Ext C)", mb: 17.86, mode: "100% Open Global Only"}
 ]
 
 byDomJambi = Array.from(

@@ -39,8 +39,8 @@ redd_parameters:
   # Single-class range: 183.0 (to mixed dry agriculture) to 456.6 (to bare ground). Program cross-check, all
   # pools, map-based: ER-PD Table 27 forest-conversion emissions / Table A9-4 map areas = 359.6.
   # VMD0055 v1.2 Eq. (18) schedule: share of the EF emitted over 10 years (belowground biomass)
-  ef_belowground_share: 0.194
-  ef_belowground_share_source: "Forest R:S 0.24 (IPCC GPG LULUCF Table 3A.1.8, the dryland-forest value the FCPF EK-JER ER-MR1 uses); the Jambi ER-PD's own ratio was not found in the extracted text, so this is an assumption: 0.24 / 1.24 = 0.194. Applied to the whole stock difference, which errs toward smaller early-year baseline emissions."
+  ef_belowground_share: 0.200
+  ef_belowground_share_source: "Jambi ISFL ER-PD (Nov 2023) Table A6-6 (p. 173) AGB and BGB columns, with the same AOI KLHK 2024 weights as the EF: forest BGB 56.07 of 271.24 t dm/ha, non-forest BGB 23.64 of 109.21; belowground share of the stock difference (56.07 - 23.64) / (271.24 - 109.21) = 0.200 (forest R:S implied 0.261)."
   defor_ef_tco2e_ha: 279.2
   # Degradation EF: ILLUSTRATIVE PLACEHOLDER, used ONLY for the out-of-scope diagnostic. The ER-PD defines degradation
   # as primary -> secondary forest (265.2 dryland, 312.4 swamp tCO2e/ha), but the AOI has no primary forest in

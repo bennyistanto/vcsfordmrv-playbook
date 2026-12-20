@@ -54,10 +54,10 @@ Everything runs offline against small clipped data bundles that ship with the re
 
 | Landscape | Role | Standards tested | Area | Data bundle |
 | :--- | :--- | :--- | ---: | ---: |
-| **Jambi, Sumatra** (Muaro Jambi / Batanghari, `EPSG:32748`) | Flagship, chapters 01 to 08 | VM0047, VMD0054, NPRT, VM0007, VM0048, VM0033 Gate 0, CCB / SD VISta | `54,143 ha` | `33.95 MB`, `29` layers |
-| **Central Kalimantan** (Pulang Pisau, Ex-Mega Rice Project Block C, `EPSG:32750`) | Extension A | VM0007 peat rewetting, CCB | `54,109 ha` | `22.87 MB`, `17` layers |
+| **Jambi, Sumatra** (Muaro Jambi / Batanghari, `EPSG:32748`) | Flagship, chapters 01 to 08 | VM0047, VMD0054, NPRT, VM0007, VM0048, VM0033 Gate 0, CCB / SD VISta | `54,143 ha` | `33.96 MB`, `29` layers |
+| **Central Kalimantan** (Pulang Pisau, Ex-Mega Rice Project Block C, `EPSG:32750`) | Extension A | VM0007 peat rewetting, CCB | `54,109 ha` | `22.88 MB`, `17` layers |
 | **East Kalimantan** (Berau, FCPF REDD+ and nested `PBPH`, `EPSG:32650`) | Extension B | VM0048 avoided deforestation | `54,139 ha` | `29.78 MB`, `14` layers |
-| **Kwale / Gazi Bay, Kenya** (Mikoko Pamoja, `EPSG:32737`) | Extension C | VM0033 blue carbon, CCB / SD VISta | `49,092 ha` | `17.84 MB`, `10` layers |
+| **Kwale / Gazi Bay, Kenya** (Mikoko Pamoja, `EPSG:32737`) | Extension C | VM0033 blue carbon, CCB / SD VISta | `49,092 ha` | `17.86 MB`, `10` layers |
 
 Kenya runs on open global data only, to show the pipeline working without a national adapter.
 

@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-20 14:27 UTC",
+  "generated_utc": "2026-12-20 14:59 UTC",
   "project": {
     "id": "IDN-JAMBI-ARR-PILOT-01",
     "name": "Muaro Jambi / Batanghari Mineral-Upland to Peat-Edge ARR dMRV Pilot",
@@ -53,7 +53,7 @@
     "nprt_future_horizon_end": 2065
   },
   "data_bundle": {
-    "total_size_mb": 33.9505,
+    "total_size_mb": 33.9619,
     "size_budget_mb": 35.0,
     "file_count": 29
   },
@@ -61,7 +61,7 @@
     "01_boundaries_eligibility": {
       "module_id": "01_boundaries_eligibility",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-20T14:18:37.118100+00:00",
+      "generated_at_utc": "2026-12-20T14:57:22.850039+00:00",
       "claim": {
         "compliance_level": "screening_proxy",
         "verra_clauses": [
@@ -84,9 +84,9 @@
           "soilgrids_diagnostic": {
             "source": "ISRIC SoilGrids 2.0, 250 m (Poggio et al. 2021)",
             "band_source": {
-              "ocs_0-30cm_mean": "GEE:projects/soilgrids-isric/ocs_mean",
-              "ocs_0-30cm_Q0.05": "missing (local tiles absent; GEE has no quantiles)",
-              "ocs_0-30cm_Q0.95": "missing (local tiles absent; GEE has no quantiles)",
+              "ocs_0-30cm_mean": "isric:https://files.isric.org/soilgrids/latest/data/ocs/ocs_0-30cm_mean.vrt",
+              "ocs_0-30cm_Q0.05": "isric:https://files.isric.org/soilgrids/latest/data/ocs/ocs_0-30cm_Q0.05.vrt",
+              "ocs_0-30cm_Q0.95": "isric:https://files.isric.org/soilgrids/latest/data/ocs/ocs_0-30cm_Q0.95.vrt",
               "soc_0-5cm_mean": "local:soc/soc_0-5cm_mean.vrt",
               "soc_5-15cm_mean": "local:soc/soc_5-15cm_mean.vrt",
               "soc_15-30cm_mean": "local:soc/soc_15-30cm_mean.vrt",
@@ -106,16 +106,20 @@
               "cfvo_60-100cm_mean": "local:cfvo/cfvo_60-100cm_mean.vrt",
               "cfvo_100-200cm_mean": "local:cfvo/cfvo_100-200cm_mean.vrt"
             },
-            "valid_pixels": 8531,
+            "valid_pixels": 8574,
             "aoi_median": {
               "ocs_0_30cm_t_ha": 48.0,
               "soc_0_5cm_g_kg": 232.0,
               "bdod_0_5cm_g_cm3": 1.06,
-              "layer_rebuilt_stock_0_30cm_t_ha": 809.35
+              "layer_rebuilt_stock_0_30cm_t_ha": 809.35,
+              "ocs_0_30cm_q05_q95_t_ha": [
+                11.0,
+                108.0
+              ]
             },
             "consistency": {
-              "median_ratio_layer_rebuilt_to_ocs": 16.52,
-              "pearson_r": 0.034,
+              "median_ratio_layer_rebuilt_to_ocs": 16.53,
+              "pearson_r": 0.03,
               "formula": "sum over 0-5, 5-15, 15-30 cm of SOC(g/kg) x BD(g/cm3) x (1 - CF) x thickness(cm) x 0.1"
             },
             "peat_vs_mineral": {

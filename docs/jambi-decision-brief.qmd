@@ -333,12 +333,15 @@ html`<div class="kpi-grid">${facts.map(f => html`<div class="kpi-card"><div clas
 
 ## 9. What Is at Stake {#what-is-at-stake}
 
-Decision makers ask three questions: how much carbon, what is it worth, and what could wipe it out. The figures below multiply this page's screening tonnes by two cited prices. They show the size of the decision, not a revenue forecast or a valuation.
+Decision makers ask three questions: how much carbon, what is it worth, and what could wipe it out. The figures below multiply this page's screening tonnes by three cited prices: the results-based payment price these provinces agreed, the 2026 market price for forest-avoidance credits in Southeast Asia, and the World Bank's economic cost of carbon. They show the size of the decision, not a revenue forecast or a valuation.
 
 ```{ojs}
 //| echo: false
 price5 = valuation.rbp_price_usd_per_tco2e.value
 price40 = valuation.economic_cost_of_carbon_usd_per_tco2e.value
+priceMkt = valuation.market_avoidance_sea_usd_per_tco2e.value
+priceMktLow = valuation.market_avoidance_sea_usd_per_tco2e.low
+priceArr = valuation.market_arr_usd_per_tco2e.value
 fxIdr = valuation.usd_idr_jisdor.value
 usdM = v => (v / 1e6).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1})
 usd0 = v => Math.round(v).toLocaleString("en-US")
@@ -351,7 +354,7 @@ fireT = wrcBudget.fire_reversal_payback.single_fire_tco2e_per_ha
 fireYrs = wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out
 audT = nest.aoi_aud_baseline_tco2e_yr
 erpPerT = valuation.jambi_erp_cost_usd_m.value / valuation.jambi_erp_target_mtco2e.value
-html`<div class="story-hook">${md`**The prize:** rewetting all **${fmt.int(wrcBudget.drained_peat_ha)} ha** of drained peat in this landscape could avoid about **${tMt(wrcCeiling)} tCO₂e a year**. At the **US$${price5} per tonne** the World Bank's carbon funds agreed with Jambi and East Kalimantan, that is about **US$${usdM(wrcCeiling * price5)} million (Rp ${idrBn(wrcCeiling * price5)} billion) a year**; at the World Bank's own US$${price40} cost of carbon it is US$${usdM(wrcCeiling * price40)} million.
+html`<div class="story-hook">${md`**The prize:** rewetting all **${fmt.int(wrcBudget.drained_peat_ha)} ha** of drained peat in this landscape could avoid about **${tMt(wrcCeiling)} tCO₂e a year**. At the **US$${price5} per tonne** the World Bank's carbon funds agreed with Jambi and East Kalimantan, that is about **US$${usdM(wrcCeiling * price5)} million (Rp ${idrBn(wrcCeiling * price5)} billion) a year**. At the **nearly US$${priceMkt}** that forest-avoidance credits from Southeast Asia fetched in April 2026, it is **US$${usdM(wrcCeiling * priceMkt)} million (Rp ${idrBn(wrcCeiling * priceMkt)} billion)**.
 
 **The catch:** only **${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha** sits next to a working canal block today (about US$${usdM(reachT * price5)} million a year), and no water-table record yet proves it is wet.
 
@@ -362,13 +365,13 @@ html`<div class="story-hook">${md`**The prize:** rewetting all **${fmt.int(wrcBu
 //| echo: false
 html`<div class="kpi-grid">
   <div class="kpi-card"><div class="kpi-val">${tMt(wrcCeiling)} tCO₂e/yr</div><div class="kpi-lbl">rewetting ceiling: all ${fmt.int(wrcBudget.drained_peat_ha)} ha of drained peat, IPCC Tier 1, before deductions (Ch 06)</div></div>
-  <div class="kpi-card"><div class="kpi-val">US$${usdM(wrcCeiling * price5)}-${usdM(wrcCeiling * price40)} M/yr</div><div class="kpi-lbl">that ceiling at US$${price5} (results-based payment price) to US$${price40} (World Bank cost of carbon) per tonne</div></div>
+  <div class="kpi-card"><div class="kpi-val">US$${usdM(wrcCeiling * price5)}-${usdM(wrcCeiling * priceMkt)} M/yr</div><div class="kpi-lbl">that ceiling at US$${price5} (results-based payment price) to US$${priceMkt} (Southeast Asian market, April 2026) per tonne; US$${usdM(wrcCeiling * price40)} M at the US$${price40} cost of carbon</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${usd0(netHa * price5)} /ha/yr</div><div class="kpi-lbl">one rewetted hectare at US$${price5}/t (Rp ${idrM(netHa * price5)} million), from ${fmt.d2(netHa)} tCO₂e/ha/yr</div></div>
   <div class="kpi-card warn"><div class="kpi-val">US$${usdM(reachT * price5)} M/yr</div><div class="kpi-lbl">what is within reach today: ${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha next to a working canal block, unverified</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${usdM(audT * price5)} M/yr</div><div class="kpi-lbl">if all deforestation in the AOI stopped: ${tMt(audT)} tCO₂e/yr at US$${price5} (Ch 07)</div></div>
   <div class="kpi-card danger"><div class="kpi-val">US$${usd0(fireT * price5)} /ha</div><div class="kpi-lbl">lost when one hectare of peat burns once: ${fmt.int(fireT)} tCO₂e, ${fmt.d1(fireYrs)} years of benefit (Ch 06)</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${erpPerT.toFixed(2)} /t</div><div class="kpi-lbl">what Jambi's own ER Program budgets per tonne of its target (US$${valuation.jambi_erp_cost_usd_m.value} M for ${valuation.jambi_erp_target_mtco2e.value} MtCO₂e), against a US$${price5} price</div></div>
-  <div class="kpi-card danger"><div class="kpi-val">Not computable</div><div class="kpi-lbl">tree planting (VM0047): removals need field plots before any tonne can be counted (Ch 02)</div></div>
+  <div class="kpi-card danger"><div class="kpi-val">Not computable</div><div class="kpi-lbl">tree planting (VM0047): its credits fetch the highest nature-based price (US$${priceArr}/t average in 2025), but removals need field plots before any tonne can be counted (Ch 02)</div></div>
 </div>`
 ```
 
@@ -378,24 +381,25 @@ stakeRows = [
   {k: "Peat rewetting: all drained peat (ceiling)", t: wrcCeiling, c: "#2d6a4f"},
   {k: "Peat rewetting: near a working canal block today", t: reachT, c: "#d97706"},
   {k: "Avoided deforestation: all AOI deforestation stopped", t: audT, c: "#0369a1"}
-].map(d => ({...d, lo: d.t * price5 / 1e6, hi: d.t * price40 / 1e6}))
+].map(d => ({...d, lo: d.t * price5 / 1e6, mkt: d.t * priceMkt / 1e6, hi: d.t * price40 / 1e6}))
 withDownload(Plot.plot({
   width: Math.min(width, 760), height: 200, marginLeft: 330, marginRight: 70,
-  x: {label: "US$ million per year (low = US$5/t, high = US$40/t)", grid: true},
+  x: {label: `US$ million per year: US$${price5}/t results-based price, US$${priceMkt}/t 2026 market (ringed), US$${price40}/t cost of carbon`, grid: true},
   y: {label: null, domain: stakeRows.map(d => d.k)},
   marks: [
     Plot.barX(stakeRows, {x1: "lo", x2: "hi", y: "k", fill: "c", fillOpacity: 0.35, rx: 3}),
-    Plot.dot(stakeRows, {x: "lo", y: "k", fill: "c", r: 5, tip: true, title: d => `${tMt(d.t)} tCO₂e/yr\nUS$${d.lo.toFixed(1)} M at US$${price5}/t (Rp ${idrBn(d.t * price5)} bn)\nUS$${d.hi.toFixed(1)} M at US$${price40}/t`}),
+    Plot.dot(stakeRows, {x: "lo", y: "k", fill: "c", r: 5, tip: true, title: d => `${tMt(d.t)} tCO₂e/yr\nUS$${d.lo.toFixed(1)} M at US$${price5}/t (Rp ${idrBn(d.t * price5)} bn)\nUS$${d.mkt.toFixed(1)} M at US$${priceMkt}/t (Rp ${idrBn(d.t * priceMkt)} bn)\nUS$${d.hi.toFixed(1)} M at US$${price40}/t`}),
     Plot.dot(stakeRows, {x: "hi", y: "k", fill: "c", r: 5}),
-    Plot.text(stakeRows, {x: "hi", y: "k", text: d => `US$${d.lo.toFixed(1)}-${d.hi.toFixed(1)} M`, dx: 8, textAnchor: "start", fill: "currentColor", fontSize: 11}),
+    Plot.dot(stakeRows, {x: "mkt", y: "k", stroke: "currentColor", strokeWidth: 2, fill: "c", r: 7}),
+    Plot.text(stakeRows, {x: "hi", y: "k", text: d => `US$${d.lo.toFixed(1)} / ${d.mkt.toFixed(1)} / ${d.hi.toFixed(1)} M`, dx: 8, textAnchor: "start", fill: "currentColor", fontSize: 11}),
     Plot.ruleX([0])
   ]
-}), "jambi-brief-what-is-at-stake", `Annual value of the screening tonnes at two cited prices, gross: before the uncertainty deduction, the NPRT buffer, leakage and benefit sharing. Exchange rate Rp ${fxIdr.toLocaleString("en-US")} per US$ (JISDOR, ${valuation.usd_idr_jisdor.date}).`)
+}), "jambi-brief-what-is-at-stake", `Annual value of the screening tonnes at three cited prices, gross: before the uncertainty deduction, the NPRT buffer, leakage and benefit sharing. Exchange rate Rp ${fxIdr.toLocaleString("en-US")} per US$ (JISDOR, ${valuation.usd_idr_jisdor.date}).`)
 ```
 
-**What these figures leave out.** They are gross screening tonnes for the whole AOI, not a project. Before any sale, a project deducts the uncertainty discount, the NPRT buffer and leakage, shares benefits with the jurisdiction and communities (Section 4 shows those deductions for avoided deforestation), and pays for field monitoring, validation and verification. The avoided-deforestation row assumes every hectare of deforestation stops, which no project achieves. The rewetting rows use IPCC Tier 1 factors and no water-table data. No voluntary-market price is used: the Ecosystem Marketplace price report could not be read during this review.
+**What these figures leave out.** They are gross screening tonnes for the whole AOI, not a project. Before any sale, a project deducts the uncertainty discount, the NPRT buffer and leakage, shares benefits with the jurisdiction and communities (Section 4 shows those deductions for avoided deforestation), and pays for field monitoring, validation and verification. The avoided-deforestation row assumes every hectare of deforestation stops, which no project achieves. The rewetting rows use IPCC Tier 1 factors and no water-table data. Market prices move: the Southeast Asian avoidance price doubled from US$6 to nearly US$12 between July 2025 and April 2026, which the World Bank links partly to Indonesia's suspension of avoided-deforestation credit exports until October 2025, and no price is quoted for peat rewetting credits as such.
 
-**Sources.** US$5/tCO₂e: the BioCF-ISFL Letter of Intent for Jambi caps the purchase at 14 MtCO₂e for up to USD 70 million (ER-PD p. 58) [@isfl_jambi_erpd2023], and the FCPF agreement for East Kalimantan pays US$5/tCO₂e for up to 22 MtCO₂e (PAD para. 32) [@wb_ekjer_pad2020]. US$40/tCO₂e: the "conservative cost of carbon" in the same PAD's economic analysis (para. 56), a social value rather than a market price. The 2015 fire cost comes from the PAD (para. 7), citing World Bank (2016). Jambi ER Program cost (USD 40.9 million) and target (19 MtCO₂e, July 2020 to June 2025): ER-PD p. 20, Table 3, and p. 58. Exchange rate: Bank Indonesia JISDOR of 18 December 2026, Rp 18,423 per US$ [@bi_jisdor]. All values are in `docs/data/brief_valuation_inputs.json`.
+**Sources.** US$5/tCO₂e: the BioCF-ISFL Letter of Intent for Jambi caps the purchase at 14 MtCO₂e for up to USD 70 million (ER-PD p. 58) [@isfl_jambi_erpd2023], and the FCPF agreement for East Kalimantan pays US$5/tCO₂e for up to 22 MtCO₂e (PAD para. 32) [@wb_ekjer_pad2020]. Market prices: nature-based avoidance credits in Southeast Asia rose from US$6/tCO₂e (July 2025) to nearly US$12/tCO₂e (April 2026), and ARR credits averaged US$14/tCO₂e in 2025 (World Bank *State and Trends of Carbon Pricing 2026*, Section 3.4, p. 49, AlliedOffsets data) [@wb_state_trends_2026]. US$40/tCO₂e: the "conservative cost of carbon" in the PAD's economic analysis (para. 56), a social value rather than a market price. The 2015 fire cost comes from the PAD (para. 7), citing World Bank (2016). Jambi ER Program cost (USD 40.9 million) and target (19 MtCO₂e, July 2020 to June 2025): ER-PD p. 20, Table 3, and p. 58. Exchange rate: Bank Indonesia JISDOR of 18 December 2026, Rp 18,423 per US$ [@bi_jisdor]. All values are in `docs/data/brief_valuation_inputs.json`.
 
 ## 10. Caveats
 
@@ -406,7 +410,7 @@ withDownload(Plot.plot({
 - **Illustrative factors.** The buffer, leakage and jurisdiction shares in Section 4 are placeholders set in the project configs. The deforestation emission factor (279.2 tCO₂e/ha) is derived from the Jambi ER-PD's carbon stocks weighted by the AOI's land cover [@isfl_jambi_erpd2023]; it is not a field-measured stock for these parcels.
 - **Playbook rules.** Thresholds such as the 50% MODIS valid-data cut-off and the VM0033 Gate 0 coast-distance rule are playbook choices, stated in the code and the chapters.
 - **Known gaps.** The Stocking Index has not been validated against field plots (VM0047 Appendix 1, A1.5; audit finding MA-10), and water-table loggers, soil cores and salinity records, BRWA customary-territory maps, ESDM mining-permit areas (WIUP) and GBIF biodiversity records are not yet in the data (audit section 13). These need field work or outside sources, not more desk analysis.
-- **Money figures.** Section 9 multiplies gross screening tonnes by two cited prices; it is a size indicator, not a revenue forecast, and it leaves out deductions, benefit sharing and project costs.
+- **Money figures.** Section 9 multiplies gross screening tonnes by three cited prices; it is a size indicator, not a revenue forecast, and it leaves out deductions, benefit sharing and project costs.
 :::
 
 ---

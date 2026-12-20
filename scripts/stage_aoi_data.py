@@ -1507,6 +1507,7 @@ SOILGRIDS_BANDS: tuple[str, ...] = (
     *(f"{p}_{d}_mean" for p in ("soc", "bdod", "cfvo") for d in SOILGRIDS_DEPTHS),
 )
 SOILGRIDS_NODATA = -32768
+SOILGRIDS_ISRIC_URL = "https://files.isric.org/soilgrids/latest/data"
 
 
 def stage_local_soilgrids(
@@ -1524,8 +1525,9 @@ def stage_local_soilgrids(
       earth, cg/cm3; `cfvo_<depth>_mean`: coarse fragments, cm3/dm3, for the six standard depths.
 
     Each band is read from the local VRT copy first, warped (nearest) onto a `scale_m` grid in `metric_crs`.
-    A band whose local tiles are missing is read from the GEE asset `projects/soilgrids-isric/<prop>_mean`
-    (means only; GEE has no quantiles), and a quantile band with no local tiles is left as nodata. The
+    A band whose local tiles are missing is read for the AOI window from ISRIC's public copy of the same VRTs
+    (`SOILGRIDS_ISRIC_URL`, GDAL /vsicurl/); if that fails, a mean band falls back to the GEE asset
+    `projects/soilgrids-isric/<prop>_mean` (GEE has no quantiles) and a quantile band is left as nodata. The
     source of every band is returned in `band_source`.
     """
     from rasterio.vrt import WarpedVRT
@@ -1553,8 +1555,21 @@ def stage_local_soilgrids(
                 continue
             except rasterio.errors.RasterioIOError:
                 pass
+        # ISRIC's own public copy of the same VRTs, read for this window only (GDAL /vsicurl/).
+        remote = f"{SOILGRIDS_ISRIC_URL}/{prop}/{band}.vrt"
+        try:
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".vrt,.tif"), \
+                    rasterio.open(f"/vsicurl/{remote}") as src, WarpedVRT(
+                        src, crs=metric_crs, transform=transform, width=width, height=height,
+                        resampling=Resampling.nearest, src_nodata=src.nodata, nodata=SOILGRIDS_NODATA,
+                    ) as v:
+                stack[i] = v.read(1).astype(np.int16)
+            band_source[band] = f"isric:{remote}"
+            continue
+        except rasterio.errors.RasterioIOError:
+            pass
         if not band.endswith("_mean"):
-            band_source[band] = "missing (local tiles absent; GEE has no quantiles)"
+            band_source[band] = "missing (local tiles and ISRIC server unavailable; GEE has no quantiles)"
             continue
         if ee is None:
             ee = _init_ee()
@@ -3243,10 +3258,14 @@ def main(argv: list[str] | None = None) -> int:
             bbox, data_dir / "soil" / "soilgrids_v2.tif",
             Path(sg_raw) if sg_raw else None, metric_crs=metric_crs,
         )
-        n_local = sum(v.startswith("local") for v in results["soilgrids_v2"]["band_source"].values())
+        srcs = list(results["soilgrids_v2"]["band_source"].values())
+        n_local = sum(v.startswith("local") for v in srcs)
+        n_isric = sum(v.startswith("isric") for v in srcs)
+        n_gee = sum(v.startswith("GEE") for v in srcs)
         provenance_overrides["soilgrids_v2"] = (
-            f"ISRIC SoilGrids 2.0 250 m; {n_local} of {len(SOILGRIDS_BANDS)} bands from the local copy "
-            "(files.isric.org/soilgrids/latest/data), the rest from GEE projects/soilgrids-isric (see band_source tag)"
+            f"ISRIC SoilGrids 2.0 250 m; of {len(SOILGRIDS_BANDS)} bands, {n_local} from the local copy, {n_isric} read "
+            f"for the AOI window from {SOILGRIDS_ISRIC_URL}, {n_gee} from GEE projects/soilgrids-isric "
+            "(see band_source tag)"
         )
 
     if "local_gmw_v4112" in selected:

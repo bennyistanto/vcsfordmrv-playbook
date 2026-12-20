@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-20T13:47:53.627222+00:00",
-  "git_commit_sha": "da3c3acbd403d193ae6c072f338549c12427b5e4",
+  "generated_at_utc": "2026-12-20T14:48:44.671048+00:00",
+  "git_commit_sha": "e097b8683455e5313660eb40011f6e9f821db375",
   "aoi_id": "pulang_pisau_jabiren_block_c_peat",
   "bbox_wgs84": [
     114.06,
@@ -10,7 +10,7 @@
     -2.42
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 22.8691,
+  "total_size_mb": 22.8825,
   "status": "staged_ready",
   "files": [
     {
@@ -166,12 +166,12 @@
     {
       "dataset_id": "soilgrids_v2",
       "path": "data/aois/kalteng_wrc_ccb/soil/soilgrids_v2.tif",
-      "size_mb": 0.2651,
-      "sha256": "88e63c6ec6c42e8bb7e11ec7c2bf9524094b0717dcd4d48f029ef3732fcc6487",
+      "size_mb": 0.2785,
+      "sha256": "1bcdbcd35dc5fafa85d7f13fdb9e54d07937910e519ba6074cb3657a190c42a6",
       "license": "CC BY 4.0; cite Poggio et al. (2021) SOIL 7:217-240, doi:10.5194/soil-7-217-2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "ISRIC SoilGrids 2.0 250 m; 18 of 21 bands from the local copy (files.isric.org/soilgrids/latest/data), the rest from GEE projects/soilgrids-isric (see band_source tag)"
+      "source_provenance": "ISRIC SoilGrids 2.0 250 m; of 21 bands, 18 from the local copy, 3 read for the AOI window from https://files.isric.org/soilgrids/latest/data, 0 from GEE projects/soilgrids-isric (see band_source tag)"
     },
     {
       "dataset_id": "topography_gem15_copdem",

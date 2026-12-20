@@ -1,5 +1,5 @@
 {
-  "total_size_mb": 33.9505,
+  "total_size_mb": 33.9619,
   "size_budget_mb": 35.0,
   "file_count": 29,
   "aoi_id": "muaro_jambi_batanghari_londerang_edge",
@@ -175,9 +175,9 @@
       "local_env_var": "VCS_LOCAL_SOILGRIDS_DIR",
       "cloud_fallback": "GEE:projects/soilgrids-isric/<property>_mean (means only)",
       "modules": "01_boundaries_eligibility, 06_peatland_wrc_ccb",
-      "size_mb": 0.2596,
-      "sha256_short": "8a1e11442686",
-      "source_provenance": "ISRIC SoilGrids 2.0 250 m; 18 of 21 bands from the local copy (files.isric.org/soilgrids/latest/data), the rest from GEE projects/soilgrids-isric (see band_source tag)",
+      "size_mb": 0.271,
+      "sha256_short": "65f158f05430",
+      "source_provenance": "ISRIC SoilGrids 2.0 250 m; of 21 bands, 18 from the local copy, 3 read for the AOI window from https://files.isric.org/soilgrids/latest/data, 0 from GEE projects/soilgrids-isric (see band_source tag)",
       "note": "Diagnostic only. On the Jambi and Kalteng AOIs it does not separate mapped peat from mineral soil, and its 0-30 cm stock disagrees with the stock rebuilt from its own layer bands (src/vcsdmrv/soilgrids.py). Staged with --layers local_soilgrids; the band_source tag records which bands came from the local copy and which from GEE. Quantile bands are nodata where the local tiles are missing."
     },
     {

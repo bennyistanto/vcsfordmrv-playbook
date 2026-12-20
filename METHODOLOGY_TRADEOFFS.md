@@ -9,7 +9,7 @@ This reference documents why `vcsfordmrv-playbook` chooses each primary dataset,
 ## 1. Core Architectural Tradeoffs
 
 ### 1.1 Bundled `data/`-First vs. Live Cloud Streaming
-* **Choice:** Track clipped, compressed pilot AOI layers (~33.95 MB across 29 open-licensed/disseminated assets; raw SILASTIK `.dbf` archives are never committed, only clipped, non-PII recoded village indicators) under `data/` with SHA-256 checksums in `data/manifest.json`, resolved via `config/catalog.yaml` (`bundled_first -> local_override -> cloud_fallback`).
+* **Choice:** Track clipped, compressed pilot AOI layers (~33.96 MB across 29 open-licensed/disseminated assets; raw SILASTIK `.dbf` archives are never committed, only clipped, non-PII recoded village indicators) under `data/` with SHA-256 checksums in `data/manifest.json`, resolved via `config/catalog.yaml` (`bundled_first -> local_override -> cloud_fallback`).
 * **Why:** Guarantees 100% offline, reproducible execution of all 5 modules, unit tests, and the interactive Quarto site without requiring readers to set up Google Earth Engine credentials or download multi-gigabyte archives.
 * **Tradeoff:** Clipped assets cover the Jambi pilot AOI plus its 10 km outer buffer only. Expanding to a new project requires running `scripts/stage_aoi_data.py` with local/cloud paths supplied through git-ignored `.env`.
 * **License Guardrail:** Datasets with restrictive or non-commercial redistribution terms (e.g., raw WDPA polygons, FABDEM `CC BY-NC-SA 4.0`, proprietary high-resolution imagery) are excluded from the tracked bundle and supported only as optional local/cloud staging inputs.

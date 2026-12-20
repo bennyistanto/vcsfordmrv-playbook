@@ -61,7 +61,7 @@ df_manifest = pd.DataFrame(rows).sort_values(["domain", "size_mb"], ascending=[T
 df_manifest
 ```
 
-Let's visualize how our **33.95 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
+Let's visualize how our **33.96 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
 
 ```{python}
 import matplotlib.pyplot as plt

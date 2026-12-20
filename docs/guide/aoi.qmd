@@ -64,7 +64,7 @@ Most carbon tutorials hardcode one simple polygon where everything passes cleanl
 | **Flagship: Muaro Jambi / Batanghari** | Sumatra, Indonesia (`EPSG:32748`) | `54,143 ha` (`34.0 MB`, `29` layers) | Full 8-Chapter Suite (`VM0047`, `VM0007 WRC`, `JNR + VM0048`, `CCB / SD VISta`) | Mineral ARR vs. `56.2%` peat (`1,983 km` canals), `49` concessions (BioCF-ISFL `PBPH` nesting), `29` PODES villages → [Start Ch 01](../01-boundaries-and-eligibility.qmd) |
 | **Extension A: Pulang Pisau (Block C)** | Central Kalimantan (`EPSG:32750`) | `54,109 ha` (`22.9 MB`, `17` layers) | `VM0007` WRC-RWE + `CCB v3.1` + GoI PP `57/2016` | Deep peat (`45% ≥3 m`), `607 km` Ex-Mega Rice canals, `128` KSE vs. `1,025` SBO boreholes → [Extension A](../06-peatland-rewetting-ccb.qmd) |
 | **Extension B: Berau (Lesan Corridor)** | East Kalimantan (`EPSG:32650`, North!) | `54,139 ha` (`29.8 MB`, `14` layers) | `VM0048` + `VMD0055 v1.2` / `VT0007` + Perpres `110/2025` | Avoided unplanned deforestation only (`3.55 ha/yr`), `8` synthetic `PBPH` units, VT0007 benchmark retained → [Extension B](../07-redd-jnr-vm0048.qmd) |
-| **Extension C: Kwale / Gazi & Funzi Bay** | Coastal Kenya (`EPSG:32737`, Africa!) | `49,092 ha` (`17.8 MB`, `10` open global layers) | `VM0033 v2.1` + `CCB Gold` + `SD VISta` | 100% open global portability, brackish `<18 ppt` CH₄ cliff, `42.2%` 2065 SLR squeeze → [Extension C](../08-blue-carbon-kenya.qmd) |
+| **Extension C: Kwale / Gazi & Funzi Bay** | Coastal Kenya (`EPSG:32737`, Africa!) | `49,092 ha` (`17.9 MB`, `10` open global layers) | `VM0033 v2.1` + `CCB Gold` + `SD VISta` | 100% open global portability, brackish `<18 ppt` CH₄ cliff, `42.2%` 2065 SLR squeeze → [Extension C](../08-blue-carbon-kenya.qmd) |
 
 ---
 
@@ -289,7 +289,7 @@ Inputs.table(pTable, {
 
 Why do our **Cross-AOI Extensions (A, B, C)** feature Central Kalimantan, East Kalimantan, and Coastal Kenya instead of running everything solely in Jambi? **To prove modularity in both dimensions:**
 
-1. **Same-AOI Multi-Standard Proof (Jambi Flagship):** Using **no extra datasets beyond the PRIMS rewetting layer** (just swapping the `--config` YAML on Jambi's existing `33.95 MB` `data/` bundle) both **Module 06 (`VM0007 WRC-RWE + CCB`)** and **Module 07 (`JNR + VM0048 / VT0007`)** execute cleanly on Jambi's `56.2%` Londerang peat dome and World Bank **BioCF-ISFL** jurisdictional corridor! *(Only Module 08 `VM0033` Coastal Blue Carbon cannot run on inland Muaro Jambi, because the site sits ~80 km inland with zero intertidal mangroves, making Kwale, Kenya essential to prove coastal biome & cross-continent transferability.)*
+1. **Same-AOI Multi-Standard Proof (Jambi Flagship):** Using **no extra datasets beyond the PRIMS rewetting layer** (just swapping the `--config` YAML on Jambi's existing `33.96 MB` `data/` bundle) both **Module 06 (`VM0007 WRC-RWE + CCB`)** and **Module 07 (`JNR + VM0048 / VT0007`)** execute cleanly on Jambi's `56.2%` Londerang peat dome and World Bank **BioCF-ISFL** jurisdictional corridor! *(Only Module 08 `VM0033` Coastal Blue Carbon cannot run on inland Muaro Jambi, because the site sits ~80 km inland with zero intertidal mangroves, making Kwale, Kenya essential to prove coastal biome & cross-continent transferability.)*
 2. **Cross-AOI & Cross-Continent Transfer Proof (Kalteng, Kaltim, Kenya):** Running the exact same Python modules across **different provinces, UTM zones (`32748` / `32750` / `32650` / `32737`), hemispheres, and continents** proves zero hardcoded geography, while showcasing real-world features Jambi's AOI lacks or has little of (`129` mapped BRGM `KSE` canal blocks, separated from `SBO` fire boreholes, and `7` groundwater-level stations in Pulang Pisau, against `44` blocks and no station in Jambi; intact `89%` Dipterocarp FCPF forest in Berau; intertidal mangroves & `GlobalFallback` mode in Kenya).
 
 ::: {.callout-note}
@@ -321,7 +321,7 @@ transferRows = [
   {
     mod: "Module 08 - VM0033 Blue Carbon + SD VISta",
     jambi: "Inapplicable - 0 ha mapped mangrove in the Muaro Jambi AOI, which lies 35.4 km (± 5 km) from the nearest coastline, so a blue-carbon run needs a coastal AOI.",
-    ext: `Kwale / Gazi Bay, Kenya (EPSG:32737, Africa): ${fmt.int(kb.aoi_summary.mangrove_2021_ha)} ha mangroves (2021) + ${fmt.int(kb.aoi_summary.restorable_intertidal_ha)} ha restorable flats on open global data (17.8 MB) • -${kb.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}% brackish CH₄ haircut • ${kb.aoi_summary.coastal_squeeze_risk_pct}% 2065 SLR squeeze`
+    ext: `Kwale / Gazi Bay, Kenya (EPSG:32737, Africa): ${fmt.int(kb.aoi_summary.mangrove_2021_ha)} ha mangroves (2021) + ${fmt.int(kb.aoi_summary.restorable_intertidal_ha)} ha restorable flats on open global data (17.9 MB) • -${kb.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}% brackish CH₄ haircut • ${kb.aoi_summary.coastal_squeeze_risk_pct}% 2065 SLR squeeze`
   }
 ]
 
@@ -346,7 +346,7 @@ html`<table class="table table-sm" style="font-size:0.86rem;">
 Reproduce the same-AOI Jambi cross-tests locally anytime with a single config swap:
 
 ```bash
-# Same Jambi Flagship data/ bundle (33.95 MB), three different Verra standards:
+# Same Jambi Flagship data/ bundle (33.96 MB), three different Verra standards:
 python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml --no-web-export
 python -m modules.07_redd_jnr_vm0048.run  --config config/projects/jambi_jnr_vm0048.yaml --no-web-export
 ```
