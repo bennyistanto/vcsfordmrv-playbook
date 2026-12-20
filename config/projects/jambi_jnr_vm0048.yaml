@@ -22,6 +22,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32748"
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
 
 data_mode:
   resolution_order: ["bundled", "local_env", "cloud"]
@@ -31,12 +32,20 @@ data_mode:
   web_export_subdir: "jambi_jnr_vm0048"
 
 redd_parameters:
-  # ILLUSTRATIVE PLACEHOLDER deforestation EF (tCO2e/ha). No primary source was found for this value in the
-  # playbook; VMD0055 requires stratum-specific stocks (VMD0001-VMD0005) from field plots. Do not cite.
-  illustrative_placeholder_defor_ef_tco2e_ha: 550.0
-  # ILLUSTRATIVE PLACEHOLDER degradation EF (tCO2e/ha), used ONLY for the out-of-scope degradation diagnostic:
-  # degradation is not creditable under VM0048 v1.0 (degradation module under development).
-  illustrative_placeholder_degradation_ef_tco2e_ha: 110.0
+  # Deforestation EF (tCO2e/ha, living biomass AGB+BGB) by the Jambi ISFL ER-PD's own stock-difference rule
+  # (Nov 2023, Sect. 4.5.1; stocks Table A6-6 from the 2nd FREL; CF 0.47; x 44/12), weighted by the AOI's
+  # KLHK 2024 land cover: forest 271.24 t/ha (229 ha secondary dryland 285.67, 178 ha secondary swamp 252.61)
+  # minus the non-forest mix 109.21 t/ha (152,455 ha; open water and timber plantation excluded) = 279.2.
+  # Single-class range: 183.0 (to mixed dry agriculture) to 456.6 (to bare ground). Program cross-check, all
+  # pools, map-based: ER-PD Table 27 forest-conversion emissions / Table A9-4 map areas = 359.6.
+  defor_ef_tco2e_ha: 279.2
+  # Degradation EF: ILLUSTRATIVE PLACEHOLDER, used ONLY for the out-of-scope diagnostic. The ER-PD defines degradation
+  # as primary -> secondary forest (265.2 dryland, 312.4 swamp tCO2e/ha), but the AOI has no primary forest in
+  # KLHK 2024, so no ER-PD factor fits JRC TMF canopy disturbance here.
+  degradation_ef_tco2e_ha: 110.0
+  ef_basis: "jambi_erpd_stock_difference_aoi_weighted"
+  degradation_ef_basis: "illustrative_placeholder"
+  ef_source: "Jambi ISFL ER-PD (Nov 2023), Table A6-6 stocks (2nd FREL) and Sect. 4.5.1 stock-difference rule, weighted by AOI KLHK 2024 land cover: (271.24 - 109.21) t dm/ha x 0.47 x 44/12 = 279.2 tCO2e/ha. Degradation 110 is a placeholder (ER-PD degradation = primary to secondary forest; none in the AOI). Read from the Wayback copy of 2024-09-22 (ISFL site blocks scripts)."
   # Jurisdictional baseline validity period: five years (VMD0055 v1.2 Sect. 5.1.4.2).
   baseline_validity_period_years: 5
   # VMD0055 Appendix 1 A1.2.2 (v1.1 and v1.2): belt = forest within a 10 km buffer around the UDef PA, width reduced
@@ -74,4 +83,4 @@ diagnostic_strata:
 
 stress_test:
   max_baseline_inflation_pct: 25.0
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides

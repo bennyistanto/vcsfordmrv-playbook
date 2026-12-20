@@ -31,7 +31,7 @@ An audit-grade engine does TWO things: **(1) It fails closed on `VM0033` applica
 ::: {.callout-important}
 **Verra Methodological Honesty (`screening_proxy` & Automated Applicability Gate):**
 
-* **`VM0033 v2.1` Gate = `FAIL / NOT APPLICABLE` on inland Muaro Jambi:** `VM0033` applies to **tidal wetlands and seagrass meadows**. Module 08 (`config/projects/jambi_vm0033_gate.yaml`, Gate-0 mode) finds **`0.0 ha`** of mangrove and **`0.0 ha`** of aquaculture ponds in the KLHK 2024 land cover, and the AOI lies **`35.4 km`** (± `5 km`) from the nearest Sumatra coastline, so a proponent attempting `VM0033` is blocked at Gate 0 and redirected to a coastal case. The 0 ha test and the 10 km rule are playbook screening choices, not Verra text, and river tidal reach and salinity were not surveyed. Elevation alone does **not** decide this: after the GEM-15 datum fix, the low-lying peat basin includes cells below 2 m.
+* **`VM0033 v2.1` Gate = `FAIL / NOT APPLICABLE` on inland Muaro Jambi:** `VM0033` applies to **tidal wetlands and seagrass meadows**. Module 08 (`config/projects/jambi_vm0033_gate.yaml`, Gate-0 mode) finds **`0.0 ha`** of mangrove and **`0.0 ha`** of aquaculture ponds in the KLHK 2024 land cover; two independent maps agree: Global Mangrove Watch v4.1.12 for 2025 [@bunting2022_gmw; @gmw_v4112] and GMW v3 for 2020 both show **`0.0 ha`** inside the AOI, with the nearest mapped mangrove **`27.0 km`** away (`28.0 km` in v3). The AOI lies **`35.4 km`** (± `5 km`) from the nearest Sumatra coastline, so a proponent attempting `VM0033` is blocked at Gate 0 and redirected to a coastal case. The 0 ha test and the 10 km rule are playbook screening choices, not Verra text, and river tidal reach and salinity were not surveyed. Elevation alone does **not** decide this: after the GEM-15 datum fix, the low-lying peat basin includes cells below 2 m.
 * **`CCB Gold` & `SD VISta` Screening ≠ Verified Claims:** BPS PODES 2024 village aggregates (`SKTM` poverty letters, flood frequency, *Tanah Kas Desa / Ulayat*, village clinics/sanitation) are **`screening_proxy`** baselines: issuance-ready `CCB Gold` and `SD VISta` statements require participatory household surveys, FPIC records, and independent VVB biodiversity/HCV audits.
 :::
 
@@ -46,7 +46,7 @@ sktmTotal = d3.sum(podes, d => +d.sktm_poverty_letters_2023 || 0)
 html`<div class="kpi-grid">
   <div class="kpi-card danger">
     <div class="kpi-val">VM0033: ${gate.outcome === "NOT_APPLICABLE_ON_MAPPED_EVIDENCE" ? "BLOCKED" : gate.outcome}</div>
-    <div class="kpi-lbl">${gate.mangrove_ha.toFixed(1)} ha mangrove, ${gate.aquaculture_pond_ha.toFixed(1)} ha ponds, ${gate.coast_distance_km.toFixed(1)} km to coast (Module 08 Gate 0 output)</div>
+    <div class="kpi-lbl">${gate.mangrove_ha.toFixed(1)} ha mangrove, ${gate.aquaculture_pond_ha.toFixed(1)} ha ponds, ${gate.coast_distance_km.toFixed(1)} km to coast${(gate.independent_mangrove_maps || []).map(m => `; ${m.map}: ${m.mangrove_ha.toFixed(1)} ha, nearest ${m.nearest_mangrove_km.toFixed(1)} km`).join("")} (Module 08 Gate 0 output)</div>
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">${floodCount} / ${podes.length} Villages</div>
@@ -255,8 +255,8 @@ drawGridZoomMap({
 | :--- | :---: | :--- | :--- |
 | **`VM0047` ARR + `VMD0054` (Ch 01–05)** | **APPLICABLE** (`42.3%` mineral uplands) | `412.6 ha` eligible ARR after Peat Gate; `30`-plot VVB plan (`1.92×` P1 capture) | Flagship Core Pipeline (`Ch 01–05`) |
 | **`VM0007` v1.8 WRC-RWE + `CCB` (Ch 06)** | **APPLICABLE** (`56.2%` Londerang peat) | `28,514 ha` drained peat (`1,983 km` canals), `100%` unblocked greenfield gap | [Extension A - Central Kalimantan](06-peatland-rewetting-ccb.qmd) (`128` KSE blocks) |
-| **`VM0048` v1.0 + `VMD0055` (Ch 07)** | **SCREENED** (Verra-allocated AD required) | Deforestation-only AD `369.44 ha/yr` (JRC TMF, Dec 2014 to Dec 2023); VT0007 benchmark kept after emulated MedAE tests; `31.5%` Hansen vs JRC drift | [Extension B - East Kalimantan Berau](07-redd-jnr-vm0048.qmd) (`EPSG:32650` North) |
-| **`VM0033 v2.1` Blue Carbon (Ch 08)** | **BLOCKED (`NOT APPLICABLE`)** | Module 08 Gate 0: `0 ha` mangrove and ponds, `35.4 km` to coast; redirects to a coastal case | [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd) (Africa!) |
+| **`VM0048` v1.0 + `VMD0055` (Ch 07)** | **SCREENED** (Verra-allocated AD required) | Deforestation-only AD `368.31 ha/yr` (JRC TMF v1_2025, Dec 2014 to Dec 2023); the logistic diagnostic beats the VT0007 benchmark on both emulated MedAE tests (AOI-scale emulation only); `31.9%` Hansen vs JRC drift | [Extension B - East Kalimantan Berau](07-redd-jnr-vm0048.qmd) (`EPSG:32650` North) |
+| **`VM0033 v2.1` Blue Carbon (Ch 08)** | **BLOCKED (`NOT APPLICABLE`)** | Module 08 Gate 0: `0 ha` mangrove and ponds (KLHK 2024, GMW v4.1.12 2025 and GMW v3 2020), `35.4 km` to coast; redirects to a coastal case | [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd) (Africa!) |
 | **`CCB Gold` & `SD VISta` (Ch 08)** | **APPLICABLE (Screening)** | `29` villages (`23/29` flooded, `1,114` SKTM, `26/29` customary land) - requires FPIC & HCV | [Extension A](06-peatland-rewetting-ccb.qmd) & [Extension C](08-blue-carbon-kenya.qmd) |
 
 **Run live Python code:** [Notebook 08 - Jambi `VM0033` Applicability Gate & `CCB / SD VISta` Analytics](notebooks/jambi-08-blue-carbon-ccb-code.qmd)  

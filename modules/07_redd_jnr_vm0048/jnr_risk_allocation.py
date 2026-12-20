@@ -436,6 +436,9 @@ def compute_jnr_nesting_reconciliation(
     buffer_pct: float = 20.0,
     leakage_pct: float = 15.0,
     jurisdictional_contribution_pct: float = 20.0,
+    ef_basis: str = "illustrative_placeholder",
+    ef_source_status: str | None = None,
+    degradation_ef_basis: str | None = None,
 ) -> dict[str, Any]:
     """Screening baseline for VM0048 v1.0 + VMD0055: AVOIDED UNPLANNED DEFORESTATION ONLY.
 
@@ -443,9 +446,27 @@ def compute_jnr_nesting_reconciliation(
     deforestation modules are under development (verra.org/methodologies/vm0048/, read 2026-12-19). Degradation
     is therefore reported as an out-of-scope diagnostic and never enters the headline.
 
-    `ef_tco2e_ha` (550) and `degradation_ef_tco2e_ha` (110) are ILLUSTRATIVE PLACEHOLDERS with no primary source
-    in this playbook. VMD0055 requires stratum-specific emission factors from field stock estimates.
+    `ef_basis` says where the deforestation EF comes from: "illustrative_placeholder" (no primary source, e.g. 550)
+    or a sourced basis set in the config, such as "ekjer_ermr1_program_average" (East Kalimantan) or
+    "jambi_erpd_stock_difference_aoi_weighted" (Jambi). `degradation_ef_basis` defaults to `ef_basis`. Either way
+    VMD0055 requires stratum-specific stocks for the project area, so the result stays a screening proxy.
     """
+    PH = "illustrative_placeholder"
+    degradation_ef_basis = degradation_ef_basis or ef_basis
+    if ef_source_status is None:
+        ef_source_status = "PLACEHOLDER: no primary source in this playbook." if ef_basis == PH else f"Sourced: {ef_basis}."
+    if ef_basis == PH and degradation_ef_basis == PH:
+        ef_sentence = (
+            f"The {ef_tco2e_ha:g} and {degradation_ef_tco2e_ha:g} tCO2e/ha emission factors are illustrative placeholders "
+            "without a primary source"
+        )
+    else:
+        def _desc(v: float, basis: str, what: str) -> str:
+            return (f"the {what} EF ({v:g} tCO2e/ha) is an illustrative placeholder" if basis == PH
+                    else f"the {what} EF ({v:g} tCO2e/ha) is sourced ({basis}; see ef_source_status), not a project-area stratum stock")
+        ef_sentence = (_desc(ef_tco2e_ha, ef_basis, "deforestation") + "; "
+                       + _desc(degradation_ef_tco2e_ha, degradation_ef_basis, "degradation diagnostic"))
+        ef_sentence = ef_sentence[0].upper() + ef_sentence[1:]
     sum_alloc_ad = sum(float(r["allocated_defor_ad_ha_yr"]) for r in parcel_records)
     sum_naive_ad = sum(float(r["naive_uniform_ad_ha_yr"]) for r in parcel_records)
 
@@ -459,14 +480,24 @@ def compute_jnr_nesting_reconciliation(
         "compliance_level": "screening_proxy",
         "scope": "VM0048_v1.0_VMD0055_avoided_unplanned_deforestation_only",
         "nesting_route": "stand_alone_VM0048_project_with_Verra_allocated_AD (no VCS-registered JNR program found for this province as of 2026-12-19; registry not queried)",
-        "proponent_governance_model": "licence_holder_assumed_seller_eligibility_unverified_under_Permenhut_6_2026",
+        "proponent_governance_model": "pbph_holder_seller_Permenhut_6_2026_Pasal_6_province_RBP_is_a_modelling_choice",
         "aoi_defor_ad_ha_yr": round(aoi_defor_ad_ha_yr, 2),
         "aoi_aud_baseline_tco2e_yr": round(aoi_aud_tco2e_yr, 1),
         "sum_nested_parcels_allocated_ad_ha_yr": round(sum_alloc_ad, 2),
         "sum_nested_parcels_naive_ad_ha_yr": round(sum_naive_ad, 2),
         "nested_share_of_aoi_ad_pct": round(100.0 * sum_alloc_ad / max(aoi_defor_ad_ha_yr, 1e-6), 2),
         "within_aoi_ad_total": sum_alloc_ad <= aoi_defor_ad_ha_yr + 1e-6,
-        "illustrative_placeholder_defor_ef_tco2e_ha": ef_tco2e_ha,
+        "defor_ef_tco2e_ha": ef_tco2e_ha,
+        "ef_basis": ef_basis,
+        "degradation_ef_basis": degradation_ef_basis,
+        "ef_source_status": ef_source_status,
+        "vmd0055_version_emulated": (
+            "Per-year screening rate (annual AD x EF), not the VMD0055 equations. v1.2 (active 2026-12-09) moved project ER "
+            "accounting from cumulative to annualized (Sect. 5.3, Eq. 51-52), and v1.1 stays active with mandatory Corrections and "
+            "Clarifications of 2026-05-13 (verra.org VMD0055 page and v1.2 PDF, read 2026-12-20). The leakage rules used here "
+            "match v1.2: DLF 100% where agents do not join mitigation (Sect. 5.4.4.1), 5-year BVP (5.1.4.2), 10 km belt "
+            "reduced to >= 2 km (A1.2.2). This screen is not re-cast in the v1.2 annualized equations."
+        ),
         "gross_nested_aud_tco2e_yr": round(gross_nested_aud, 1),
         "assumed_project_effectiveness_pct": 100.0,
         "net_screening_after_buffer_and_leakage_tco2e_yr": round(net_after_buffer_leakage, 1),
@@ -478,19 +509,23 @@ def compute_jnr_nesting_reconciliation(
         "out_of_scope_degradation_diagnostic": {
             "status": "NOT creditable under VM0048 v1.0 (degradation module under development); diagnostic only",
             "aoi_degradation_ad_ha_yr": round(aoi_degradation_diag_ad_ha_yr, 2),
-            "illustrative_placeholder_degradation_ef_tco2e_ha": degradation_ef_tco2e_ha,
+            "degradation_ef_tco2e_ha": degradation_ef_tco2e_ha,
             "aoi_degradation_tco2e_yr_not_credited": round(aoi_degradation_diag_ad_ha_yr * degradation_ef_tco2e_ha, 1),
         },
         "note": (
             "NOTE (screening_proxy): Headline is avoided unplanned DEFORESTATION only (VM0048 v1.0 + VMD0055); degradation is "
             "reported separately and is not creditable under VM0048 v1.0. AD comes from pixel-counted JRC TMF, not Verra's "
-            "sample-based jurisdictional AD. The 550 and 110 tCO2e/ha emission factors are illustrative placeholders without a "
-            "primary source; VMD0055 requires stratum-specific stocks. VMD0055 has no 15% default leakage rate (unmitigated "
+            f"sample-based jurisdictional AD. {ef_sentence}; VMD0055 requires stratum-specific stocks. The arithmetic is a "
+            "per-year rate and is not re-cast in the VMD0055 v1.2 annualized equations or checked against the v1.1 2026-05-13 "
+            "Corrections and Clarifications. VMD0055 has no 15% default leakage rate (unmitigated "
             "displacement factor = 100%); the buffer, leakage and contribution percentages are illustrative; net_screening_* "
-            "assumes 100% effectiveness. Indonesian requirements: SRUK recording and sector-ministry (Kemenhut) approval under "
-            "Perpres 110/2025, SRN-PPI registration finalised before VCS registration (Verra-Indonesia MRA, 2025-10-02), and "
-            "forestry offset trading rules in Permenhut No. 6 Tahun 2026 (in force 2026-04-13, revoking PermenLHK 7/2023; "
-            "provisions not read for this playbook)."
+            "assumes 100% effectiveness. Indonesian requirements (Perpres 110/2025; Permenhut No. 6 Tahun 2026, promulgated "
+            "2026-04-13 per BPK): units and trades recorded in SRUK and the action in SRN PPI (Pasal 59, 65, 87), project "
+            "document lodged with Kemenhut, and Forestry Minister approval before an international standard issues units "
+            "(Permenhut Pasal 20-24). PBPH holders are eligible sellers (Pasal 6, 9); governors may also trade nested "
+            "jurisdictional carbon (Pasal 30-32), so the province-receives-RBP split here is a modelling choice. Verra's "
+            "agreement with Indonesia (2025-10-02) requires SRN PPI registration to be finalised before VCS registration "
+            "completes; neither regulation mentions it."
         ),
     }
 
@@ -620,11 +655,11 @@ def evaluate_jnr_vm0048_stress_tests(
             f"[ST-07-PLANNED-VS-UNPLANNED-ELIGIBILITY] Verify absence of active legal logging/clearing permits (PBPH/HGU/IUP) on {', '.join(planned_risk_parcels)} before claiming unplanned REDD+."
         )
 
-    # 5. Indonesian authorisation gate (Perpres 110/2025 SRUK + SRN-PPI; Verra-Indonesia MRA; Permenhut 6/2026)
+    # 5. Indonesian authorisation gate (Perpres 110/2025 SRUK + SRN PPI; Permenhut 6/2026; Verra-Indonesia MRA)
     checks.append(
         {
             "check_id": "ST-07-JNR-NESTING-AND-SRN-PPI-GATE",
-            "attack_vector": "Issuing VCUs without SRUK recording and sector-ministry approval (Perpres 110/2025), without SRN-PPI registration finalised before VCS registration (Verra-Indonesia MRA), or assuming a VCS JNR program exists for the province",
+            "attack_vector": "Issuing VCUs without SRUK recording, SRN PPI action recording and Forestry Minister approval (Perpres 110/2025; Permenhut 6/2026 Pasal 20-24), ignoring the Verra-Indonesia MRA, or assuming a VCS JNR program exists for the province",
             "status": "FAIL",
             "observed_value": {
                 "within_aoi_ad_total": nesting_summary["within_aoi_ad_total"],
@@ -632,22 +667,26 @@ def evaluate_jnr_vm0048_stress_tests(
                 "nesting_route": nesting_summary["nesting_route"],
                 "sruk_recording_and_kemenhut_approval_obtained": False,
                 "srn_ppi_registration_finalised": False,
-                "seller_eligibility_checked_against_permenhut_6_2026": False,
+                "pbph_holder_eligible_seller_permenhut_6_2026_pasal_6": True,
+                "hpt_named_in_permenhut_6_2026_pasal_9": False,
                 "vcs_registered_jnr_program_for_province_found": False,
             },
             "threshold": {"sruk_sector_approval_and_srn_ppi_required": True},
             "interpretation": (
-                "Per the SRUK portal (Perpres 110/2025), projects record in SRUK and the sector minister (here Kemenhut) reviews before "
-                "validation and approves before an international standard issues units; under the Verra-Indonesia Mutual Recognition "
-                "Agreement (2025-10-02), SRN-PPI registration must be finalised before VCS registration. Forestry offset trading is "
-                "governed by Permenhut No. 6 Tahun 2026 (in force 2026-04-13), which revoked PermenLHK 7/2023; its provisions on who may "
-                "sell were not read for this playbook and must be checked. The World Bank FCPF / BioCF-ISFL programs are not VCS JNR "
+                "Perpres 110/2025: units and trades are recorded in SRUK (Pasal 59, 65(7)) and the action in SRN PPI (Pasal 87), two "
+                "systems required only to be interoperable; the project document is lodged with Kemenhut for recording, and the "
+                "Forestry Minister approves before an international standard issues units (Pasal 65(2), 65(6); Permenhut 6/2026 "
+                "Pasal 20-24, approval valid 6 months). Permenhut 6/2026 (promulgated 2026-04-13 per BPK) revoked PermenLHK 7/2023 "
+                "only; PBPH holders are eligible sellers on HP, HPK and the protection-forest utilisation block (Pasal 6, 9; HPT is "
+                "not named), and governors may trade nested jurisdictional carbon (Pasal 30-32). Verra's agreement with Indonesia "
+                "(2025-10-02) lets VCS and SRN PPI registration run in parallel but requires SRN PPI to be finalised before VCS "
+                "registration completes. The World Bank FCPF / BioCF-ISFL programs are not VCS JNR "
                 "programs; VCS JNR Scenario 2 applies only if the province registers one (none found)."
             ),
         }
     )
     flags.append(
-        "[ST-07-JNR-NESTING-AND-SRN-PPI-GATE] Complete SRUK recording and Kemenhut approval (Perpres 110/2025), finalise SRN-PPI registration before VCS registration (Verra-Indonesia MRA), check seller eligibility under Permenhut 6/2026, and reconcile with the FCPF/ISFL program under Indonesian rules."
+        "[ST-07-JNR-NESTING-AND-SRN-PPI-GATE] Record units in SRUK and the action in SRN PPI, lodge the project document with Kemenhut and obtain Forestry Minister approval before issuance (Perpres 110/2025; Permenhut 6/2026 Pasal 20-24), finalise SRN PPI before VCS registration completes (Verra-Indonesia agreement, 2025-10-02), confirm the land function is listed in Permenhut Pasal 9 (HPT is not named), and reconcile with the FCPF/ISFL program."
     )
 
     # 6. VMD0055 Leakage Belt & BPS PODES 2024 Community Safeguards

@@ -131,6 +131,25 @@ def test_nesting_is_deforestation_only_and_schema_validation() -> None:
     assert nesting["gross_nested_aud_tco2e_yr"] == pytest.approx(50.0 * 550.0)
     assert nesting["out_of_scope_degradation_diagnostic"]["aoi_degradation_tco2e_yr_not_credited"] == pytest.approx(110_000.0)
     assert "JNR" not in nesting["nesting_route"].split("(")[0]
+    # Default basis is a labelled placeholder; a sourced basis changes the label, not the arithmetic
+    assert nesting["ef_basis"] == "illustrative_placeholder"
+    assert "illustrative placeholders" in nesting["note"]
+    sourced = jnr.compute_jnr_nesting_reconciliation(
+        parcel_records=parcels, aoi_defor_ad_ha_yr=200.0, ef_tco2e_ha=321.3, degradation_ef_tco2e_ha=169.7,
+        ef_basis="ekjer_ermr1_program_average", ef_source_status="EK-JER ER-MR1 Table 4-1 / A4.1",
+    )
+    assert sourced["defor_ef_tco2e_ha"] == 321.3
+    assert sourced["aoi_aud_baseline_tco2e_yr"] == pytest.approx(200.0 * 321.3)
+    assert "is sourced (ekjer_ermr1_program_average" in sourced["note"] and "placeholder" not in sourced["note"]
+    mixed = jnr.compute_jnr_nesting_reconciliation(
+        parcel_records=parcels, aoi_defor_ad_ha_yr=200.0, ef_tco2e_ha=279.2, degradation_ef_tco2e_ha=110.0,
+        ef_basis="jambi_erpd_stock_difference_aoi_weighted", ef_source_status="Jambi ER-PD Table A6-6",
+        degradation_ef_basis="illustrative_placeholder",
+    )
+    assert mixed["degradation_ef_basis"] == "illustrative_placeholder"
+    assert "degradation diagnostic EF (110 tCO2e/ha) is an illustrative placeholder" in mixed["note"]
+    assert "deforestation EF (279.2 tCO2e/ha) is sourced" in mixed["note"]
+    assert sourced["ef_source_status"] == "EK-JER ER-MR1 Table 4-1 / A4.1"
     assert "Permenhut No. 6 Tahun 2026" in nesting["note"]
     assert nesting["jurisdictional_and_community_contribution_tco2e_yr"] + nesting["proponent_retained_screening_tco2e_yr"] == pytest.approx(
         nesting["net_screening_after_buffer_and_leakage_tco2e_yr"], abs=0.2

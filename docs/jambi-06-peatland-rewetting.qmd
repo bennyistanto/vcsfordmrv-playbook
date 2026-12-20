@@ -1,6 +1,6 @@
 ---
 title: "Chapter 06: Peatland Rewetting (VM0007 v1.8 WRC) & CCB - Jambi Londerang"
-subtitle: "Flipping Jambi's 56.2% Excluded KHG Batanghari–Mendahara / Londerang Tropical Peat Dome into a Greenfield Rewetting & CCB v3.1 Screening Case Using Zero Extra Datasets"
+subtitle: "Flipping Jambi's 56.2% Excluded Batanghari Peat (KHG Sungai Batanghari - Sungai Kampeh and Sungai Mendahara - Sungai Batanghari) into a Rewetting & CCB v3.1 Screening Case Using Zero Extra Datasets"
 sidebar: cases
 ---
 
@@ -12,6 +12,7 @@ wrc = FileAttachment("data/jambi_wrc_ccb/wrc_summary.json").json()
 wrcGrid = FileAttachment("data/jambi_wrc_ccb/wrc_grid_250m.json").json()
 wrcParcels = FileAttachment("data/jambi_wrc_ccb/wrc_parcels.geojson").json()
 wrcCanals = FileAttachment("data/jambi_wrc_ccb/wrc_canals.geojson").json()
+wrcPts = FileAttachment("data/jambi_wrc_ccb/wrc_kse_gwl_points.geojson").json()
 
 m06 = wrc.twin_track.claim.metrics
 aoi = m06.aoi_summary
@@ -26,16 +27,16 @@ fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {mi
 ```
 
 ::: {.story-hook}
-**Answering Chapter 01's cliffhanger right inside Jambi:** In [Chapter 01](01-boundaries-and-eligibility.qmd), our Peatland Screening Gate excluded **`56–58%`** of our Jambi AOI because mineral-soil `VM0047` ARR cannot credit organic peatlands. Now we flip that exact excluded eastern peat dome (**KHG Batanghari–Mendahara / Londerang**) into a **Verra VCS v5 `VM0007` v1.8 (WRC-RWE: `VMD0042` v1.1 `BL-PEAT` / `VMD0046` v1.1 `M-PEAT`) + `CCB v3.1`** screening audit, running the same Python module on Jambi's existing `data/` bundle with **no extra files**.
+**Answering Chapter 01's cliffhanger right inside Jambi:** In [Chapter 01](01-boundaries-and-eligibility.qmd), our Peatland Screening Gate excluded **`56–58%`** of our Jambi AOI because mineral-soil `VM0047` ARR cannot credit organic peatlands. Now we flip that exact excluded eastern peat dome (**KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari**) into a **Verra VCS v5 `VM0007` v1.8 (WRC-RWE: `VMD0042` v1.1 `BL-PEAT` / `VMD0046` v1.1 `M-PEAT`) + `CCB v3.1`** screening audit, running the same Python module on Jambi's existing `data/` bundle with **no extra files**.
 :::
 
 ::: {.callout-important}
 **Verra Methodological Scope & Proxy-Honesty Notice (`screening_proxy`):**
 
-* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to *temperate* drained peatlands; *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) WRC-RWE modules [@verra_vm0007_wrc].
+* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to *temperate* drained peatlands [@verra_vm0036]; *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) WRC-RWE modules [@verra_vm0007_wrc]. Verra is developing a replacement, the Methodology for Tropical Peatland Conservation and Restoration (development ID `M0252`, at Step 2, Concept Note, as of 20 December 2026), which will replace the `VM0007` peat modules once completed [@verra_m0252]. A land-cover pre-screen of the v1.8 Sect. 4.3 rewetting conditions (wording as read in the 2026-12-19 audit) finds no mapped forest on the rewetted peat but `87.7%` under estate crops or farming in 2024, so abandonment or non-displacement (Sect. 4.3.2(13)) must be shown before stand-alone rewetting applies.
 * **The four strata are synthetic** hand-drawn boxes chosen to exercise the stress tests, not project parcels.
-* **Baseline class and Hooijer:** the baseline land use is an assumption (`shrubland`, IPCC Table 2.1); Hooijer et al. (2010) [@hooijer2010] is applied only to classes inside its fitted domain (agricultural land, water table deeper than 0.3 m).
-* **Greenfield Zero-Block Reality:** Unlike [Extension A (Central Kalimantan Block C)](06-peatland-rewetting-ccb.qmd), which hosts `128` built BRGM `KSE` canal blocks and `7` GWL station point locations (no readings), our Jambi Londerang bundle has **`0` built KSE blocks**, meaning **`100%` of its `28,514 ha` drained peatland is currently unblocked (`0.0 tCO₂e/yr` realized credits)** until physical canal blocks and continuous dipwell WTD logs are installed!
+* **Baseline class and Hooijer:** the baseline mix comes from KLHK 2024 land cover on the rewetted peat, mapped to IPCC Table 2.1 classes (estate crops, `Perkebunan`, as oil palm, the lowest plantation factor; water and settlement as no avoided emission); Hooijer et al. (2010) [@hooijer2010] is applied only to the hectares inside its fitted domain (agricultural land, water table deeper than 0.3 m), with Hooijer's shrubland baseline water table (`0.33 m`) kept as an unrevised assumption.
+* **Built blocks exist, but few work on paper:** PRIMS BRGM maps `44` built `R1.2 KSE` canal blocks (2021 and 2024) inside the Jambi AOI. Their SISFO field checks rate `22` as good, never checked `11`, and record `11` as missing ("belum ada sekat") or not holding water. The playbook drops those `11` from rewetting coverage. A further `2,002` blocks from the 2017 to 2018 BRGM plan are mapped but unbuilt, so they are a scenario, never evidence. No groundwater-level station sits inside the AOI (the nearest is `3.2 km` away), so no mapped block is backed by a water-table record. Counts from PRIMS layers staged on 2026-12-19 (`data/peatland/peat_rewetting_infra.parquet`).
 :::
 
 ## 1. Jambi's Londerang Peat Dome: `3×` Denser Canals, Shallower Peat
@@ -52,7 +53,11 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">${Math.round(aoi.aoi_drained_peat_ha).toLocaleString()} ha Drained</div>
-    <div class="kpi-lbl">${aoi.aoi_drained_peat_share_pct}% of Jambi peat within 500 m of canals • 100% unblocked greenfield gap</div>
+    <div class="kpi-lbl">${aoi.aoi_drained_peat_share_pct}% of Jambi peat within 500 m of canals • ${aoi.unblocked_drained_share_pct}% still unblocked</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-val">${aoi.kse_mapped_total} KSE • ${aoi.kse_field_failed_total} failed</div>
+    <div class="kpi-lbl">Built PRIMS canal blocks: ${aoi.kse_field_checked_good_total} checked good, ${aoi.kse_field_unchecked_total} unchecked, ${aoi.kse_field_failed_total} missing or leaking (excluded); ${aoi.planned_canal_blocks_total.toLocaleString()} more only planned</div>
   </div>
   <div class="kpi-card">
     <div class="kpi-val">Only ${aoi.aoi_deep_peat_gt300cm_pct}% ≥3 m</div>
@@ -85,14 +90,15 @@ withDownload(Plot.plot({
 
 ## 2. Intermediate Stage A: Hydrological Drainage Funnel & Multi-Sensor EO Wetness (`HLS` + `Sentinel-1`)
 
-In `VM0007` peatland rewetting, crediting never applies to the whole AOI or even all mapped peat. We must pass through a strict equal-area (`EPSG:6933`) hydrological funnel (`AOI → Mapped Organic Peat → Drained Peat within 500 m of Canals → Rewetted within 750 m of Built KSE Blocks`) and check whether satellite optical moisture (**HLS `NDMI`**, comparing the `2023` El Niño dry season vs. `2024` wet recovery) and radar backscatter (**Sentinel-1 `VH`**) corroborate drainage stress across our 4 synthetic diagnostic strata:
+In `VM0007` peatland rewetting, crediting never applies to the whole AOI or even all mapped peat. We must pass through a strict equal-area (`EPSG:6933`) hydrological funnel (`AOI → Mapped Organic Peat → Drained Peat within 500 m of Canals → Rewetted within 750 m of Built KSE Blocks that pass field checks`; planned blocks shown as a scenario only) and check whether satellite optical moisture (**HLS `NDMI`**, comparing the `2023` El Niño dry season vs. `2024` wet recovery) and radar backscatter (**Sentinel-1 `VH`**) corroborate drainage stress across our 4 synthetic diagnostic strata:
 
 ```{ojs}
 jwFunnel = [
   {stage: "1. Total Jambi AOI", ha: Math.round(aoi.aoi_area_ha), c: "#94a3b8"},
   {stage: "2. Mapped Peat (PRIMS ∪ KLHK)", ha: Math.round(aoi.aoi_peat_area_ha), c: "#78350f"},
   {stage: "3. Drained Peat (≤500 m Canal)", ha: Math.round(aoi.aoi_drained_peat_ha), c: "#f59e0b"},
-  {stage: "4. Near Built KSE Block (≤750 m)", ha: Math.round(aoi.aoi_rewetted_screened_ha), c: "#0284c7"}
+  {stage: "4. Scenario: + planned blocks (≤750 m)", ha: Math.round(aoi.aoi_rewetted_with_planned_scenario_ha), c: "#93c5fd"},
+  {stage: "5. Near working built KSE (≤750 m)", ha: Math.round(aoi.aoi_rewetted_screened_ha), c: "#0284c7"}
 ]
 
 jwEoRows = parcels.flatMap(p => [
@@ -109,7 +115,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(jwFunnel, {x: "ha", y: "stage", fill: "c", rx: 4, tip: true}),
       Plot.text(jwFunnel, {x: "ha", y: "stage", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "jambi-wrc-hydro-funnel", "93.7% of Jambi's peat (28,514 ha) sits inside the 500 m canal-drainage zone, with 0 ha covered by built KSE blocks.")}</div>
+  }), "jambi-wrc-hydro-funnel", `${aoi.aoi_drained_peat_share_pct}% of Jambi's peat (${Math.round(aoi.aoi_drained_peat_ha).toLocaleString()} ha) sits inside the 500 m canal-drainage zone; ${Math.round(aoi.aoi_rewetted_screened_ha).toLocaleString()} ha (${aoi.kse_covered_drained_share_pct}%) lies within 750 m of a built KSE block that passed or lacks a field check, and ${Math.round(aoi.aoi_rewetted_with_planned_scenario_ha).toLocaleString()} ha would if the 2017 to 2018 plan were built.`)}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 245, marginLeft: 50,
     fx: {label: null},
@@ -128,7 +134,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 
 ## 3. Intermediate Stage B: 26-Year Fire Replay, 40-Year CMIP6 Heat Risk & Four-Stratum Audit Table
 
-Because peat oxidation savings are fragile against fires, we evaluate **26 years of historical MODIS burned area** (`2000` to `2025`) alongside **40-year CMIP6 extreme-heat days (`HD35`)** and our four-stratum equal-area audit table before running the greenfield simulator:
+Because peat oxidation savings are fragile against fires, we evaluate **26 years of historical MODIS burned area** (`2000` to `2025`) alongside **40-year CMIP6 extreme-heat days (`HD35`)** and our four-stratum equal-area audit table before running the rewetting simulator:
 
 ```{ojs}
 jwHd35 = (wrc.cmip6_rows || [])
@@ -144,7 +150,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barY(wrc.annual_climate_fire || [], {x: "year", y: "burned_ha", fill: d => d.is_el_nino ? "#b91c1c" : "#f59e0b", rx: 2, tip: true}),
       Plot.ruleY([0])
     ]
-  }), "jambi-wrc-fire-timeline", "26-year Jambi MODIS burn history showing severe El Niño fire spikes (red bars: 2015, 2019, 2023).")}</div>
+  }), "jambi-wrc-fire-timeline", `26-year Jambi MODIS burn history (red bars: NOAA CPC RONI El Niño years ${clim.el_nino_years.join(", ")}); the largest year, 2003, is not one of them.`)}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 235, marginLeft: 50,
     x: {label: "CMIP6 Horizon (World Bank CCKP)", domain: ["1995-2014", "2020-2039", "2040-2059", "2060-2079"]},
@@ -200,7 +206,7 @@ viewof jwLayer = Inputs.select([
   "PRIMS Peat Depth (cm)",
   "GEM-15 Elevation (m, EGM2008)",
   "HLS 2024 Dry-Season Moisture (NDMI)",
-  "KLHK Kawasan Hutan 2025 Class"
+  "Kemenhut Kawasan Hutan 2025 Class"
 ], {label: "Inspect 250 m Jambi WRC Layer:"})
 ```
 
@@ -215,6 +221,8 @@ jwPal = ({
 })
 jwKhPal = ({"HK": "#15803d", "TAHURA": "#22c55e", "HL": "#1d4ed8", "HP": "#f59e0b", "HPK": "#fb7185", "APL": "#cbd5e1", "OTHER": "#94a3b8"})
 jwElev = d3.interpolateRgbBasis(["#1e4e79", "#2e8b99", "#52b788", "#b5e48c", "#e9d8a6", "#bc6c25"])
+
+kseBy = (statuses) => ({...wrcPts, features: wrcPts.features.filter(f => f.properties.layer_type === "rewet_infra_3r" && statuses.includes(f.properties.field_status))})
 
 colorOfJw = (r) => {
   if (jwLayer === "WRC Hydrological & Drainage Status") return jwPal[r.wrc_zone_status] || "#cbd5e1";
@@ -232,23 +240,29 @@ drawGridZoomMap({
   describe: r => `${r.wrc_zone_status} | Peat: ${r.peat_depth_cm} cm | Canal dist: ${r.dist_canal_m ?? "-"} m | KH: ${r.kh_code} | Elev: ${r.elev_m ?? "-"} m | NDMI: ${r.ndmi_2024 ?? "-"}`,
   overlays: [
     {data: wrcCanals, stroke: "#1d4ed8", strokeWidth: 0.85, strokeOpacity: 0.6},
-    {data: wrcParcels, stroke: "#0f172a", strokeWidth: 2.2, fill: "none", labelProp: "unit_id"}
+    {data: wrcParcels, stroke: "#0f172a", strokeWidth: 2.2, fill: "none", labelProp: "unit_id"},
+    {data: kseBy(["checked_good"]), pointRadius: 3, fill: "#10b981", fillOpacity: 1, stroke: "#064e3b", strokeWidth: 0.7},
+    {data: kseBy(["unchecked"]), pointRadius: 3, fill: "#94a3b8", fillOpacity: 1, stroke: "#334155", strokeWidth: 0.7},
+    {data: kseBy(["no_block_found", "not_holding_water"]), pointRadius: 3.4, fill: "#dc2626", fillOpacity: 1, stroke: "#7f1d1d", strokeWidth: 0.8}
   ],
   filename: "jambi-ch06-wrc-map"
 })
 ```
 
+**Map points (PRIMS built `R1.2 KSE` canal blocks):** green = field check rated good; grey = never field-checked; red = field check found no block or a block that does not hold water (excluded from rewetting coverage). Planned blocks are not drawn.
+
 ---
 
-## 5. Greenfield Rewetting Scenario Simulator (`IPCC` Tier 1, `Hooijer` only in its fitted domain)
+## 5. Rewetting Scenario Simulator (`IPCC` Tier 1, `Hooijer` only in its fitted domain)
 
 ```{ojs}
-md`Because Jambi currently has **0 mapped KSE blocks**, simulate a \`VM0007\` WRC project that blocks canals over **X%** of Jambi's **${fmt(aoi.aoi_drained_peat_ha)} ha** of drained peat. The IPCC Tier 1 rate depends on the assumed baseline class (Table 2.1 + DOC ${fmt(ipcc.avoided_doc_tco2_ha_yr, 2)} + CH₄ ${fmt(ipcc.net_ch4_delta_tco2e_ha_yr, 2)} tCO₂e/ha/yr); Hooijer et al. (2010) is shown only for agricultural classes and its lift is capped at the baseline water-table depth minus 0.3 m.`
+md`Built blocks that pass or lack a field check reach only **${fmt(aoi.aoi_rewetted_screened_ha)} ha** (${aoi.kse_covered_drained_share_pct}%) of drained peat today, and building the whole 2017 to 2018 BRGM plan would reach about **${fmt(aoi.aoi_rewetted_with_planned_scenario_ha)} ha**. Simulate a \`VM0007\` WRC project that blocks canals over **X%** of Jambi's **${fmt(aoi.aoi_drained_peat_ha)} ha** of drained peat. The IPCC Tier 1 rate depends on the baseline class mix, mapped from KLHK 2024 land cover on today's rewetted peat and assumed to hold across the scaled-up area (Table 2.1 + DOC ${fmt(ipcc.avoided_doc_tco2_ha_yr, 2)} + CH₄ ${fmt(ipcc.net_ch4_delta_tco2e_ha_yr, 2)} tCO₂e/ha/yr); Hooijer et al. (2010) is shown only for agricultural classes and its lift is capped at the baseline water-table depth minus 0.3 m.`
 ```
 
 ```{ojs}
-jwClassRows = Object.entries(ipcc.land_cover_ef_sensitivity).map(([k, v]) => ({key: k, ...v}))
-viewof jwClass = Inputs.select(jwClassRows, {format: d => `${d.key} (Table 2.1: ${d.table_2_1_co2_c_t_ha_yr} t C/ha/yr)`, value: jwClassRows.find(d => d.key === budget.baseline_land_use_class), label: "Assumed baseline class:"})
+jwMix = ({key: "mapped_mix", net_tco2e_per_ha_yr: ipcc.net_tco2e_per_ha_yr, table_2_1_co2_c_t_ha_yr: null})
+jwClassRows = [jwMix, ...Object.entries(ipcc.land_cover_ef_sensitivity).map(([k, v]) => ({key: k, ...v}))]
+viewof jwClass = Inputs.select(jwClassRows, {format: d => d.key === "mapped_mix" ? `Mapped KLHK 2024 mix: ${Object.entries(budget.baseline_class_mix_pct).map(([k, v]) => `${k} ${v}%`).join(", ")}` : `${d.key}, whole area what-if (Table 2.1: ${d.table_2_1_co2_c_t_ha_yr} t C/ha/yr)`, value: jwMix, label: "Baseline class:"})
 viewof jwCoverPct = Inputs.range([10, 100], {value: 40, step: 5, label: "Planned canal-block coverage of drained peat (%)"})
 viewof jwWtdLift = Inputs.range([0.15, 0.50], {value: 0.35, step: 0.05, label: "Target water-table lift (m, verified via dipwells)"})
 viewof jwBaseWtd = Inputs.range([0.30, 1.00], {value: budget.hooijer_domain.assumed_baseline_wtd_m, step: 0.05, label: "Assumed baseline water-table depth (m)"})
@@ -256,18 +270,20 @@ viewof jwBaseWtd = Inputs.range([0.30, 1.00], {value: budget.hooijer_domain.assu
 
 ```{ojs}
 rewetHa = aoi.aoi_drained_peat_ha * (jwCoverPct / 100)
-jwHooijerOk = ["cropland", "oil_palm_plantation", "acacia_plantation"].includes(jwClass.key)
+jwIsMix = jwClass.key === "mapped_mix"
+jwHooijerOk = jwIsMix ? budget.hooijer_domain.rewetted_share_in_fitted_domain_pct > 0 : ["cropland", "oil_palm_plantation", "acacia_plantation"].includes(jwClass.key)
+jwHooijerShare = jwIsMix ? budget.hooijer_domain.rewetted_share_in_fitted_domain_pct / 100 : 1
 jwEffLift = Math.max(0, Math.min(jwWtdLift, jwBaseWtd - 0.30))
-hooijerNet = jwHooijerOk ? rewetHa * (91.0 * jwEffLift + ipcc.net_ch4_delta_tco2e_ha_yr) : null
+hooijerNet = jwHooijerOk ? rewetHa * jwHooijerShare * Math.max(0, 91.0 * jwEffLift + ipcc.net_ch4_delta_tco2e_ha_yr) : null
 ipccNet = rewetHa * jwClass.net_tco2e_per_ha_yr
 jwPayback = fireB.single_fire_tco2e_per_ha / Math.max(jwClass.net_tco2e_per_ha_yr, 0.1)
 simBars = [
-  {method: `IPCC Tier 1 (${jwClass.key}, ${fmt(jwClass.net_tco2e_per_ha_yr, 2)} t/ha/yr)`, tco2e: Math.round(ipccNet), c: "#15803d"},
-  ...(jwHooijerOk ? [{method: `Hooijer (effective lift ${fmt(jwEffLift * 100)} cm)`, tco2e: Math.round(hooijerNet), c: "#0284c7"}] : [])
+  {method: `IPCC Tier 1 (${jwIsMix ? "mapped mix" : jwClass.key}, ${fmt(jwClass.net_tco2e_per_ha_yr, 2)} t/ha/yr)`, tco2e: Math.round(ipccNet), c: "#15803d"},
+  ...(jwHooijerOk ? [{method: `Hooijer (lift ${fmt(jwEffLift * 100)} cm, ${fmt(100 * jwHooijerShare)}% of area)`, tco2e: Math.round(hooijerNet), c: "#0284c7"}] : [])
 ]
 
 html`<div style="padding:10px 14px;border-radius:8px;background:rgba(45,106,79,0.08);border-left:4px solid #2d6a4f;margin-bottom:10px;font-size:0.92rem;">
-  <strong>Greenfield rewetting potential (${fmt(rewetHa)} ha rewetted):</strong> IPCC Tier 1 gives <strong>${fmt(ipccNet)} tCO₂e/yr</strong>${jwHooijerOk ? html` vs Hooijer <strong>${fmt(hooijerNet)} tCO₂e/yr</strong>` : html`; Hooijer is <strong>not applied</strong> to this class`}. One wildfire at the IPCC Table 2.6 default (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha) wipes out <strong>${jwPayback.toFixed(1)} years</strong> of that rate.
+  <strong>Rewetting potential (${fmt(rewetHa)} ha rewetted):</strong> IPCC Tier 1 gives <strong>${fmt(ipccNet)} tCO₂e/yr</strong>${jwHooijerOk ? html` vs Hooijer <strong>${fmt(hooijerNet)} tCO₂e/yr</strong>` : html`; Hooijer is <strong>not applied</strong> to this class`}. One wildfire at the IPCC Table 2.6 default (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha) wipes out <strong>${jwPayback.toFixed(1)} years</strong> of that rate.
 </div>`
 
 withDownload(Plot.plot({
@@ -278,7 +294,7 @@ withDownload(Plot.plot({
     Plot.barX(simBars, {x: "tco2e", y: "method", fill: "c", rx: 4, tip: true}),
     Plot.text(simBars, {x: "tco2e", y: "method", text: d => `${d.tco2e.toLocaleString()} t/yr`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
   ]
-}), "jambi-wrc-greenfield-simulator", "Greenfield VM0007 screening simulator across Jambi's drained peat (IPCC Tier 1; Hooijer only inside its fitted domain).")
+}), "jambi-wrc-greenfield-simulator", "VM0007 screening simulator across Jambi's drained peat (IPCC Tier 1; Hooijer only inside its fitted domain).")
 ```
 
 ---

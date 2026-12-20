@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -27,6 +29,14 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+# Dataset versions read from Earth Engine (audit item 18, dataset currency, 2026-12-20).
+JRC_TMF_ANNUAL_CHANGES = "projects/JRC/TMF/v1_2025/AnnualChanges"
+# CHIRPS v3 daily: pentad totals split into days with ERA5 timing ("RNL"); 1981 onward like v2. CHC ends
+# CHIRPS v2 production after December 2026 (chc.ucsb.edu/data/chirps). Monthly sums of the daily values
+# are used, as before.
+CHIRPS_DAILY = "UCSB-CHC/CHIRPS/V3/DAILY_RNL"
+# VIIRS VNP64A1 v002 burned area (500 m, March 2012 onward), the successor record to MODIS MCD64A1.
+VIIRS_BURNED_AREA = "NASA/VIIRS/002/VNP64A1"
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
@@ -376,13 +386,33 @@ def fuse_gem15_with_copdem_arrays(
     gem15_nodata: float = -9999.0,
     copdem_nodata: float = -9999.0,
     water_mask: np.ndarray | None = None,
+    land_void_fill: str = "delta_surface",
+    holdout_seed: int = 11,
+    reference_dtm: np.ndarray | None = None,
+    reference_name: str = "FABDEM V1-2",
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Fuse GEM-15 DTM with COPDEM (EGM2008) for stereo voids and water bodies.
 
     Requires an explicit `datum_offset_m` (no silent `0.0` default) and reports overlap
     residual bias (`overlap_median_bias_m`, `overlap_rmse_m`) across valid non-water pixels
     to verify vertical datum alignment before mosaicking.
+
+    COPDEM is a surface model (canopy and buildings included) while GEM-15 `dtm` is bare earth.
+    Water pixels take COPDEM (a water surface carries no canopy). Land voids are filled with
+    `land_void_fill`:
+      - "delta_surface" (default): COPDEM plus the GEM-15 minus COPDEM difference interpolated
+        from the void edge (delta surface fill, Luedeling et al. 2007, here with inverse-distance
+        weights on edge pixels instead of a TIN), which removes the local canopy offset, floored at
+        the AOI's 0.1th-percentile valid GEM-15 land height (river-bank voids);
+      - "copdem": raw COPDEM (canopy-top heights in a bare-earth layer; the old behaviour);
+      - "none": leave land voids as no-data.
+    A hold-out test punches artificial voids into valid land and reports the fill error of both
+    the delta fill and raw COPDEM against the true GEM-15 heights. An optional `reference_dtm`
+    (FABDEM, a bare-earth COPDEM; CC BY-NC-SA 4.0, so used for comparison only and never written
+    out) adds its own hold-out error and its difference from each fill inside the real voids.
     """
+    if land_void_fill not in ("delta_surface", "copdem", "none"):
+        raise ValueError("land_void_fill must be 'delta_surface', 'copdem' or 'none'.")
     if gem15_dtm.shape != copdem_elev.shape:
         raise ValueError(
             f"Shape mismatch between GEM-15 {gem15_dtm.shape} and COPDEM {copdem_elev.shape}."
@@ -403,8 +433,54 @@ def fuse_gem15_with_copdem_arrays(
             raise ValueError("water_mask shape must match DEM shape.")
         water_bool = water_mask.astype(bool)
 
-    use_copdem = ((~gem_valid) | water_bool) & cop_valid
-    fused = np.where(use_copdem, cop_clean, gem_aligned)
+    use_copdem_water = water_bool & cop_valid
+    land_void = (~gem_valid) & (~water_bool) & cop_valid
+    valid_land = gem_valid & cop_valid & (~water_bool)
+    fused = np.where(use_copdem_water, cop_clean, gem_aligned)
+    fill_detail: dict[str, Any] = {"method": land_void_fill}
+    if land_void.any():
+        if land_void_fill == "copdem":
+            fused = np.where(land_void, cop_clean, fused)
+        elif land_void_fill == "delta_surface":
+            delta = np.where(valid_land, gem_aligned - cop_clean, np.nan)
+            filled_delta = _interpolate_delta_into_voids(delta, land_void, valid_land)
+            fill = cop_clean + filled_delta
+            # Plausibility floor: voids on river banks borrow canopy offsets from riparian forest and can
+            # land below the water. Do not go below the AOI's 0.1th-percentile valid GEM-15 land height,
+            # unless COPDEM itself is lower there.
+            floor_m = float(np.percentile(gem_aligned[valid_land], 0.1)) if valid_land.any() else -np.inf
+            floor = np.minimum(cop_clean, np.float32(floor_m))
+            floored = land_void & (fill < floor)
+            fill = np.where(floored, floor, fill)
+            fused = np.where(land_void, fill, fused)
+            fill_detail["median_delta_applied_m"] = round(float(np.nanmedian(filled_delta[land_void])), 3)
+            fill_detail["floor_m"] = round(floor_m, 2)
+            fill_detail["floored_pixels"] = int(floored.sum())
+        ref = None
+        if reference_dtm is not None:
+            ref = np.where(np.isfinite(reference_dtm) & (reference_dtm != -9999.0), reference_dtm, np.nan).astype(np.float32)
+        fill_detail["holdout"] = _delta_fill_holdout(
+            gem_aligned, cop_clean, valid_land, land_void, seed=holdout_seed, reference=ref, reference_name=reference_name
+        )
+        fill_detail["holdout_largest_void_size"] = _delta_fill_holdout(
+            gem_aligned, cop_clean, valid_land, land_void, seed=holdout_seed, reference=ref,
+            reference_name=reference_name, size="max", n_holes=15,
+        )
+        if ref is not None:
+            in_void = land_void & np.isfinite(ref)
+            if in_void.any():
+                d_fill = (fused - ref)[in_void]
+                d_cop = (cop_clean - ref)[in_void]
+                fill_detail["real_voids_vs_reference"] = {
+                    "reference": reference_name,
+                    "reference_licence": "CC BY-NC-SA 4.0 (comparison only; no reference pixels are bundled)",
+                    "n_pixels": int(in_void.sum()),
+                    "fill_minus_reference_median_m": round(float(np.median(d_fill)), 3),
+                    "fill_minus_reference_mae_m": round(float(np.mean(np.abs(d_fill))), 3),
+                    "raw_copdem_minus_reference_median_m": round(float(np.median(d_cop)), 3),
+                    "raw_copdem_minus_reference_mae_m": round(float(np.mean(np.abs(d_cop))), 3),
+                }
+    use_copdem = use_copdem_water | (land_void if land_void_fill != "none" else np.zeros_like(land_void))
 
     overlap_land = gem_valid & cop_valid & (~water_bool)
     if np.any(overlap_land):
@@ -430,9 +506,108 @@ def fuse_gem15_with_copdem_arrays(
         "total_pixels": total_pixels,
         "copdem_patched_pixels": filled_pixels,
         "copdem_patched_pct": round(100.0 * filled_pixels / max(total_pixels, 1), 3),
+        "water_pixels_from_copdem": int(np.sum(use_copdem_water)),
+        "land_void_pixels": int(np.sum(land_void)),
+        "land_void_pct": round(100.0 * float(np.sum(land_void)) / max(total_pixels, 1), 3),
+        "land_void_fill": fill_detail,
         "remaining_void_pixels": remaining_voids,
     }
     return fused, stats
+
+
+def _interpolate_delta_into_voids(
+    delta: np.ndarray,
+    void: np.ndarray,
+    valid: np.ndarray,
+    *,
+    edge_px: int = 2,
+    k: int = 8,
+    power: float = 2.0,
+) -> np.ndarray:
+    """Inverse-distance interpolation of `delta` from the valid pixels bordering each void."""
+    from scipy import ndimage
+    from scipy.spatial import cKDTree
+
+    out = np.full(delta.shape, np.nan, dtype=np.float32)
+    edge = ndimage.binary_dilation(void, iterations=edge_px) & valid & np.isfinite(delta)
+    er, ec = np.nonzero(edge)
+    vr, vc = np.nonzero(void)
+    if len(vr) == 0:
+        return out
+    if len(er) == 0:
+        out[void] = float(np.nanmedian(delta)) if np.isfinite(delta).any() else 0.0
+        return out
+    tree = cKDTree(np.column_stack([er, ec]))
+    kk = min(k, len(er))
+    dist, idx = tree.query(np.column_stack([vr, vc]), k=kk)
+    if kk == 1:
+        dist, idx = dist[:, None], idx[:, None]
+    w = 1.0 / np.maximum(dist, 0.5) ** power
+    vals = delta[er, ec][idx]
+    out[vr, vc] = (np.sum(w * vals, axis=1) / np.sum(w, axis=1)).astype(np.float32)
+    return out
+
+
+def _delta_fill_holdout(
+    gem: np.ndarray,
+    cop: np.ndarray,
+    valid_land: np.ndarray,
+    real_voids: np.ndarray,
+    *,
+    n_holes: int = 40,
+    seed: int = 11,
+    reference: np.ndarray | None = None,
+    reference_name: str = "FABDEM V1-2",
+    size: str = "median",
+) -> dict[str, Any]:
+    """Hold-out test: artificial voids in valid land, sized like the real ones, filled both ways.
+
+    `size="median"` uses discs the size of the median real void; `size="max"` the largest one.
+    """
+    from scipy import ndimage
+
+    labels, n = ndimage.label(real_voids)
+    sizes = np.bincount(labels.ravel())[1:] if n else np.array([])
+    ref_px = (np.max(sizes) if size == "max" else np.median(sizes)) if len(sizes) else 25
+    radius = int(np.clip(np.sqrt(ref_px / np.pi), 3, 30))
+    interior = ndimage.binary_erosion(valid_land, iterations=radius + 3)
+    rr, cc = np.nonzero(interior)
+    if len(rr) == 0:
+        return {"status": "not_run_no_interior"}
+    rng = np.random.default_rng(seed)
+    pick = rng.choice(len(rr), size=min(n_holes, len(rr)), replace=False)
+    yy, xx = np.ogrid[: gem.shape[0], : gem.shape[1]]
+    holes = np.zeros(gem.shape, dtype=bool)
+    for i in pick:
+        holes |= (yy - rr[i]) ** 2 + (xx - cc[i]) ** 2 <= radius ** 2
+    holes &= valid_land
+    train = valid_land & ~holes
+    delta = np.where(train, gem - cop, np.nan)
+    filled = cop + _interpolate_delta_into_voids(delta, holes, train)
+    err_delta = (filled - gem)[holes]
+    err_cop = (cop - gem)[holes]
+
+    def _s(e: np.ndarray) -> dict[str, float]:
+        e = e[np.isfinite(e)]
+        return {"bias_m": round(float(np.mean(e)), 3), "rmse_m": round(float(np.sqrt(np.mean(e * e))), 3),
+                "mae_m": round(float(np.mean(np.abs(e))), 3)}
+
+    extra: dict[str, Any] = {}
+    if reference is not None:
+        err_ref = (reference - gem)[holes]
+        if np.isfinite(err_ref).any():
+            extra = {"reference_dtm": {"name": reference_name, **_s(err_ref)}}
+    return {
+        **extra,
+        "n_holes": int(len(pick)),
+        "hole_radius_px": radius,
+        "real_void_components": int(n),
+        "real_void_median_px": float(np.median(sizes)) if len(sizes) else None,
+        "real_void_max_px": int(sizes.max()) if len(sizes) else None,
+        "held_out_pixels": int(holes.sum()),
+        "delta_surface_fill": _s(err_delta),
+        "raw_copdem": _s(err_cop),
+    }
 
 
 def stage_local_cckp_cmip6(
@@ -626,7 +801,7 @@ def stage_local_kawasan_hutan_2025(
     buffer_m: float = 10000.0,
     metric_crs: str = "EPSG:32748",
 ) -> dict[str, Any]:
-    """Clip official KLHK Kawasan Hutan 2025 polygons to buffered AOI with standardized legal attributes."""
+    """Clip official Kemenhut (formerly KLHK) Kawasan Hutan 2025 polygons to buffered AOI with standardized legal attributes."""
     candidates = discover_matching_files(socio_root, ("kawasan_hutan_2025", "kawasan_hutan"), VECTOR_SUFFIXES)
     if not candidates:
         raise FileNotFoundError(f"No Kawasan Hutan vector found under {socio_root}.")
@@ -733,12 +908,13 @@ def stage_gee_worldpop_2024(
     year: int = 2024,
     country_iso3: str = "IDN",
 ) -> dict[str, Any]:
-    """Stage WorldPop 100 m settlement-constrained population (R2025A v1) as mass-conserving areal density.
+    """Stage WorldPop 100 m settlement-constrained population (R2025A v1) as zero-filled areal density.
 
     WorldPop R2025A masks uninhabited non-built cells in GEE and stores counts per ~92.8 m x 92.2 m
     3-arc-second pixel. We unmask uninhabited interior pixels to 0.0 and convert counts via
     `pixelArea()` to persons per 10,000 m^2 (100 m x 100 m cell) prior to metric projection
-    so zonal population sums and densities remain mass-conserving without settlement-only inflation.
+    so zonal sums and densities do not inflate settlement-only density. Average resampling onto the metric
+    grid keeps totals close to the source, not exactly equal (audit M35-17).
     """
     ee = _init_ee()
     aoi_buf = bbox_to_geodataframe(bbox_wgs84, buffer_m=buffer_m, metric_crs=metric_crs)
@@ -752,7 +928,7 @@ def stage_gee_worldpop_2024(
         .first()
         .select(["population"])
     )
-    # Mass-conserving conversion: unmask uninhabited land to 0.0, convert count/pixelArea -> persons per 100 m cell (1 ha)
+    # Zero-filled conversion: unmask uninhabited land to 0.0, convert count/pixelArea -> persons per 100 m cell (1 ha)
     wp_density_per_100m = (
         wp_raw.unmask(0.0)
         .divide(ee.Image.pixelArea())
@@ -771,7 +947,7 @@ def stage_gee_worldpop_2024(
         nodata=-9999.0,
         resampling=Resampling.average,
         tags={
-            "source": f"GEE:WorldPop/GP/100m/R2025A/v1/pop(IDN,{year},settlement_constrained_unmasked0_mass_conserved)",
+            "source": f"GEE:WorldPop/GP/100m/R2025A/v1/pop({country_iso3},{year},settlement_constrained_unmasked0_zero_filled)",
             "units": "persons_per_100m_cell",
             "license": "CC BY 4.0",
         },
@@ -1032,6 +1208,31 @@ def stage_local_bps_podes_2024(
     }
 
 
+# PRIMS SISFO field-inspection notes that mean a mapped R1.2 KSE canal block was not found, or was
+# found but does not hold water. Matched case-insensitively on `sisfo_ket` (typos as they occur in
+# PRIMS, e.g. "Belum ada sekt kanal", "Belumada sekat").
+_KSE_NOTE_NO_BLOCK = re.compile(r"belum\s*ada\s*sek", re.IGNORECASE)
+_KSE_NOTE_NOT_HOLDING = re.compile(r"tidak\s*menahan\s*air", re.IGNORECASE)
+
+
+def classify_kse_field_status(condition: Any, note: Any) -> str:
+    """Classify a PRIMS 3R record's SISFO field check into a playbook field status.
+
+    Returns `no_block_found`, `not_holding_water`, `checked_good` (condition BAIK, no negative note),
+    or `unchecked` (no SISFO condition recorded). A negative note overrides a BAIK condition, since
+    PRIMS carries records rated BAIK whose note says no block exists yet.
+    """
+    note_s = "" if note is None or (isinstance(note, float) and np.isnan(note)) else str(note)
+    cond_s = "" if condition is None or (isinstance(condition, float) and np.isnan(condition)) else str(condition)
+    if _KSE_NOTE_NO_BLOCK.search(note_s):
+        return "no_block_found"
+    if _KSE_NOTE_NOT_HOLDING.search(note_s):
+        return "not_holding_water"
+    if cond_s.strip().upper() == "BAIK":
+        return "checked_good"
+    return "unchecked"
+
+
 def stage_local_peat_rewetting(
     peat_root: Path,
     bbox_wgs84: list[float],
@@ -1051,6 +1252,12 @@ def stage_local_peat_rewetting(
         ("hydro_block_model", "prims_model_hidrologi_sekat_kanal.geojson", "str_mode", "str_brname", None),
         ("khg_boundary", "prims_batas_khg.geojson", "kode_khg", "nama_khg", None),
         ("dmpg_village", "prims_dmpg.geojson", "skema_dmpg", "desa", None),
+        # Planned (not built) assets from the BRGM restoration plan: a project scenario, never rewetting evidence.
+        ("planned_canal_block", "prims_rencana_sekat_kanal.geojson", "tipe_kse", "kode_kse", "tahun"),
+        ("planned_borehole", "prims_rencana_sumur_bor.geojson", "status_uprg", "kode_sbo", "tahun"),
+        # Implemented BRGM R2 revegetation (government-funded tree planting): the VM0047 Table A1
+        # policy-environment filter excludes donor-pool areas under a tree-planting incentive the project lacks.
+        ("reveg_implemented", "prims_implementasi_revegetasi_v2.geojson", "pendanaan", "kode", "tahun"),
     ]
 
     frames: list[gpd.GeoDataFrame] = []
@@ -1084,6 +1291,14 @@ def stage_local_peat_rewetting(
                 return df[name].fillna("").astype(str)
             return pd.Series([""] * len(df), index=df.index)
 
+        # SISFO field-inspection attributes (built 3R assets only; empty for other layers).
+        # Photo links, budgets and implementing-group names are deliberately not staged.
+        field_condition = _get_col(clipped, "sisfo_kondisi")
+        field_note = _get_col(clipped, "sisfo_ket")
+        if layer_type == "rewet_infra_3r":
+            field_status = [classify_kse_field_status(c, n) for c, n in zip(field_condition, field_note)]
+        else:
+            field_status = [""] * len(clipped)
         std = gpd.GeoDataFrame(
             {
                 "layer_type": layer_type,
@@ -1094,8 +1309,14 @@ def stage_local_peat_rewetting(
                 "district": _get_col(clipped, "kabupaten").values,
                 "subdistrict": _get_col(clipped, "kecamatan").values,
                 "village": _get_col(clipped, "desa").values,
+                "field_condition": field_condition.values,
+                "field_construction": _get_col(clipped, "sisfo_konstruksi").values,
+                "field_note": field_note.values,
+                "field_check_year": _get_col(clipped, "sisfo_tahun").values,
+                "field_status": field_status,
+                "area_ha": pd.to_numeric(_get_col(clipped, "luas_ha"), errors="coerce").values,
             },
-            geometry=clipped.geometry.values,
+            geometry=gpd.GeoSeries(clipped.geometry.values, crs="EPSG:4326").force_2d().values,
             crs="EPSG:4326",
         )
         frames.append(std)
@@ -1114,28 +1335,818 @@ def stage_local_peat_rewetting(
     }
 
 
+def stage_gee_gmw_2020_near_aoi(bbox_wgs84, output_path, metric_crs, margin_km: float = 40.0):
+    """Global Mangrove Watch v3 2020 extent (1 = mangrove) over the AOI plus a margin, for the VM0033 Gate 0 cross-check.
+
+    Gate 0 otherwise rests on one national land-cover map; GMW is an independent, globally consistent mangrove map
+    (Bunting et al. 2022, CC BY 4.0). The margin lets Module 08 report the distance to the nearest mapped mangrove.
+    """
+    ee = _init_ee()
+    dlat = margin_km / 111.32
+    lat_mid = 0.5 * (bbox_wgs84[1] + bbox_wgs84[3])
+    dlon = margin_km / (111.32 * max(math.cos(math.radians(lat_mid)), 0.2))
+    big = [bbox_wgs84[0] - dlon, bbox_wgs84[1] - dlat, bbox_wgs84[2] + dlon, bbox_wgs84[3] + dlat]
+    img = ee.Image("projects/sat-io/open-datasets/GMW/extent/GMW_V3/gmw_v3_2020").unmask(0).gt(0).toUint8().rename("gmw_v3_2020")
+    return _download_ee_image_to_cog(
+        img,
+        big,
+        output_path,
+        scale=30,
+        crs=metric_crs,
+        band_descriptions=["gmw_v3_2020"],
+        nodata=255,
+        resampling=Resampling.nearest,
+        tags={"source": "GEE:projects/sat-io/open-datasets/GMW/extent/GMW_V3/gmw_v3_2020", "margin_km": str(margin_km),
+              "license": "CC BY 4.0 (Bunting et al. 2022, doi:10.3390/rs14153657)"},
+    )
+
+
+GMW_V4112_YEARS: tuple[int, ...] = (1996, 2020, 2025)
+
+
+CHMV2_BUCKET = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global"
+CHMV2_10M_MEAN = f"{CHMV2_BUCKET}/dinov3_global_chm_v2_ml3_10m_mean/chm"
+CHMV2_METADATA = f"{CHMV2_BUCKET}/dinov3_global_chm_v2_ml3/metadata"
+
+
+def _quadkeys_for_bbox(bbox: list[float], level: int) -> list[str]:
+    """Web-mercator quadkeys (Bing scheme) of every tile at `level` touching the WGS84 bbox."""
+
+    def tile(lon: float, lat: float) -> tuple[int, int]:
+        n = 2**level
+        x = int((lon + 180.0) / 360.0 * n)
+        lat_r = math.radians(max(min(lat, 85.0511), -85.0511))
+        y = int((1.0 - math.asinh(math.tan(lat_r)) / math.pi) / 2.0 * n)
+        return min(max(x, 0), n - 1), min(max(y, 0), n - 1)
+
+    x0, y0 = tile(bbox[0], bbox[3])
+    x1, y1 = tile(bbox[2], bbox[1])
+    keys = []
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            q = ""
+            for i in range(level, 0, -1):
+                mask = 1 << (i - 1)
+                q += str((1 if x & mask else 0) + (2 if y & mask else 0))
+            keys.append(q)
+    return keys
+
+
+def stage_s3_chmv2_canopy(
+    bbox: list[float], output_path: Path, *, metric_crs: str, scale: int = 15
+) -> dict[str, Any]:
+    """Meta CHMv2 canopy height (10 m mean derivative, uint8 m, nodata 255) window-read from AWS Open Data.
+
+    Reads only the AOI window of each level-7 COG over HTTP (no full-tile download), reprojects to
+    `metric_crs` at `scale` m with average resampling, and records the per-tile imagery acquisition
+    dates from the level-10 source metadata. Water is valid 0 m in the source (see its README).
+    """
+    import json as _json
+    import urllib.request
+
+    from rasterio.vrt import WarpedVRT
+    from rasterio.warp import transform_bounds
+
+    xmin, ymin, xmax, ymax = transform_bounds("EPSG:4326", metric_crs, *bbox, densify_pts=21)
+    left, bottom = math.floor(xmin / scale) * scale, math.floor(ymin / scale) * scale
+    right, top = math.ceil(xmax / scale) * scale, math.ceil(ymax / scale) * scale
+    width, height = int(round((right - left) / scale)), int(round((top - bottom) / scale))
+    dst_transform = rasterio.transform.from_origin(left, top, scale, scale)
+    out = np.full((height, width), 255, dtype=np.uint8)
+    tiles = _quadkeys_for_bbox(bbox, 7)
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif"):
+        for q in tiles:
+            with rasterio.open(f"/vsicurl/{CHMV2_10M_MEAN}/{q}.tif") as src, WarpedVRT(
+                src, crs=metric_crs, transform=dst_transform, width=width, height=height,
+                resampling=Resampling.average, nodata=255, src_nodata=255,
+            ) as vrt:
+                arr = vrt.read(1)
+            fill = (out == 255) & (arr != 255)
+            out[fill] = arr[fill]
+    dates: list[str] = []
+    for q in _quadkeys_for_bbox(bbox, 10):
+        try:
+            with urllib.request.urlopen(f"{CHMV2_METADATA}/{q}.geojson", timeout=60) as r:
+                fc = _json.loads(r.read().decode("utf-8"))
+        except Exception:  # noqa: BLE001 - a missing metadata tile only drops its dates
+            continue
+        for f in fc.get("features", []):
+            props = f.get("properties", {}) or {}
+            for k, v in props.items():
+                if "date" in k.lower() and v:
+                    dates.append(str(v)[:10])
+    span = f"{min(dates)} to {max(dates)}" if dates else "not recorded"
+    res = _write_tiled_cog(
+        out[None, ...], dst_transform, metric_crs, output_path, nodata=255,
+        band_descriptions=["canopy_height_m"], resampling=Resampling.average,
+        tags={
+            "source": f"AWS:s3://dataforgood-fb-data/forests/v2/global/dinov3_global_chm_v2_ml3_10m_mean (tiles {','.join(tiles)})",
+            "statistic": "mean canopy height of the 10 m derivative, averaged to the output grid",
+            "imagery_acquisition_dates": span,
+            "compliance_level": "screening_proxy",
+        },
+    )
+    valid = out != 255
+    res.update({
+        "tiles_level7": tiles,
+        "imagery_acquisition_dates": span,
+        "n_acquisition_dates": len(dates),
+        "valid_pct": round(100.0 * float(valid.mean()), 2),
+        "mean_height_m": round(float(out[valid].mean()), 2) if valid.any() else None,
+    })
+    return res
+
+
+FIRMS_COLUMNS = ("latitude", "longitude", "acq_date", "acq_time", "satellite", "instrument",
+                 "confidence", "frp", "daynight", "type", "bright_ti4", "scan", "track")
+
+
+def stage_local_firms_viirs(
+    bbox: list[float], output_path: Path, firms_dir: Path, *, country: str, margin_km: float = 0.0
+) -> dict[str, Any]:
+    """FIRMS VIIRS S-NPP 375 m active-fire detections from the yearly per-country archive CSVs.
+
+    Keeps detections whose pixel centre falls inside the AOI bbox (plus `margin_km`). Source files:
+    `viirs-snpp_<year>_<Country>.csv` from https://firms.modaps.eosdis.nasa.gov/data/country/.
+    """
+    pad = margin_km / 111.32
+    x0, y0, x1, y1 = bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad
+    frames = []
+    files = sorted(Path(firms_dir).glob(f"viirs-snpp_*_{country}.csv"))
+    if not files:
+        raise FileNotFoundError(f"No viirs-snpp_*_{country}.csv files under {firms_dir}")
+    for f in files:
+        df = pd.read_csv(f, dtype={"acq_time": str, "confidence": str, "version": str})
+        m = df.longitude.between(x0, x1) & df.latitude.between(y0, y1)
+        sub = df.loc[m, [c for c in FIRMS_COLUMNS if c in df.columns]].copy()
+        sub["source_file"] = f.name
+        frames.append(sub)
+    out = pd.concat(frames, ignore_index=True)
+    out["acq_date"] = pd.to_datetime(out["acq_date"])
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    years = [int(f.name.split("_")[1]) for f in files]
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    table = pa.Table.from_pandas(out, preserve_index=False)
+    meta = dict(table.schema.metadata or {})
+    meta[b"firms_archive_years"] = f"{min(years)}-{max(years)}".encode()
+    pq.write_table(table.replace_schema_metadata(meta), output_path, compression="zstd")
+    return {
+        "rows": int(len(out)),
+        "years": [min(years), max(years)],
+        "files": len(files),
+        "last_acq_date": str(out["acq_date"].max().date()) if len(out) else None,
+        "size_mb": round(output_path.stat().st_size / (1024 * 1024), 4),
+    }
+
+
+def stage_local_gmw_v4112(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    gmw_dir: Path,
+    margin_km: float = 40.0,
+    years: tuple[int, ...] = GMW_V4112_YEARS,
+) -> dict[str, Any]:
+    """Clip Global Mangrove Watch v4.1.12 annual mangrove polygons (Zenodo doi:10.5281/zenodo.21346457, CC BY 4.0)
+    to the AOI box plus a margin, one row set per year, into one GeoParquet (EPSG:4326, column `year`).
+
+    The margin lets Module 08 report the distance to the nearest mapped mangrove (Gate 0). Polygons are cut at the
+    clip box, so areas are exact inside it.
+    """
+    import pyogrio
+
+    dlat = margin_km / 111.32
+    lat_mid = 0.5 * (bbox_wgs84[1] + bbox_wgs84[3])
+    dlon = margin_km / (111.32 * max(math.cos(math.radians(lat_mid)), 0.2))
+    big = (bbox_wgs84[0] - dlon, bbox_wgs84[1] - dlat, bbox_wgs84[2] + dlon, bbox_wgs84[3] + dlat)
+    clip_box = box(*big)
+    parts = []
+    for y in years:
+        src = Path(gmw_dir) / f"gmw_v4112_{y}_mng_ext_cntry_info_vec.gpkg"
+        if not src.exists():
+            raise FileNotFoundError(f"GMW v4.1.12 {y} vector not found: {src} (unzip the Zenodo .gpkg.gz first)")
+        g = pyogrio.read_dataframe(src, bbox=big)
+        g = g.set_crs("EPSG:4326", allow_override=True)
+        if not g.empty:
+            g["geometry"] = g.geometry.intersection(clip_box)
+            g = g[~g.geometry.is_empty]
+        g = g.assign(year=int(y))[["year", "cntry_iso3", "geometry"]] if not g.empty else g
+        parts.append(g)
+    out = gpd.GeoDataFrame(pd.concat([p for p in parts if not p.empty], ignore_index=True), crs="EPSG:4326")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(output_path, compression="zstd")
+    return {
+        "path": str(output_path),
+        "features_by_year": {int(y): int((out["year"] == y).sum()) for y in years},
+        "margin_km": margin_km,
+        "size_kb": round(output_path.stat().st_size / 1024.0, 1),
+    }
+
+
 def stage_gee_mangrove_water_stack(
     bbox_wgs84: list[float],
     output_path: Path,
     metric_crs: str = "EPSG:32737",
 ) -> dict[str, Any]:
-    """Stage ESA WorldCover v200 (class 95 Mangrove, 80 Water, 50 Built), USGS Mangrove 2000 & JRC GSW occurrence."""
+    """Stage ESA WorldCover v200 (class 95 Mangrove, 80 Water, 50 Built), USGS Mangrove 2000, JRC GSW occurrence
+    and Global Mangrove Watch v3 extent for 1996 and 2020 (Bunting et al. 2022; GEE community catalog copy).
+
+    GMW v3 gives two epochs from one method, so mangrove loss is not confused with sensor or class-definition
+    differences, as the USGS 2000 (Landsat) vs WorldCover 2021 (Sentinel) difference is (audit DP-16). GMW v4.1
+    (annual 1985-2025) is not in the GEE catalog this playbook reads; it is a Zenodo download.
+    """
     ee = _init_ee()
     wc = ee.ImageCollection("ESA/WorldCover/v200").first().select("Map").unmask(0).toUint8()
     m2000 = ee.ImageCollection("LANDSAT/MANGROVE_FORESTS").mosaic().unmask(0).gt(0).toUint8()
     gsw = ee.Image("JRC/GSW1_4/GlobalSurfaceWater").select("occurrence").unmask(0).toUint8()
-    stack = ee.Image.cat([wc.rename("worldcover_2021"), m2000.rename("usgs_mangrove_2000"), gsw.rename("jrc_gsw_occurrence_pct")])
+    gmw = "projects/sat-io/open-datasets/GMW/extent/GMW_V3/gmw_v3_"
+    g96 = ee.Image(gmw + "1996").unmask(0).gt(0).toUint8()
+    g20 = ee.Image(gmw + "2020").unmask(0).gt(0).toUint8()
+    stack = ee.Image.cat([
+        wc.rename("worldcover_2021"),
+        m2000.rename("usgs_mangrove_2000"),
+        gsw.rename("jrc_gsw_occurrence_pct"),
+        g96.rename("gmw_v3_1996"),
+        g20.rename("gmw_v3_2020"),
+    ])
     return _download_ee_image_to_cog(
         stack,
         bbox_wgs84,
         output_path,
         scale=30,
         crs=metric_crs,
-        band_descriptions=["worldcover_2021", "usgs_mangrove_2000", "jrc_gsw_occurrence_pct"],
+        band_descriptions=["worldcover_2021", "usgs_mangrove_2000", "jrc_gsw_occurrence_pct", "gmw_v3_1996", "gmw_v3_2020"],
         nodata=255,
         resampling=Resampling.nearest,
-        tags={"source": "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4"},
+        tags={
+            "source": "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4+projects/sat-io/open-datasets/GMW/extent/GMW_V3(1996,2020)",
+            "gmw_license": "CC BY 4.0 (Bunting et al. 2022, doi:10.3390/rs14153657)",
+        },
     )
+
+
+# Shared EO composite recipes. Used for the 2023/2024 composites and for the historic Stocking Index
+# epochs, so every SI epoch is built the same way (VM0047 v1.1 Table A2 matching covariates).
+_HLS_COMMON_BANDS: tuple[str, ...] = ("Blue", "Green", "Red", "NIR", "SWIR1", "SWIR2")
+
+
+def _hls_mask(img: Any) -> Any:
+    """Mask HLS Fmask bits 1 (cloud), 2 (adjacent cloud) and 3 (cloud shadow)."""
+    fmask = img.select("Fmask")
+    clear = (
+        fmask.bitwiseAnd(1 << 1).eq(0)
+        .And(fmask.bitwiseAnd(1 << 2).eq(0))
+        .And(fmask.bitwiseAnd(1 << 3).eq(0))
+    )
+    return img.updateMask(clear)
+
+
+def _hls_dry_season_median(ee: Any, region: Any, year: int) -> Any:
+    """Merged HLSL30 + HLSS30 v002 May-Oct median surface reflectance (0-1), bands `_HLS_COMMON_BANDS`."""
+    start, end = f"{year}-05-01", f"{year}-11-01"
+    l30 = (
+        ee.ImageCollection("NASA/HLS/HLSL30/v002")
+        .filterBounds(region)
+        .filterDate(start, end)
+        .map(_hls_mask)
+        .select(["B2", "B3", "B4", "B5", "B6", "B7"], list(_HLS_COMMON_BANDS))
+    )
+    s30 = (
+        ee.ImageCollection("NASA/HLS/HLSS30/v002")
+        .filterBounds(region)
+        .filterDate(start, end)
+        .map(_hls_mask)
+        .select(["B2", "B3", "B4", "B8A", "B11", "B12"], list(_HLS_COMMON_BANDS))
+    )
+    return l30.merge(s30).median()
+
+
+def _s1_orbit_from_cfg(cfg: dict[str, Any]) -> dict[str, Any] | None:
+    """The pinned Sentinel-1 `{pass, relative_orbit}` of an AOI config (`aoi.s1_orbit`), or None."""
+    orb = (cfg.get("aoi") or {}).get("s1_orbit")
+    if not orb:
+        return None
+    return {"pass": str(orb["pass"]).upper(), "relative_orbit": int(orb["relative_orbit"])}
+
+
+def _s1_orbit_label(s1_orbit: dict[str, Any] | None) -> str:
+    return "all passes and orbits" if not s1_orbit else f"{s1_orbit['pass']} relative orbit {s1_orbit['relative_orbit']}"
+
+
+def _s1_year_db100(ee: Any, region: Any, year: int, s1_orbit: dict[str, Any] | None = None) -> Any:
+    """Sentinel-1 IW VV+VH annual mean in LINEAR power, returned as dB x 100 int16 (`VV_db100_Y`, `VH_db100_Y`).
+
+    `s1_orbit` (`{"pass": "ASCENDING"|"DESCENDING", "relative_orbit": int}`) keeps one acquisition
+    geometry for every year (audit DP-11). Without it, ascending/descending passes and several relative
+    orbits (different look directions and incidence angles) mix in proportions that change by year,
+    so part of a between-year change would be geometry rather than vegetation.
+    """
+    col = (
+        ee.ImageCollection("COPERNICUS/S1_GRD")
+        .filterBounds(region)
+        .filterDate(f"{year}-01-01", f"{year + 1}-01-01")
+        .filter(ee.Filter.eq("instrumentMode", "IW"))
+        .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VV"))
+        .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VH"))
+    )
+    if s1_orbit:
+        col = col.filter(ee.Filter.eq("orbitProperties_pass", s1_orbit["pass"])).filter(
+            ee.Filter.eq("relativeOrbitNumber_start", int(s1_orbit["relative_orbit"]))
+        )
+    col = col.select(["VV", "VH"])
+    # Convert dB -> linear power before mean, then back to dB (never average dB directly!)
+    lin_mean = col.map(lambda im: ee.Image(10).pow(im.divide(10))).mean()
+    db_scaled = lin_mean.log10().multiply(1000).round().toInt16()
+    return db_scaled.rename([f"VV_db100_{year}", f"VH_db100_{year}"])
+
+
+def stage_gee_historic_si_components(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    years: list[int],
+    metric_crs: str = "EPSG:32748",
+    s1_orbit: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Stage the inputs of historic Stocking Index epochs: HLS EVI and Sentinel-1 VV/VH per year.
+
+    Same recipes as the 2023/2024 composites (`_hls_dry_season_median`, `_s1_year_db100`). EVI is
+    computed in GEE from the median reflectance with the formula of `eo_fusion.compute_hls_indices`
+    and stored as int16 x 10000 (only EVI is kept, to stay inside the 35 MB Jambi budget).
+    Years without Sentinel-1 coverage give nodata VV/VH, so the SI falls back to optical-only there.
+    """
+    ee = _init_ee()
+    region = ee.Geometry.Rectangle(bbox_wgs84)
+    stack = None
+    names: list[str] = []
+    for year in years:
+        m = _hls_dry_season_median(ee, region, year)
+        evi = m.expression(
+            "2.5 * (N - R) / (N + 6 * R - 7.5 * B + 1)",
+            {"N": m.select("NIR"), "R": m.select("Red"), "B": m.select("Blue")},
+        ).clamp(-1, 1).multiply(10000).round().toInt16().rename(f"EVI_x10000_{year}")
+        img = evi.addBands(_s1_year_db100(ee, region, year, s1_orbit))
+        stack = img if stack is None else stack.addBands(img)
+        names += [f"EVI_x10000_{year}", f"VV_db100_{year}", f"VH_db100_{year}"]
+    res = _download_ee_image_to_cog(
+        stack.unmask(-9999).toInt16(),
+        bbox_wgs84,
+        output_path,
+        scale=30,
+        crs=metric_crs,
+        band_descriptions=names,
+        nodata=-9999,
+        resampling=Resampling.bilinear,
+        tags={
+            "source": "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(May-Oct median EVI)+COPERNICUS/S1_GRD(linear_power)",
+            "years": ",".join(str(y) for y in years),
+            "scale_factor_evi": "0.0001",
+            "scale_factor_sar": "0.01_dB",
+            "s1_orbit": _s1_orbit_label(s1_orbit),
+            **({"s1_orbit_pass": s1_orbit["pass"], "s1_relative_orbit": str(s1_orbit["relative_orbit"])} if s1_orbit else {}),
+        },
+    )
+    return res
+
+
+ESA_CCI_BIOMASS_V7_BASE = "https://dap.ceda.ac.uk/neodc/esacci/biomass/data/agb/maps/v7.0/geotiff"
+ESA_CCI_BIOMASS_V7_DOI = "10.5285/6429d1aafe1e43b9b414e4a5a7f8b903"
+
+
+def _esa_cci_tile_name(lon: float, lat: float) -> str:
+    """10 x 10 degree Biomass_cci tile name from its upper-left corner (e.g. N00E100 covers 0..10S, 100..110E)."""
+    import math
+
+    top = math.ceil(lat / 10.0) * 10
+    left = math.floor(lon / 10.0) * 10
+    ns = "N" if top >= 0 else "S"
+    ew = "E" if left >= 0 else "W"
+    return f"{ns}{abs(top):02d}{ew}{abs(left):03d}"
+
+
+def stage_esa_cci_biomass_v7(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    years: list[int],
+) -> dict[str, Any]:
+    """Stage ESA CCI Biomass v7.0 AGB and per-pixel SD (Mg/ha, 100 m) for the AOI by HTTP range reads.
+
+    Reads only the AOI window of each CEDA GeoTIFF tile through GDAL `/vsicurl/` (no full tile download)
+    and keeps the native EPSG:4326 100 m grid, so neither AGB nor SD is resampled. Source:
+    Santoro & Cartus (2026), doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903 (CEDA, open access).
+    """
+    from rasterio.windows import Window, from_bounds
+
+    minx, miny, maxx, maxy = bbox_wgs84
+    tile_ul = _esa_cci_tile_name(minx, maxy)
+    if tile_ul != _esa_cci_tile_name(maxx, miny):
+        raise NotImplementedError("AOI spans more than one ESA CCI 10-degree tile; mosaicking is not implemented.")
+    env = {
+        "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+        "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
+        "GDAL_HTTP_MAX_RETRY": "3",
+        "GDAL_HTTP_TIMEOUT": "60",
+    }
+    arrays: list[np.ndarray] = []
+    names: list[str] = []
+    out_transform = None
+    with rasterio.Env(**env):
+        for year in years:
+            for var, tag in (("AGB", "AGB"), ("AGB_SD", "SD")):
+                url = (
+                    f"/vsicurl/{ESA_CCI_BIOMASS_V7_BASE}/{year}/"
+                    f"{tile_ul}_ESACCI-BIOMASS-L4-{var}-MERGED-100m-{year}-fv7.0.tif"
+                )
+                with rasterio.open(url) as src:
+                    fw = from_bounds(minx, miny, maxx, maxy, src.transform)
+                    c0, r0 = int(np.floor(fw.col_off)), int(np.floor(fw.row_off))
+                    c1, r1 = int(np.ceil(fw.col_off + fw.width)), int(np.ceil(fw.row_off + fw.height))
+                    win = Window(c0, r0, c1 - c0, r1 - r0)
+                    arrays.append(src.read(1, window=win))
+                    t = src.window_transform(win)
+                    if out_transform is None:
+                        out_transform, out_crs = t, src.crs
+                    elif t != out_transform:
+                        raise ValueError(f"ESA CCI window grid differs for {year} {var}.")
+                names.append(f"{tag}_{year}")
+    stack = np.stack(arrays).astype(np.uint16)
+    res = _write_tiled_cog(
+        stack,
+        out_transform,
+        out_crs,
+        output_path,
+        nodata=None,
+        band_descriptions=names,
+        tags={
+            "source": f"ESA CCI Biomass v7.0 ({tile_ul} tiles via CEDA)",
+            "doi": ESA_CCI_BIOMASS_V7_DOI,
+            "units": "Mg/ha (AGB: oven-dry woody above-ground biomass; SD: per-pixel standard deviation)",
+            "years": ",".join(str(y) for y in years),
+        },
+        resampling=Resampling.average,
+    )
+    return res
+
+
+def stage_gee_resolve_ecoregions(bbox: list[float], output_path: Path) -> dict[str, Any]:
+    """Clip RESOLVE Ecoregions 2017 (Dinerstein et al. 2017, CC-BY 4.0) to the AOI bbox.
+
+    VM0047 v1.1 Table A1 requires the donor pool to share the project's ecoregion at biome level
+    (Olson et al. 2001 biomes, which RESOLVE 2017 carries as BIOME_NUM / BIOME_NAME).
+    """
+    ee = _init_ee()
+    region = ee.Geometry.Rectangle(list(bbox))
+    keep = ["ECO_ID", "ECO_NAME", "BIOME_NUM", "BIOME_NAME", "REALM", "LICENSE"]
+    fc = (
+        ee.FeatureCollection("RESOLVE/ECOREGIONS/2017")
+        .filterBounds(region)
+        .map(lambda f: ee.Feature(f.geometry().intersection(region, 1), f.toDictionary(keep)))
+    )
+    info = fc.getInfo()
+    gdf = gpd.GeoDataFrame.from_features(info["features"], crs="EPSG:4326")
+    if gdf.empty:
+        raise ValueError("No RESOLVE ecoregion intersects the AOI bbox.")
+    gdf["ECO_ID"] = gdf["ECO_ID"].astype(int)
+    gdf["BIOME_NUM"] = gdf["BIOME_NUM"].astype(int)
+    gdf = gdf[keep + ["geometry"]]
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    gdf.to_parquet(output_path, compression="zstd", index=False)
+    return {
+        "feature_count": int(len(gdf)),
+        "ecoregions": sorted(gdf["ECO_NAME"].unique().tolist()),
+        "biomes": sorted(gdf["BIOME_NAME"].unique().tolist()),
+        "size_mb": round(output_path.stat().st_size / (1024 * 1024), 4),
+    }
+
+
+DESCALS_OIL_PALM_ASSET = "BIOPAMA/GlobalOilPalm/v1_2"
+
+
+def _descals_oil_palm(ee: Any, region: Any) -> Any:
+    """Descals et al. (2024) global oil palm v1_2: `classification` 0 other, 1 industrial, 2 smallholder."""
+    return ee.ImageCollection(DESCALS_OIL_PALM_ASSET).filterBounds(region).mosaic()
+
+
+def stage_gee_descals_oil_palm(bbox_wgs84: list[float], output_path: Path, metric_crs: str = "EPSG:32748") -> dict[str, Any]:
+    """Stage the Descals oil palm map (classification + planting_year, 10 m, nearest) for the AOI.
+
+    Closed-canopy industrial and smallholder oil palm, 2016-2021 extent, planting years to 2021
+    (CC BY 4.0, Descals et al. 2024, ESSD 16:5111). Used by Module 02 to keep oil palm out of the
+    control pool and to test project plots for plantation contamination (ST-02-MONOCULTURE).
+    """
+    ee = _init_ee()
+    region = ee.Geometry.Rectangle(bbox_wgs84)
+    img = _descals_oil_palm(ee, region).select(["classification", "planting_year"]).unmask(0).toUint16()
+    res = _download_ee_image_to_cog(
+        img,
+        bbox_wgs84,
+        output_path,
+        scale=10,
+        crs=metric_crs,
+        band_descriptions=["oil_palm_class", "planting_year"],
+        nodata=None,
+        resampling=Resampling.nearest,
+        tags={
+            "source": f"GEE:{DESCALS_OIL_PALM_ASSET}",
+            "classes": "0=other,1=industrial_oil_palm,2=smallholder_oil_palm",
+            "planting_year_nodata": "0",
+            "license": "CC BY 4.0 (Descals et al. 2024, doi:10.5194/essd-16-5111-2024)",
+        },
+    )
+    with rasterio.open(output_path) as src:
+        cls = src.read(1)
+        px_ha = abs(src.transform.a * src.transform.e) / 10_000.0
+    res["class_area_ha"] = {
+        "industrial": round(float((cls == 1).sum()) * px_ha, 1),
+        "smallholder": round(float((cls == 2).sum()) * px_ha, 1),
+    }
+    return res
+
+
+DONOR_POOL_RAW_BANDS: tuple[str, ...] = (
+    *(f"{b}_{y}" for y in (2023, 2024) for b in ("Blue", "Red", "NIR", "SWIR1", "SWIR2")),
+    *(f"{p}_db100_{y}" for y in (2015, 2018, 2023, 2024) for p in ("VV", "VH")),
+    "EVI_x10000_2015",
+    "EVI_x10000_2018",
+    "elevation_m",
+    "slope_deg",
+    "gem15_ndsm_m",
+    "meta_canopy_height_m",
+)
+
+
+def _donor_pool_ee_image(ee: Any, region: Any, metric_crs: str, s1_orbit: dict[str, Any] | None = None) -> Any:
+    """Raw point covariates, built with the same GEE recipes as the bundled Jambi rasters.
+
+    HLS 2023/2024 May-Oct medians (`_hls_dry_season_median`, x10000 int as bundled), Sentinel-1
+    linear-power annual means (`_s1_year_db100`), historic EVI with the `stage_gee_historic_si_components`
+    expression, and the GEM-15 / COPDEM / JRC-GSW fused DTM of `stage_gee_topography_gem15_copdem`
+    averaged from 15 m to 30 m (as `eo_fusion` resamples it). `slope_deg` is filled later by
+    `_sample_slope_central_difference`, not here: `ee.Terrain.slope` on a reprojected image masks
+    pixels at computation-tile edges, which differ between runs (measured: 447 of 7,360 points changed).
+    Derived indices (EVI, RVI, SI) are NOT computed here: Module 02 derives them with `eo_fusion`.
+    """
+    bands = []
+    for year in (2023, 2024):
+        m = _hls_dry_season_median(ee, region, year)
+        bands.append(
+            m.select(["Blue", "Red", "NIR", "SWIR1", "SWIR2"]).multiply(10000).round()
+            .rename([f"{b}_{year}" for b in ("Blue", "Red", "NIR", "SWIR1", "SWIR2")])
+        )
+    for year in (2015, 2018, 2023, 2024):
+        bands.append(_s1_year_db100(ee, region, year, s1_orbit))
+    for year in (2015, 2018):
+        m = _hls_dry_season_median(ee, region, year)
+        bands.append(
+            m.expression(
+                "2.5 * (N - R) / (N + 6 * R - 7.5 * B + 1)",
+                {"N": m.select("NIR"), "R": m.select("Red"), "B": m.select("Blue")},
+            ).clamp(-1, 1).multiply(10000).round().rename(f"EVI_x10000_{year}")
+        )
+    gem = ee.ImageCollection("projects/climate-and-sustainability/assets/gem-15_v1_1").filterBounds(region).mosaic()
+    canopy = ee.ImageCollection("projects/meta-forest-monitoring-okw37/assets/CanopyHeight").mosaic().rename("canopy")
+    fused = _donor_fused_dtm(ee, region, metric_crs)
+    ndsm = gem.select("dsm").subtract(fused).clamp(0, 120).rename("ndsm")
+    elev30 = _donor_to30(ee, fused, metric_crs).rename("elevation_m")
+    bands += [elev30, _donor_to30(ee, ndsm, metric_crs).rename("gem15_ndsm_m"),
+              _donor_to30(ee, canopy, metric_crs).rename("meta_canopy_height_m")]
+    img = ee.Image.cat(bands).toFloat()
+    return img.select([b for b in DONOR_POOL_RAW_BANDS if b != "slope_deg"]).unmask(-9999)
+
+
+def _donor_fused_dtm(ee: Any, region: Any, metric_crs: str = "EPSG:32748") -> Any:
+    """GEM-15 DTM with COPDEM over JRC-GSW water; GEM-15 land voids left as no-data.
+
+    The bundled AOI rasters fill land voids with a delta surface fill
+    (`fuse_gem15_with_copdem_arrays`), but that fill is too slow in Earth Engine across a 100 km
+    donor region. Raw COPDEM would put canopy-top heights into the voids, so they stay masked
+    instead: the 30 m block mean (`_donor_to30`) then uses only the valid GEM-15 ground pixels in
+    each block, and a point whose whole block is void gets no elevation and leaves the pool.
+    """
+    gem = ee.ImageCollection("projects/climate-and-sustainability/assets/gem-15_v1_1").filterBounds(region).mosaic()
+    cop = ee.ImageCollection("COPERNICUS/DEM/GLO30_2024_1").select("DEM").mosaic()
+    water = ee.Image("JRC/GSW1_4/GlobalSurfaceWater").select("occurrence").unmask(0).gte(50)
+    return gem.select("dtm").unmask(cop.updateMask(water)).where(water.And(cop.mask()), cop).rename("elev")
+
+
+def _donor_to30(ee: Any, img: Any, metric_crs: str) -> Any:
+    """15 m -> 30 m block mean in the metric CRS (the stack's `Resampling.average`)."""
+    return (
+        img.reproject(crs=metric_crs, scale=15)
+        .reduceResolution(reducer=ee.Reducer.mean(), maxPixels=64)
+        .reproject(crs=metric_crs, scale=30)
+    )
+
+
+def _sample_slope_central_difference(
+    ee: Any,
+    region: Any,
+    pts_metric: gpd.GeoDataFrame,
+    idx: np.ndarray,
+    metric_crs: str,
+    chunk: int = 400,
+    step_m: float = 30.0,
+) -> np.ndarray:
+    """Slope (degrees) from the 30 m DTM at the four neighbouring pixels: the `np.gradient` central
+    difference that `eo_fusion.compute_slope_aspect_from_dtm` applies to the bundled raster."""
+    elev30 = _donor_to30(ee, _donor_fused_dtm(ee, region, metric_crs), metric_crs).rename("e").unmask(-9999)
+    offsets = {"E": (step_m, 0.0), "W": (-step_m, 0.0), "N": (0.0, step_m), "S": (0.0, -step_m)}
+    vals = {k: np.full(len(pts_metric), np.nan) for k in offsets}
+    for start in range(0, len(idx), chunk):
+        part = idx[start:start + chunk]
+        feats = []
+        for i in part:
+            x, y = float(pts_metric.geometry.iloc[i].x), float(pts_metric.geometry.iloc[i].y)
+            for k, (dx, dy) in offsets.items():
+                feats.append(ee.Feature(ee.Geometry.Point([x + dx, y + dy], metric_crs), {"i": int(i), "k": k}))
+        res = elev30.reduceRegions(collection=ee.FeatureCollection(feats), reducer=ee.Reducer.first(),
+                                   scale=30, crs=metric_crs)
+        for feat in res.getInfo()["features"]:
+            pr = feat["properties"]
+            v = pr.get("first")
+            if v is not None and v != -9999:
+                vals[pr["k"]][int(pr["i"])] = float(v)
+    dzdx = (vals["E"] - vals["W"]) / (2 * step_m)
+    dzdy = (vals["N"] - vals["S"]) / (2 * step_m)
+    return np.degrees(np.arctan(np.hypot(dzdx, dzdy))).astype(np.float32)
+
+
+def stage_donor_pool_points(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    *,
+    bnd_dir: Path,
+    peat_dir: Path,
+    socio_dir: Path,
+    metric_crs: str = "EPSG:32748",
+    radius_m: float = 100_000.0,
+    spacing_m: float = 1500.0,
+    n_aoi_check: int = 300,
+    seed: int = 7,
+    chunk: int = 400,
+    s1_orbit: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Stage VM0047 v1.1 donor-pool candidates out to 100 km beyond the AOI (Table A1, A1.4 Step 3).
+
+    Candidates are the centres of a regular `spacing_m` grid within `radius_m` of the AOI box,
+    outside the AOI itself (inside it, Module 02 samples the bundled rasters). Each point carries
+    the Table A1 tags taken from the national source files (province, forest-estate function or APL,
+    biome, the PRIMS revegetation programme), a peat flag (PRIMS + KLHK peat maps, for the mineral
+    gate) and the KLHK land-cover class. Raw covariates are sampled in Earth Engine only where a
+    point can pass the province and mineral filters; elsewhere they are left empty.
+
+    `n_aoi_check` extra points inside the AOI carry the same GEE values so Module 02 can measure how
+    closely point sampling reproduces the bundled rasters before mixing the two sources.
+    """
+    ee = _init_ee()
+    rng = np.random.default_rng(seed)
+    aoi_m = bbox_to_geodataframe(bbox_wgs84).to_crs(metric_crs).geometry.iloc[0]
+    region_m = aoi_m.buffer(radius_m)
+    minx, miny, maxx, maxy = region_m.bounds
+    x0 = np.floor(minx / spacing_m) * spacing_m + spacing_m / 2
+    y0 = np.floor(miny / spacing_m) * spacing_m + spacing_m / 2
+    xx, yy = np.meshgrid(np.arange(x0, maxx, spacing_m), np.arange(y0, maxy, spacing_m))
+    grid = gpd.GeoDataFrame(geometry=gpd.points_from_xy(xx.ravel(), yy.ravel()), crs=metric_crs)
+    grid = grid[grid.within(region_m) & ~grid.intersects(aoi_m)].reset_index(drop=True)
+    grid["source"] = "wider_100km"
+    ax0, ay0, ax1, ay1 = aoi_m.buffer(-300).bounds
+    check = gpd.GeoDataFrame(
+        geometry=gpd.points_from_xy(rng.uniform(ax0, ax1, n_aoi_check), rng.uniform(ay0, ay1, n_aoi_check)),
+        crs=metric_crs,
+    )
+    check["source"] = "aoi_check"
+    pts = pd.concat([grid, check], ignore_index=True)
+    pts.insert(0, "point_id", [f"D-{i:05d}" if s == "wider_100km" else f"K-{i:05d}" for i, s in enumerate(pts["source"])])
+    pts = gpd.GeoDataFrame(pts, geometry="geometry", crs=metric_crs).to_crs("EPSG:4326")
+    region_wgs = gpd.GeoSeries([region_m], crs=metric_crs).to_crs("EPSG:4326")
+    rb = tuple(float(v) for v in region_wgs.total_bounds)
+
+    def _read(path: Path) -> gpd.GeoDataFrame:
+        if path.suffix.lower() in (".parquet", ".geoparquet"):
+            g = gpd.read_parquet(path, bbox=rb)
+        else:
+            probe = gpd.read_file(path, rows=1)
+            box_native = tuple(region_wgs.to_crs(probe.crs).total_bounds) if probe.crs else rb
+            g = gpd.read_file(path, bbox=box_native)
+        if g.crs is None:
+            raise ValueError(f"{path.name} has no CRS; refusing to assume one.")
+        g = g.to_crs("EPSG:4326")
+        bad = ~g.geometry.is_valid
+        if bad.any():
+            g.loc[bad, "geometry"] = g.loc[bad, "geometry"].apply(make_valid)
+        return g
+
+    def _first(polys: gpd.GeoDataFrame, col: str) -> pd.Series:
+        j = gpd.sjoin(pts[["geometry"]], polys[[col, "geometry"]], how="left", predicate="intersects")
+        return j[~j.index.duplicated(keep="first")][col].reindex(pts.index)
+
+    sources: dict[str, str] = {}
+    prov_file = discover_matching_files(bnd_dir, ("provinsi",), VECTOR_SUFFIXES)[0]
+    pts["WADMPR"] = _first(_read(prov_file), "WADMPR")
+    sources["WADMPR"] = f"local:VCS_LOCAL_IDN_BND_DIR/{prov_file.name}"
+
+    prims_peat = discover_matching_files(peat_dir, ("prims_area_gambut", "prims_gambut"), VECTOR_SUFFIXES)[0]
+    klhk_peat = discover_matching_files(peat_dir, ("gambut_simontana", "khg_gambut"), VECTOR_SUFFIXES)[0]
+    on_peat = pd.Series(False, index=pts.index)
+    for f in (prims_peat, klhk_peat):
+        g = _read(f)
+        hit = gpd.sjoin(pts[["geometry"]], g[["geometry"]], how="inner", predicate="intersects").index.unique()
+        on_peat.loc[hit] = True
+    pts["on_peat"] = on_peat.values
+    sources["on_peat"] = f"local:VCS_LOCAL_PEAT_DIR/{prims_peat.name} + {klhk_peat.name}"
+
+    kh_file = next(
+        (p for p in discover_matching_files(socio_dir, ("kawasan_hutan_2025", "kawasan_hutan"), VECTOR_SUFFIXES)
+         if "2025" in p.name.lower()),
+        None,
+    )
+    kh = _read(kh_file)
+    kh["kh_code"] = [
+        _classify_kawasan_hutan_code(str(k or ""), f)[0]
+        for k, f in zip(kh.get("KET", pd.Series([""] * len(kh))), kh.get("FUNGSIKWS", pd.Series([None] * len(kh))))
+    ]
+    pts["kh_code"] = _first(kh, "kh_code").fillna("APL").astype(str)
+    sources["kh_code"] = f"local:VCS_LOCAL_SOCIO_DIR/{kh_file.name} (no polygon = APL)"
+
+    lc_file = discover_matching_files(peat_dir, ("idn_landcover",), VECTOR_SUFFIXES)[0]
+    pts["ID_Penutu4"] = pd.to_numeric(_first(_read(lc_file), "ID_Penutu4"), errors="coerce")
+    sources["ID_Penutu4"] = f"local:VCS_LOCAL_PEAT_DIR/{lc_file.name}"
+
+    reveg_file = discover_matching_files(peat_dir, ("implementasi_revegetasi",), VECTOR_SUFFIXES)[0]
+    rv = _read(reveg_file)
+    if "luas_ha" in rv.columns and len(rv):
+        rv_m = rv.to_crs(metric_crs)
+        radius = np.sqrt(pd.to_numeric(rv_m["luas_ha"], errors="coerce").fillna(0).clip(lower=0) * 10_000 / np.pi)
+        rv = gpd.GeoDataFrame(geometry=rv_m.geometry.buffer(radius.values), crs=metric_crs).to_crs("EPSG:4326")
+    rv["_flag"] = True
+    pts["policy_programme"] = _first(rv, "_flag").fillna(False).astype(bool).values if len(rv) else False
+    sources["policy_programme"] = f"local:VCS_LOCAL_PEAT_DIR/{reveg_file.name} (implemented R2 revegetation, circle of luas_ha)"
+
+    keep_eco = ["ECO_NAME", "BIOME_NUM"]
+    eco_fc = (
+        ee.FeatureCollection("RESOLVE/ECOREGIONS/2017")
+        .filterBounds(ee.Geometry.Rectangle(list(rb)))
+        .map(lambda f: ee.Feature(f.geometry().intersection(ee.Geometry.Rectangle(list(rb)), 1), f.toDictionary(keep_eco)))
+    )
+    eco = gpd.GeoDataFrame.from_features(eco_fc.getInfo()["features"], crs="EPSG:4326")
+    pts["BIOME_NUM"] = pd.to_numeric(_first(eco, "BIOME_NUM"), errors="coerce")
+    pts["ECO_NAME"] = _first(eco, "ECO_NAME")
+    sources["BIOME_NUM"] = "GEE:RESOLVE/ECOREGIONS/2017 (CC-BY 4.0)"
+
+    aoi_prov = sorted({str(v) for v in pts.loc[pts["source"] == "aoi_check", "WADMPR"].dropna()})
+    need = (pts["source"] == "aoi_check") | (pts["WADMPR"].isin(aoi_prov) & ~pts["on_peat"])
+    idx = np.flatnonzero(need.values)
+    raw = {b: np.full(len(pts), np.nan, dtype=np.float32) for b in DONOR_POOL_RAW_BANDS}
+    region_ee = ee.Geometry.Rectangle(list(rb))
+    image = _donor_pool_ee_image(ee, region_ee, metric_crs, s1_orbit)
+    for start in range(0, len(idx), chunk):
+        part = idx[start:start + chunk]
+        fc = ee.FeatureCollection([
+            ee.Feature(ee.Geometry.Point([float(pts.geometry.iloc[i].x), float(pts.geometry.iloc[i].y)]), {"i": int(i)})
+            for i in part
+        ])
+        res = image.reduceRegions(collection=fc, reducer=ee.Reducer.first(), scale=30, crs=metric_crs, tileScale=4)
+        for feat in res.getInfo()["features"]:
+            props = feat["properties"]
+            i = int(props["i"])
+            for b in DONOR_POOL_RAW_BANDS:
+                v = props.get(b)
+                if v is not None and v != -9999:
+                    raw[b][i] = float(v)
+    raw["slope_deg"] = _sample_slope_central_difference(
+        ee, region_ee, pts.to_crs(metric_crs), idx, metric_crs, chunk=chunk
+    )
+    for b, arr in raw.items():
+        pts[b] = arr
+    # Descals oil palm class at its native ~10 m (not resampled to 30 m), for the playbook monoculture exclusion.
+    palm = _descals_oil_palm(ee, region_ee).select("classification").unmask(0).rename("oil_palm_class")
+    palm_arr = np.full(len(pts), np.nan, dtype=np.float32)
+    for start in range(0, len(idx), chunk * 2):
+        part = idx[start:start + chunk * 2]
+        fc = ee.FeatureCollection([
+            ee.Feature(ee.Geometry.Point([float(pts.geometry.iloc[i].x), float(pts.geometry.iloc[i].y)]), {"i": int(i)})
+            for i in part
+        ])
+        res = palm.reduceRegions(collection=fc, reducer=ee.Reducer.first(), scale=10)
+        for feat in res.getInfo()["features"]:
+            v = feat["properties"].get("first", feat["properties"].get("oil_palm_class"))
+            if v is not None:
+                palm_arr[int(feat["properties"]["i"])] = float(v)
+    pts["oil_palm_class"] = palm_arr
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    pts.to_parquet(output_path, compression="zstd", index=False)
+    wider = pts["source"] == "wider_100km"
+    return {
+        "n_points": int(len(pts)),
+        "n_wider": int(wider.sum()),
+        "n_aoi_check": int((~wider).sum()),
+        "n_sampled": int(len(idx)),
+        "aoi_provinces": aoi_prov,
+        "spacing_m": spacing_m,
+        "radius_m": radius_m,
+        "tag_sources": sources,
+        "size_mb": round(output_path.stat().st_size / (1024 * 1024), 4),
+    }
 
 
 def stage_gee_eo_benchmarks(
@@ -1143,6 +2154,7 @@ def stage_gee_eo_benchmarks(
     data_dir: Path,
     metric_crs: str = "EPSG:32748",
     allowed_ids: set[str] | None = None,
+    s1_orbit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Stage JRC TMF 10-yr stack, Hansen v1.13 drift mask, Meta Canopy Height, HLS L30+S30, and S1 SAR."""
     ee = _init_ee()
@@ -1152,11 +2164,13 @@ def stage_gee_eo_benchmarks(
     def _want(ds_id: str) -> bool:
         return allowed_ids is None or ds_id in allowed_ids
 
-    # 1. JRC TMF AnnualChanges (10-band 2014-2023 stack, uint8, 30 m)
+    # 1. JRC TMF AnnualChanges (10-band 2014-2023 stack, uint8, 30 m). Read from the v1_2025 release (maps
+    #    Dec1990..Dec2025), which supersedes v1_2023; the 2014-2023 window is kept on purpose because the
+    #    playbook's 10-year history and reference periods end in 2023 (project start 2024).
     if _want("jrc_tmf"):
         jrc_bands = [f"Dec{y}" for y in range(2014, 2024)]
         jrc_img = (
-            ee.ImageCollection("projects/JRC/TMF/v1_2023/AnnualChanges")
+            ee.ImageCollection(JRC_TMF_ANNUAL_CHANGES)
             .mosaic()
             .select(jrc_bands)
             .toUint8()
@@ -1170,7 +2184,7 @@ def stage_gee_eo_benchmarks(
             band_descriptions=jrc_bands,
             nodata=0,
             resampling=Resampling.nearest,
-            tags={"source": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges", "years": "2014-2023"},
+            tags={"source": f"GEE:{JRC_TMF_ANNUAL_CHANGES}", "release": "v1_2025", "years": "2014-2023"},
         )
 
     # 2. Hansen GFC v1.13 (pre-2014 loss-adjusted treecover2000, uint8, 30 m) for ST-01-FOREST-DEF-DRIFT
@@ -1212,37 +2226,10 @@ def stage_gee_eo_benchmarks(
         )
 
     # 4. Merged HLS (HLSL30 + HLSS30) 2023 & 2024 dry-season (May-Oct) median composites (int16 * 10000, 30 m)
-    def mask_hls(img: Any) -> Any:
-        fmask = img.select("Fmask")
-        # Bits 1=cloud, 2=adjacent cloud, 3=cloud shadow
-        clear = (
-            fmask.bitwiseAnd(1 << 1).eq(0)
-            .And(fmask.bitwiseAnd(1 << 2).eq(0))
-            .And(fmask.bitwiseAnd(1 << 3).eq(0))
-        )
-        return img.updateMask(clear)
-
-    l30_bands_in = ["B2", "B3", "B4", "B5", "B6", "B7"]
-    s30_bands_in = ["B2", "B3", "B4", "B8A", "B11", "B12"]
-    common_bands = ["Blue", "Green", "Red", "NIR", "SWIR1", "SWIR2"]
+    common_bands = list(_HLS_COMMON_BANDS)
 
     def hls_year_composite(year: int) -> Any:
-        start, end = f"{year}-05-01", f"{year}-11-01"
-        l30 = (
-            ee.ImageCollection("NASA/HLS/HLSL30/v002")
-            .filterBounds(region)
-            .filterDate(start, end)
-            .map(mask_hls)
-            .select(l30_bands_in, common_bands)
-        )
-        s30 = (
-            ee.ImageCollection("NASA/HLS/HLSS30/v002")
-            .filterBounds(region)
-            .filterDate(start, end)
-            .map(mask_hls)
-            .select(s30_bands_in, common_bands)
-        )
-        merged = l30.merge(s30).median().multiply(10000).round().toInt16()
+        merged = _hls_dry_season_median(ee, region, year).multiply(10000).round().toInt16()
         return merged.rename([f"{b}_{year}" for b in common_bands])
 
     hls_stack = hls_year_composite(2023).addBands(hls_year_composite(2024)).unmask(-9999).toInt16()
@@ -1260,34 +2247,97 @@ def stage_gee_eo_benchmarks(
     )
 
     # 5. Sentinel-1 SAR (linear-power averaged VV & VH converted to dB * 100 int16, 2023 & 2024, 30 m)
-    def s1_year_composite(year: int) -> Any:
-        col = (
-            ee.ImageCollection("COPERNICUS/S1_GRD")
-            .filterBounds(region)
-            .filterDate(f"{year}-01-01", f"{year + 1}-01-01")
-            .filter(ee.Filter.eq("instrumentMode", "IW"))
-            .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VV"))
-            .filter(ee.Filter.listContains("transmitterReceiverPolarisation", "VH"))
-            .select(["VV", "VH"])
-        )
-        # Convert dB -> linear power before mean, then back to dB (never average dB directly!)
-        lin_mean = col.map(lambda im: ee.Image(10).pow(im.divide(10))).mean()
-        db_scaled = lin_mean.log10().multiply(1000).round().toInt16()
-        return db_scaled.rename([f"VV_db100_{year}", f"VH_db100_{year}"])
+    if _want("sentinel1_sar_rtc"):
+        out["sentinel1_sar_rtc"] = stage_gee_sentinel1_composites(bbox_wgs84, data_dir, metric_crs, s1_orbit=s1_orbit)
+    return out
 
-    s1_stack = s1_year_composite(2023).addBands(s1_year_composite(2024)).unmask(-9999).toInt16()
-    out["sentinel1_sar_rtc"] = _download_ee_image_to_cog(
-        s1_stack,
+
+def stage_gee_sentinel1_composites(
+    bbox_wgs84: list[float],
+    data_dir: Path,
+    metric_crs: str = "EPSG:32748",
+    *,
+    s1_orbit: dict[str, Any] | None = None,
+    years: tuple[int, ...] = (2023, 2024),
+) -> dict[str, Any]:
+    """Sentinel-1 GRD sigma0 annual linear-power means (dB x 100 int16, 30 m), one orbit geometry (DP-11)."""
+    ee = _init_ee()
+    region = ee.Geometry.Rectangle(bbox_wgs84)
+    stack = None
+    names: list[str] = []
+    for y in years:
+        img = _s1_year_db100(ee, region, y, s1_orbit)
+        stack = img if stack is None else stack.addBands(img)
+        names += [f"VV_db100_{y}", f"VH_db100_{y}"]
+    tags = {"source": "GEE:COPERNICUS/S1_GRD", "scale_factor": "0.01_dB", "averaging": "linear_power",
+            "product": "GRD sigma0 (not terrain-flattened)", "s1_orbit": _s1_orbit_label(s1_orbit)}
+    if s1_orbit:
+        tags.update({"s1_orbit_pass": s1_orbit["pass"], "s1_relative_orbit": str(s1_orbit["relative_orbit"])})
+    return _download_ee_image_to_cog(
+        stack.unmask(-9999).toInt16(),
         bbox_wgs84,
         data_dir / "eo" / "sentinel1_rtc_composites.tif",
         scale=30,
         crs=metric_crs,
-        band_descriptions=["VV_db100_2023", "VH_db100_2023", "VV_db100_2024", "VH_db100_2024"],
+        band_descriptions=names,
         nodata=-9999,
         resampling=Resampling.bilinear,
-        tags={"source": "GEE:COPERNICUS/S1_GRD", "scale_factor": "0.01_dB", "averaging": "linear_power"},
+        tags=tags,
     )
-    return out
+
+
+def restage_donor_pool_s1(
+    points_path: Path,
+    *,
+    metric_crs: str = "EPSG:32748",
+    s1_orbit: dict[str, Any] | None = None,
+    years: tuple[int, ...] = (2015, 2018, 2023, 2024),
+    chunk: int = 400,
+) -> dict[str, Any]:
+    """Re-sample only the Sentinel-1 columns of the donor points with the pinned orbit (DP-11).
+
+    The other covariates and tags are left as staged. Only points that were sampled before (any raw
+    HLS band present) are sampled again; the rest stay empty, as `stage_donor_pool_points` leaves them.
+    """
+    import geopandas as gpd
+
+    ee = _init_ee()
+    pts = gpd.read_parquet(points_path)
+    idx = np.flatnonzero(pts[["Blue_2023", "Blue_2024"]].notna().any(axis=1).values)
+    rb = pts.to_crs("EPSG:4326").total_bounds
+    region_ee = ee.Geometry.Rectangle([float(v) for v in rb])
+    image = None
+    for y in years:
+        img = _s1_year_db100(ee, region_ee, y, s1_orbit)
+        image = img if image is None else image.addBands(img)
+    cols = [f"{p}_db100_{y}" for y in years for p in ("VV", "VH")]
+    new = {c: np.full(len(pts), np.nan, dtype=np.float32) for c in cols}
+    geo = pts.to_crs("EPSG:4326").geometry
+    for start in range(0, len(idx), chunk):
+        part = idx[start:start + chunk]
+        fc = ee.FeatureCollection([
+            ee.Feature(ee.Geometry.Point([float(geo.iloc[i].x), float(geo.iloc[i].y)]), {"i": int(i)}) for i in part
+        ])
+        res = image.reduceRegions(collection=fc, reducer=ee.Reducer.first(), scale=30, crs=metric_crs, tileScale=4)
+        for feat in res.getInfo()["features"]:
+            props = feat["properties"]
+            i = int(props["i"])
+            for c in cols:
+                v = props.get(c)
+                if v is not None and v != -9999:
+                    new[c][i] = float(v)
+    before = {c: int(pts[c].notna().sum()) for c in cols}
+    for c in cols:
+        pts[c] = new[c]
+    pts.to_parquet(points_path, compression="zstd", index=False)
+    return {
+        "n_points": int(len(pts)),
+        "n_sampled": int(len(idx)),
+        "s1_orbit": _s1_orbit_label(s1_orbit),
+        "non_null_before": before,
+        "non_null_after": {c: int(pts[c].notna().sum()) for c in cols},
+        "size_mb": round(points_path.stat().st_size / (1024 * 1024), 4),
+    }
 
 
 def stage_gee_topography_gem15_copdem(
@@ -1295,8 +2345,14 @@ def stage_gee_topography_gem15_copdem(
     output_path: Path,
     metric_crs: str = "EPSG:32748",
     scale: int = 15,
+    compare_fabdem: bool = True,
 ) -> dict[str, Any]:
-    """Download GEM-15 (DTM/DSM) + COPDEM GLO-30 + JRC water mask via GEE, harmonize vertical datum, and fuse."""
+    """Download GEM-15 (DTM/DSM) + COPDEM GLO-30 + JRC water mask via GEE, harmonize vertical datum, and fuse.
+
+    Land voids get the delta surface fill (see `fuse_gem15_with_copdem_arrays`). With `compare_fabdem`,
+    FABDEM V1-2 (community asset `projects/sat-io/open-datasets/FABDEM`, CC BY-NC-SA 4.0) is downloaded
+    into the temporary folder for comparison statistics only; it is never written to the bundle.
+    """
     ee = _init_ee()
     region = ee.Geometry.Rectangle(bbox_wgs84)
 
@@ -1310,7 +2366,6 @@ def stage_gee_topography_gem15_copdem(
         .addBands(water.rename("water").toFloat())
         .toFloat()
     )
-
     with tempfile.TemporaryDirectory() as tmp_dir:
         raw_tif = Path(tmp_dir) / "gem15_copdem_raw.tif"
         _download_ee_image_to_cog(
@@ -1328,6 +2383,25 @@ def stage_gee_topography_gem15_copdem(
             water_mask = src.read(4) > 0.5
             transform = src.transform
             src_crs = src.crs
+            grid_shape = (src.height, src.width)
+        fab_arr = None
+        if compare_fabdem:
+            # Separate 30 m request (the 5-band 15 m stack exceeds the 50 MB getDownloadURL limit),
+            # bilinear-resampled onto the 15 m grid in the temporary folder; never bundled.
+            from rasterio.warp import Resampling, reproject
+
+            fab = ee.ImageCollection("projects/sat-io/open-datasets/FABDEM").filterBounds(region).mosaic().select([0])
+            fab_tif = Path(tmp_dir) / "fabdem_30m.tif"
+            _download_ee_image_to_cog(
+                fab.rename("fabdem").unmask(-9999).toFloat(), bbox_wgs84, fab_tif, scale=30, crs=metric_crs, nodata=-9999.0
+            )
+            fab_arr = np.full(grid_shape, -9999.0, dtype=np.float32)
+            with rasterio.open(fab_tif) as fsrc:
+                reproject(
+                    source=fsrc.read(1), destination=fab_arr, src_transform=fsrc.transform, src_crs=fsrc.crs,
+                    src_nodata=-9999.0, dst_transform=transform, dst_crs=src_crs, dst_nodata=-9999.0,
+                    resampling=Resampling.bilinear,
+                )
 
     # Vertical datum: GEM-15 v1.1 and Copernicus GLO-30 are BOTH referenced to the EGM2008 geoid
     # (EPSG:3855) per their Earth Engine catalog pages (checked 2026-12-19), so no datum shift applies.
@@ -1350,10 +2424,13 @@ def stage_gee_topography_gem15_copdem(
         gem15_vertical_datum="EGM2008",
         copdem_vertical_datum="EGM2008",
         water_mask=water_mask,
+        reference_dtm=fab_arr,
     )
     stats["copdem_dsm_minus_gem15_dtm_median_m"] = copdem_dsm_minus_gem_dtm_median_m
     stats["copdem_fill_note"] = (
-        "COPDEM (a DSM) fills GEM-15 voids and JRC GSW water pixels; over land voids it carries canopy height."
+        "COPDEM fills JRC GSW water pixels (water surface, no canopy). GEM-15 land voids use the delta surface "
+        "fill: COPDEM plus the GEM-15 minus COPDEM difference interpolated from the void edge (Luedeling et al. 2007), "
+        "which removes the local canopy offset that raw COPDEM (a DSM) would carry."
     )
 
     # Compute GEM-15 nDSM (DSM - DTM) strictly as a screening_proxy structural height layer
@@ -1381,6 +2458,11 @@ def stage_gee_topography_gem15_copdem(
             "overlap_median_bias_m": str(stats["overlap_median_bias_m"]),
             "overlap_rmse_m": str(stats["overlap_rmse_m"]),
             "copdem_dsm_minus_gem15_dtm_median_m": str(stats["copdem_dsm_minus_gem15_dtm_median_m"]),
+            "land_void_fill": "delta_surface (Luedeling et al. 2007; IDW of edge GEM-15 minus COPDEM); water = COPDEM",
+            "land_void_pct": str(stats["land_void_pct"]),
+            "land_void_fill_holdout": json.dumps(stats["land_void_fill"].get("holdout", {})),
+            "land_void_fill_holdout_largest": json.dumps(stats["land_void_fill"].get("holdout_largest_void_size", {})),
+            "land_void_vs_fabdem": json.dumps(stats["land_void_fill"].get("real_voids_vs_reference", {})),
         },
     )
     info["fusion_stats"] = stats
@@ -1401,12 +2483,13 @@ def stage_gee_climate_historical(
     era5 = ee.ImageCollection("ECMWF/ERA5_LAND/MONTHLY_AGGR").filterDate(
         f"{start_year}-01-01", end_exclusive
     )
-    chirps = ee.ImageCollection("UCSB-CHG/CHIRPS/DAILY").filterDate(
+    chirps = ee.ImageCollection(CHIRPS_DAILY).filterDate(
         f"{start_year}-01-01", end_exclusive
     )
     burned = ee.ImageCollection("MODIS/061/MCD64A1").filterDate(
         f"{start_year}-01-01", end_exclusive
     )
+    viirs_burned = ee.ImageCollection(VIIRS_BURNED_AREA).filterDate(f"{start_year}-01-01", end_exclusive)
 
     def summarize_month(img: Any) -> Any:
         date = ee.Date(img.get("system:time_start"))
@@ -1448,9 +2531,21 @@ def stage_gee_climate_historical(
             .get("QA"),
             None,
         )
+        viirs_month = viirs_burned.filterDate(date, next_month)
+        viirs_area_m2 = ee.Algorithms.If(
+            viirs_month.size().gt(0),
+            viirs_month.select("Burn_Date")
+            .max()
+            .gt(0)
+            .multiply(ee.Image.pixelArea())
+            .reduceRegion(ee.Reducer.sum(), region, scale=500, maxPixels=1e7)
+            .get("Burn_Date"),
+            None,
+        )
         return ee.Feature(
             None,
             {
+                "vnp64a1_burned_area_m2": viirs_area_m2,
                 "mcd64a1_valid_data_pct": valid_pct,
                 "year_month": date.format("YYYY-MM"),
                 "era5_temp_2m_k": era_stats.get("temperature_2m"),
@@ -1470,11 +2565,124 @@ def stage_gee_climate_historical(
     df["chirps_precip_mm"] = pd.to_numeric(df["chirps_precip_mm"], errors="coerce")
     df["mcd64a1_burned_ha"] = pd.to_numeric(df["mcd64a1_burned_area_m2"], errors="coerce") / 10000.0
     df["mcd64a1_valid_data_pct"] = pd.to_numeric(df.get("mcd64a1_valid_data_pct"), errors="coerce")
-    df["source"] = "GEE:ERA5_LAND+CHIRPS+MCD64A1"
+    df["vnp64a1_burned_ha"] = pd.to_numeric(df.get("vnp64a1_burned_area_m2"), errors="coerce") / 10000.0
+    df["source"] = "GEE:ERA5_LAND+CHIRPS_V3_DAILY_RNL+MCD64A1+VNP64A1"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(output_path, compression="zstd", index=False)
     return {"rows": int(len(df)), "size_mb": round(output_path.stat().st_size / (1024 * 1024), 4)}
+
+
+def stage_gee_climate_reference(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    start_year: int = 1981,
+    end_year: int = 2025,
+    gee_project_id: str | None = None,
+) -> dict[str, Any]:
+    """AOI-mean monthly ERA5-Land T/Td/precip + CHIRPS rainfall over a long reference window.
+
+    Module 03 fits SPI and the VPD z-score climatology on this series (CHIRPS starts in 1981) and
+    takes the 1995-2014 observed means for the CCKP CMIP6 baseline-bias check, so both use the full
+    reference window rather than the 2000+ MODIS fire record. Same reducers and scales as
+    `stage_gee_climate_historical`; no burned area (MCD64A1 starts in November 2000).
+    """
+    ee = _init_ee(gee_project_id)
+    region = ee.Geometry.Rectangle(bbox_wgs84)
+    end_exclusive = f"{end_year + 1}-01-01"
+    era5 = ee.ImageCollection("ECMWF/ERA5_LAND/MONTHLY_AGGR").filterDate(f"{start_year}-01-01", end_exclusive)
+    chirps = ee.ImageCollection(CHIRPS_DAILY).filterDate(f"{start_year}-01-01", end_exclusive)
+
+    def summarize_month(img: Any) -> Any:
+        date = ee.Date(img.get("system:time_start"))
+        next_month = date.advance(1, "month")
+        era_stats = img.select(
+            ["temperature_2m", "dewpoint_temperature_2m", "total_precipitation_sum"]
+        ).reduceRegion(ee.Reducer.mean(), region, scale=11132, maxPixels=1e7)
+        chirps_sum = (
+            chirps.filterDate(date, next_month)
+            .sum()
+            .reduceRegion(ee.Reducer.mean(), region, scale=5566, maxPixels=1e7)
+            .get("precipitation")
+        )
+        return ee.Feature(
+            None,
+            {
+                "year_month": date.format("YYYY-MM"),
+                "era5_temp_2m_k": era_stats.get("temperature_2m"),
+                "era5_dewpoint_2m_k": era_stats.get("dewpoint_temperature_2m"),
+                "era5_precip_m": era_stats.get("total_precipitation_sum"),
+                "chirps_precip_mm": chirps_sum,
+            },
+        )
+
+    fc = ee.FeatureCollection(era5.map(summarize_month)).getInfo()
+    rows = [feat["properties"] for feat in fc.get("features", [])]
+    df = pd.DataFrame(rows).sort_values("year_month").reset_index(drop=True)
+    df["era5_temp_2m_c"] = pd.to_numeric(df["era5_temp_2m_k"], errors="coerce") - 273.15
+    df["era5_dewpoint_2m_c"] = pd.to_numeric(df["era5_dewpoint_2m_k"], errors="coerce") - 273.15
+    df["era5_precip_mm"] = pd.to_numeric(df["era5_precip_m"], errors="coerce") * 1000.0
+    df["chirps_precip_mm"] = pd.to_numeric(df["chirps_precip_mm"], errors="coerce")
+    df["source"] = "GEE:ERA5_LAND+CHIRPS_V3_DAILY_RNL"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(output_path, compression="zstd", index=False)
+    return {"rows": int(len(df)), "first": str(df["year_month"].iloc[0]), "last": str(df["year_month"].iloc[-1]),
+            "size_mb": round(output_path.stat().st_size / (1024 * 1024), 4)}
+
+
+def stage_gee_mcd64a1_annual_stack(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    *,
+    start_year: int = 2001,
+    end_year: int = 2025,
+    crs: str = "EPSG:32748",
+    gee_project_id: str | None = None,
+) -> dict[str, Any]:
+    """Per-pixel MODIS MCD64A1 annual burn flags plus fire-season mappability, for parcel statistics.
+
+    Two uint8 bands per year:
+    - `burn_YYYY`: 1 where any month of the year has BurnDate > 0 (mapped burned pixel), else 0.
+    - `fsvalid_YYYY`: bit 0/1/2 set when August/September/October had sufficient valid data
+      (QA bit 1, "sufficient valid data in the reflectance time series", GEE catalog MODIS_061_MCD64A1)
+      on a land pixel (QA bit 0). Module 03 uses it to mark zone-years whose fire season was unmapped.
+    Exported at the MODIS nominal 463.3127 m grid spacing, nearest neighbour, in the AOI metric CRS.
+    """
+    ee = _init_ee(gee_project_id)
+    coll = ee.ImageCollection("MODIS/061/MCD64A1")
+    bands = []
+    names: list[str] = []
+    for y in range(start_year, end_year + 1):
+        yc = coll.filterDate(f"{y}-01-01", f"{y + 1}-01-01")
+        burn = yc.select("BurnDate").max().gt(0).unmask(0).rename(f"burn_{y}")
+        fs = ee.Image(0)
+        for bit, m in enumerate((8, 9, 10)):
+            m_end = f"{y + 1}-01-01" if m == 12 else f"{y}-{m + 1:02d}-01"
+            # Composite (max of the single monthly image): a native-projection single image came back
+            # fully masked when reprojected to UTM in Earth Engine, a composite does not.
+            qa = coll.filterDate(f"{y}-{m:02d}-01", m_end).select("QA").max()
+            ok = qa.bitwiseAnd(2).neq(0).And(qa.bitwiseAnd(1).neq(0)).unmask(0)
+            fs = fs.add(ok.multiply(2 ** bit))
+        bands += [burn.toUint8(), fs.rename(f"fsvalid_{y}").toUint8()]
+        names += [f"burn_{y}", f"fsvalid_{y}"]
+    stack = ee.Image.cat(bands)
+    res = _download_ee_image_to_cog(
+        stack,
+        bbox_wgs84,
+        output_path,
+        scale=463.3127,
+        crs=crs,
+        band_descriptions=names,
+        nodata=None,
+        tags={
+            "source": "GEE MODIS/061/MCD64A1 (BurnDate, QA)",
+            "years": f"{start_year}-{end_year}",
+            "fsvalid_bits": "bit0=Aug, bit1=Sep, bit2=Oct: QA bit 1 (sufficient valid data) and QA bit 0 (land)",
+            "resampling": "nearest, 463.3127 m in AOI metric CRS",
+        },
+        resampling=Resampling.nearest,
+    )
+    return res
 
 
 def build_manifest(
@@ -1595,13 +2803,35 @@ def main(argv: list[str] | None = None) -> int:
             "local_bps_podes_2024",
             "local_cckp_cmip6",
             "gee_eo_benchmarks",
+            "gee_jrc_tmf",
+            "gee_historic_si",
+            "gee_sentinel1",
+            "donor_pool_s1",
+            "esa_cci_biomass_v7",
+            "gee_resolve_ecoregions",
+            "donor_pool_100km",
+            "gee_descals_oil_palm",
             "gee_mangrove_water",
+            "gee_gmw_2020_gate",
+            "local_gmw_v4112",
+            "s3_chmv2_canopy",
+            "local_firms_viirs",
             "gee_topography_gem15_copdem",
             "gee_climate_historical",
+            "gee_climate_reference",
+            "gee_mcd64a1_annual",
             "gee_worldpop_2024",
             "osm_accessibility_network",
         ],
         help="Staging tasks to run.",
+    )
+    parser.add_argument(
+        "--historic-si-years",
+        nargs="+",
+        type=int,
+        default=[2015, 2018],
+        help="Calendar years for historic Stocking Index epochs (gee_historic_si). With a 2024-01-01 "
+        "project start, 2015 is t=-8 (Table A2 window t-10..t-8) and 2018 is t=-5 (window t-8..t-1).",
     )
     parser.add_argument("--size-budget-mb", type=float, default=35.0)
     args = parser.parse_args(argv)
@@ -1614,6 +2844,7 @@ def main(argv: list[str] | None = None) -> int:
     bbox = cfg["aoi"]["bbox_wgs84"]
     aoi_id = cfg["aoi"]["name"]
     metric_crs = cfg["aoi"]["local_metric_crs"]
+    s1_orbit = _s1_orbit_from_cfg(cfg)
     outer_buffer_m = float(
         max(
             cfg["aoi"].get("control_pool_outer_buffer_m", 10000),
@@ -1698,7 +2929,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         results["peat_rewetting_infra"] = rewet_res
         provenance_overrides["peat_rewetting_infra"] = (
-            "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg)"
+            "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg,"
+            "rencana_sekat_kanal,rencana_sumur_bor,implementasi_revegetasi_v2)"
         )
 
     if "local_klhk_landcover" in selected:
@@ -1802,19 +3034,126 @@ def main(argv: list[str] | None = None) -> int:
         )
         provenance_overrides["climate_cmip6_cckp"] = "local:WorldBank-CCKP(cmip6-x0.25)"
 
+    if "esa_cci_biomass_v7" in selected:
+        results["esa_cci_biomass_v7"] = stage_esa_cci_biomass_v7(
+            bbox, data_dir / "eo" / "esa_cci_biomass_v7.tif", years=[2023, 2024]
+        )
+        provenance_overrides["esa_cci_biomass_v7"] = (
+            f"CEDA:esacci/biomass/agb/maps/v7.0(2023,2024)doi:{ESA_CCI_BIOMASS_V7_DOI}"
+        )
+
+    if "gee_descals_oil_palm" in selected:
+        results["oil_palm_descals_v1_2"] = stage_gee_descals_oil_palm(
+            bbox, data_dir / "eo" / "oil_palm_descals_v1_2.tif", metric_crs=metric_crs
+        )
+        provenance_overrides["oil_palm_descals_v1_2"] = f"GEE:{DESCALS_OIL_PALM_ASSET}(classification, planting_year; 10 m nearest)"
+
+    if "donor_pool_100km" in selected:
+        results["eo_donor_pool_100km"] = stage_donor_pool_points(
+            bbox,
+            data_dir / "eo" / "donor_pool_100km_points.parquet",
+            bnd_dir=_require_env_dir("VCS_LOCAL_IDN_BND_DIR"),
+            peat_dir=_require_env_dir("VCS_LOCAL_PEAT_DIR"),
+            socio_dir=_require_env_dir("VCS_LOCAL_SOCIO_DIR"),
+            metric_crs=metric_crs,
+            s1_orbit=s1_orbit,
+        )
+        provenance_overrides["eo_donor_pool_100km"] = (
+            f"GEE:NASA/HLS+COPERNICUS/S1_GRD({_s1_orbit_label(s1_orbit)})+gem-15_v1_1+COPERNICUS/DEM/GLO30+Meta CanopyHeight (point samples, "
+            "1.5 km grid within 100 km of the AOI) + local tags: BIG province, KLHK Kawasan Hutan 2025, "
+            "PRIMS/KLHK peat, KLHK land cover 2024, PRIMS implementasi_revegetasi_v2, RESOLVE 2017"
+        )
+
+    if "gee_resolve_ecoregions" in selected:
+        results["resolve_ecoregions_2017"] = stage_gee_resolve_ecoregions(
+            bbox, data_dir / "boundaries" / "resolve_ecoregions_2017.parquet"
+        )
+        provenance_overrides["resolve_ecoregions_2017"] = "GEE:RESOLVE/ECOREGIONS/2017(clip to AOI bbox)"
+
+    if "gee_historic_si" in selected:
+        results["eo_historic_si_components"] = stage_gee_historic_si_components(
+            bbox,
+            data_dir / "eo" / "historic_si_components.tif",
+            years=sorted(args.historic_si_years),
+            metric_crs=metric_crs,
+            s1_orbit=s1_orbit,
+        )
+        provenance_overrides["eo_historic_si_components"] = (
+            "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(May-Oct median EVI)"
+            f"+COPERNICUS/S1_GRD(linear_power, {_s1_orbit_label(s1_orbit)})"
+            f"({','.join(str(y) for y in sorted(args.historic_si_years))})"
+        )
+
+    if "gee_sentinel1" in selected:
+        results["sentinel1_sar_rtc"] = stage_gee_sentinel1_composites(bbox, data_dir, metric_crs, s1_orbit=s1_orbit)
+        provenance_overrides["sentinel1_sar_rtc"] = f"GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, {_s1_orbit_label(s1_orbit)})"
+
+    if "donor_pool_s1" in selected:
+        results["eo_donor_pool_100km_s1"] = restage_donor_pool_s1(
+            data_dir / "eo" / "donor_pool_100km_points.parquet", metric_crs=metric_crs, s1_orbit=s1_orbit
+        )
+        provenance_overrides["eo_donor_pool_100km"] = (
+            f"GEE:NASA/HLS+COPERNICUS/S1_GRD({_s1_orbit_label(s1_orbit)})+gem-15_v1_1+COPERNICUS/DEM/GLO30+Meta CanopyHeight (point samples, "
+            "1.5 km grid within 100 km of the AOI) + local tags: BIG province, KLHK Kawasan Hutan 2025, "
+            "PRIMS/KLHK peat, KLHK land cover 2024, PRIMS implementasi_revegetasi_v2, RESOLVE 2017"
+        )
+
     if "gee_eo_benchmarks" in selected:
         eo_res = stage_gee_eo_benchmarks(
             bbox,
             data_dir,
             metric_crs=metric_crs,
             allowed_ids=set(catalog.dataset_ids),
+            s1_orbit=s1_orbit,
         )
         results.update(eo_res)
-        provenance_overrides["jrc_tmf"] = "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+        provenance_overrides["jrc_tmf"] = f"GEE:{JRC_TMF_ANNUAL_CHANGES}(2014-2023)"
         provenance_overrides["hansen_gfc_comparison"] = "GEE:UMD/hansen/global_forest_change_2025_v1_13"
         provenance_overrides["canopy_height_proxy"] = "GEE:projects/meta-forest-monitoring-okw37/assets/CanopyHeight"
         provenance_overrides["hls_optical_merged"] = "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(2023-2024)"
-        provenance_overrides["sentinel1_sar_rtc"] = "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+        provenance_overrides["sentinel1_sar_rtc"] = f"GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, {_s1_orbit_label(s1_orbit)})"
+
+    if "gee_jrc_tmf" in selected and "gee_eo_benchmarks" not in selected:
+        results.update(stage_gee_eo_benchmarks(bbox, data_dir, metric_crs=metric_crs, allowed_ids={"jrc_tmf"}, s1_orbit=s1_orbit))
+        provenance_overrides["jrc_tmf"] = f"GEE:{JRC_TMF_ANNUAL_CHANGES}(2014-2023)"
+
+    if "gee_gmw_2020_gate" in selected:
+        results["gmw_v3_2020_near_aoi"] = stage_gee_gmw_2020_near_aoi(
+            bbox, data_dir / "eo" / "gmw_v3_2020_near_aoi.tif", metric_crs=metric_crs
+        )
+        provenance_overrides["gmw_v3_2020_near_aoi"] = "GEE:projects/sat-io/open-datasets/GMW/extent/GMW_V3/gmw_v3_2020(AOI + 40 km)"
+
+    if "s3_chmv2_canopy" in selected:
+        results["canopy_height_proxy"] = stage_s3_chmv2_canopy(
+            bbox, data_dir / "eo" / "canopy_height_proxy.tif", metric_crs=metric_crs
+        )
+        provenance_overrides["canopy_height_proxy"] = (
+            "AWS Open Data s3://dataforgood-fb-data/forests/v2/global/dinov3_global_chm_v2_ml3_10m_mean "
+            f"(Meta CHMv2, 10 m mean; imagery {results['canopy_height_proxy']['imagery_acquisition_dates']})"
+        )
+
+    if "local_firms_viirs" in selected:
+        iso = str(next((v["country_iso3"] for v in (cfg.get("project", {}).get("jurisdictional_context"), cfg.get("aoi"), cfg.get("jurisdictional_context")) if isinstance(v, dict) and v.get("country_iso3")), "")).upper()
+        country = {"IDN": "Indonesia", "KEN": "Kenya"}.get(iso)
+        if country is None:
+            raise ValueError(f"local_firms_viirs: no FIRMS country file mapped for ISO3 '{iso}'")
+        results["firms_viirs_snpp_375m"] = stage_local_firms_viirs(
+            bbox, data_dir / "climate" / "firms_viirs_snpp_375m.parquet",
+            _require_env_dir("VCS_LOCAL_FIRMS_DIR"), country=country,
+        )
+        provenance_overrides["firms_viirs_snpp_375m"] = (
+            f"NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_{country}.csv "
+            f"({results['firms_viirs_snpp_375m']['years'][0]}-{results['firms_viirs_snpp_375m']['years'][1]}; AOI bbox)"
+        )
+
+    if "local_gmw_v4112" in selected:
+        results["gmw_v4112_extent"] = stage_local_gmw_v4112(
+            bbox, data_dir / "eo" / "gmw_v4112_extent.parquet", gmw_dir=_require_env_dir("VCS_LOCAL_GMW_DIR")
+        )
+        provenance_overrides["gmw_v4112_extent"] = (
+            "Zenodo doi:10.5281/zenodo.21346457 GMW v4.1.12 gmw_v4112_<year>_mng_ext_cntry_info_vec.gpkg "
+            f"({', '.join(str(y) for y in GMW_V4112_YEARS)}; AOI + 40 km)"
+        )
 
     if "gee_mangrove_water" in selected:
         results["mangrove_extent_and_water"] = stage_gee_mangrove_water_stack(
@@ -1823,7 +3162,7 @@ def main(argv: list[str] | None = None) -> int:
             metric_crs=metric_crs,
         )
         provenance_overrides["mangrove_extent_and_water"] = (
-            "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4"
+            "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4+GMW_V3(1996,2020)"
         )
 
     if "gee_topography_gem15_copdem" in selected:
@@ -1848,7 +3187,21 @@ def main(argv: list[str] | None = None) -> int:
             start_year=y_start,
             end_year=y_end,
         )
-        provenance_overrides["climate_historical_fire"] = f"GEE:ERA5_LAND+CHIRPS+MCD64A1({y_start}-{y_end})"
+        provenance_overrides["climate_historical_fire"] = f"GEE:ERA5_LAND+{CHIRPS_DAILY}+MCD64A1+{VIIRS_BURNED_AREA}({y_start}-{y_end})"
+
+    if "gee_climate_reference" in selected:
+        y_end = int(str(cfg["time_windows"]["climate_historical_end"])[:4])
+        results["climate_reference_1981"] = stage_gee_climate_reference(
+            bbox, data_dir / "climate" / "climate_reference_1981.parquet", start_year=1981, end_year=y_end
+        )
+        provenance_overrides["climate_reference_1981"] = f"GEE:ERA5_LAND+{CHIRPS_DAILY}(1981-{y_end})"
+
+    if "gee_mcd64a1_annual" in selected:
+        y_end = int(str(cfg["time_windows"]["climate_historical_end"])[:4])
+        results["mcd64a1_annual_burn_stack"] = stage_gee_mcd64a1_annual_stack(
+            bbox, data_dir / "climate" / "mcd64a1_annual_burn_stack.tif", end_year=y_end, crs=metric_crs
+        )
+        provenance_overrides["mcd64a1_annual_burn_stack"] = f"GEE:MODIS/061/MCD64A1(2001-{y_end})"
 
     manifest = build_manifest(
         data_dir=data_dir,

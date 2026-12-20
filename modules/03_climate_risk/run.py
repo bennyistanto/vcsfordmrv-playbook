@@ -1,7 +1,7 @@
 """CLI & Python orchestrator for Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT hazard screening evidence.
 
 Runs 100% offline against bundled Jambi `data/` by default:
-1. Past-to-Present Attribution (2000-2025 ERA5-Land, CHIRPS, MODIS MCD64A1 + AOI-clipped PRIMS
+1. Past-to-Present Attribution (2000-2025 ERA5-Land, CHIRPS v3, MODIS MCD64A1 (VIIRS VNP64A1 cross-check) + AOI-clipped PRIMS
    burn scars & canals): computes Magnus-Tetens VPD, baseline-fitted Gamma-MLE SPI-3/SPI-12,
    El Nino replay, complete-year fire rates, and MECE 4-way fire attribution.
 2. Present-to-2065+ Longevity Stress-Test (World Bank CCKP CMIP6 `cmip6-x0.25`):
@@ -57,6 +57,7 @@ def run_module_03(
     *,
     project_id: str,
     historical_climate_df: pd.DataFrame,
+    reference_climate_df: pd.DataFrame | None = None,
     cmip6_cckp_df: pd.DataFrame,
     aoi_total_area_ha: float,
     aoi_bbox_wgs84: list[float] | None = None,
@@ -66,13 +67,18 @@ def run_module_03(
     longevity_years: int = 40,
     monitoring_start: str = "2024-01",
     monitoring_end: str = "2025-12",
-    el_nino_years: list[int] | tuple[int, ...] = (2015, 2019, 2023),
+    el_nino_years: list[int] | tuple[int, ...] | None = None,
+    el_nino_years_source: str = "",
     ssp_scenarios: list[str] | tuple[str, ...] = ("ssp245", "ssp585"),
     socio_layers_gdf: gpd.GeoDataFrame | None = None,
     prims_peat_gdf: gpd.GeoDataFrame | None = None,
     klhk_peat_gdf: gpd.GeoDataFrame | None = None,
     coastal_sea_level_applicable: bool = False,
     output_dir: Path | None = None,
+    burn_stack_path: Path | None = None,
+    project_parcels_gdf: gpd.GeoDataFrame | None = None,
+    fire_contagion_buffer_m: float = 1000.0,
+    firms_active_fire_df: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """Execute Module 03 Dual-Horizon Climate Forensics & NPRT v5.0 Twin-Track pipeline."""
     hist_mod = _load_sibling("m03_hist", "historical_forensics.py")
@@ -85,12 +91,28 @@ def run_module_03(
         monitoring_start=monitoring_start,
         monitoring_end=monitoring_end,
         el_nino_years=el_nino_years,
+        el_nino_years_source=el_nino_years_source,
+        reference_df=reference_climate_df,
         socio_layers_gdf=socio_layers_gdf,
         prims_peat_gdf=prims_peat_gdf,
         klhk_peat_gdf=klhk_peat_gdf,
         equal_area_crs=equal_area_crs,
         local_metric_crs=local_metric_crs,
     )
+
+    import dataclasses
+
+    hist_summary = dataclasses.replace(
+        hist_summary, firms_active_fire=hist_mod.analyze_firms_active_fire(firms_active_fire_df, hist_summary.monthly_df)
+    )
+    if burn_stack_path is not None and project_parcels_gdf is not None and len(project_parcels_gdf):
+
+        hist_summary = dataclasses.replace(
+            hist_summary,
+            parcel_fire_frequency=hist_mod.analyze_parcel_fire_frequency(
+                burn_stack_path, project_parcels_gdf, contagion_buffer_m=fire_contagion_buffer_m
+            ),
+        )
 
     longevity = nprt_mod.summarize_cmip6_longevity(
         cmip6_cckp_df,
@@ -118,13 +140,15 @@ def run_module_03(
 
     spi_fallback = sorted(hist_mod.SPI_FIT_FALLBACK_MONTHS)
     assumptions = [
-        "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE on pre-monitoring CHIRPS reference years"
+        "SPI-3 and SPI-12 fitted via per-calendar-month Gamma MLE on pre-monitoring CHIRPS v3 (daily RNL, summed to months) reference years "
+        f"({hist_summary.monitoring_period_summary.get('spi_vpd_baseline_years')}, "
+        f"{hist_summary.monitoring_period_summary.get('spi_vpd_climatology_source')}); the VPD z-score climatology uses the same years"
         + (
             f" (EXCEPT calendar months {spi_fallback}, where the baseline was too short and the fit fell back to all years, monitoring included)"
             if spi_fallback
             else ""
         )
-        + "; zero-rain probability uses q x 0.5 (a simplification; the Stagge et al. SCI package uses (n_p+1)/(2(n+1))). VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
+        + "; zero-rain handling follows the SCI package fitSCI (p0 = n_p/(n+1), H(0) = (n_p+1)/(2(n+1))); each calendar month needs >= 30 baseline values (playbook choice) or the fit raises; probabilities clipped to [1e-4, 1-1e-4] (playbook choice). Drought rule everywhere: SPI-3 <= -1 OR VPD z >= 1. El Nino years: " + (str(hist_summary.el_nino_replay.get("el_nino_years_requested")) + " from " + str(hist_summary.el_nino_replay.get("el_nino_years_source"))) + ". VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
         f"World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for the {project_start_year}-{project_start_year + longevity_years} window; 40-year minimum project longevity per VCS Standard v5.0 Sec 3.2.12).",
         "NOTE: Landscape climate/fire statistics aggregate the unbuffered upland-to-peat AOI; mapped peatlands (PRIMS BRGM + KLHK) are excluded from mineral-soil VM0047 project accounting in Module 01, so peat fires represent external-edge contagion risk.",
         "NOTE: Outputs carry compliance_level='forensic_signal'; official non-permanence risk ratings (NPRT Procedure v5.0, 2025-12-16: minimum 12, overall above 60 fails, category caps; scored in Verra's Project Hub tool) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
@@ -143,7 +167,8 @@ def run_module_03(
         claim_summary=(
             f"Dual-horizon climate & NPRT v5 screening complete over {hist_summary.total_months} historical months "
             f"({hist_summary.complete_fire_years} complete fire years) and 40-year CMIP6 brackets: "
-            f"Fire Risk={fire_tier} (worst burn={hist_summary.el_nino_replay['worst_historical_burn_ha']:.1f} ha in "
+            f"Fire Risk={fire_tier} (basis: {nprt_profile['natural_risk_tiers']['fire_risk']['basis']}; "
+            f"AOI worst burn={hist_summary.el_nino_replay['worst_historical_burn_ha']:.1f} ha in "
             f"{hist_summary.el_nino_replay['worst_historical_burn_year']}, MECE non-drought share="
             f"{hist_summary.fire_forensics['non_drought_burn_share_pct']:.1f}%); "
             f"Drought/Heat={clim_tier}, Extreme Rainfall/Flood={flood_tier} "
@@ -162,7 +187,10 @@ def run_module_03(
             "fire_forensics": hist_summary.fire_forensics,
             "spatial_burn_forensics": hist_summary.spatial_burn_forensics,
             "precip_source_agreement": hist_summary.precip_source_agreement,
-            "observed_baseline_2000_2014": hist_summary.observed_baseline_2000_2014,
+            "observed_baseline_cmip6_window": hist_summary.observed_baseline_cmip6_window,
+            "parcel_fire_frequency": hist_summary.parcel_fire_frequency,
+            "viirs_burned_area_crosscheck": hist_summary.viirs_burned_area_crosscheck,
+            "firms_viirs_375m_active_fire": hist_summary.firms_active_fire,
             "cmip6_longevity_headlines": hl,
             "nprt_screening_tiers": {
                 "fire_risk": fire_tier,
@@ -186,7 +214,10 @@ def run_module_03(
             "fire_forensics": hist_summary.fire_forensics,
             "spatial_burn_forensics": hist_summary.spatial_burn_forensics,
             "precip_source_agreement": hist_summary.precip_source_agreement,
-            "observed_baseline_2000_2014": hist_summary.observed_baseline_2000_2014,
+            "observed_baseline_cmip6_window": hist_summary.observed_baseline_cmip6_window,
+            "parcel_fire_frequency": hist_summary.parcel_fire_frequency,
+            "viirs_burned_area_crosscheck": hist_summary.viirs_burned_area_crosscheck,
+            "firms_viirs_375m_active_fire": hist_summary.firms_active_fire,
         },
         "cmip6_longevity": longevity,
         "nprt_v5_screening_profile": nprt_profile,
@@ -211,6 +242,19 @@ def run_module_03(
     }
 
 
+def _read_firms(path: Path | None) -> pd.DataFrame | None:
+    """Read the staged FIRMS parquet and carry its archive year span (schema metadata) in `attrs`."""
+    if not path:
+        return None
+    import pyarrow.parquet as pq
+
+    df = pd.read_parquet(path)
+    meta = pq.read_schema(path).metadata or {}
+    if b"firms_archive_years" in meta:
+        df.attrs["firms_archive_years"] = meta[b"firms_archive_years"].decode()
+    return df
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Run Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT v5.0."
@@ -230,10 +274,14 @@ def main(argv: list[str] | None = None) -> int:
     def _bundled(ds_id: str) -> Path | None:
         try:
             return Path(catalog.resolve(ds_id, resolution_order=res_order).uri)
-        except FileNotFoundError:
+        except (FileNotFoundError, KeyError):
             return None
 
     hist_path = _bundled("climate_historical_fire")
+    ref_path = _bundled("climate_reference_1981")
+    burn_stack = _bundled("mcd64a1_annual_burn_stack")
+    firms_path = _bundled("firms_viirs_snpp_375m")
+    parcels_pq = REPO_ROOT / cfg["data_mode"]["outputs_dir"] / "01_boundaries_eligibility" / "validated_boundaries.parquet"
     cmip6_path = _bundled("climate_cmip6_cckp")
     if not hist_path or not cmip6_path:
         raise FileNotFoundError("Bundled historical climate and CCKP CMIP6 Parquet files are required in data/climate/.")
@@ -249,9 +297,13 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.output_dir or (
         REPO_ROOT / cfg["data_mode"]["outputs_dir"] / "03_climate_risk"
     )
+    from vcsdmrv.enso import resolve_el_nino_years
+
+    _en_years, _en_src = resolve_el_nino_years(cfg["stress_test"].get("el_nino_replay_years"))
     res = run_module_03(
         project_id=cfg["project"]["id"],
         historical_climate_df=pd.read_parquet(hist_path),
+        reference_climate_df=pd.read_parquet(ref_path) if ref_path else None,
         cmip6_cckp_df=pd.read_parquet(cmip6_path),
         aoi_total_area_ha=aoi_ha,
         aoi_bbox_wgs84=bbox,
@@ -261,12 +313,17 @@ def main(argv: list[str] | None = None) -> int:
         longevity_years=int(cfg["time_windows"]["nprt_longevity_years"]),
         monitoring_start=str(cfg["time_windows"]["monitoring_period_start"])[:7],
         monitoring_end=str(cfg["time_windows"]["monitoring_period_end"])[:7],
-        el_nino_years=cfg["stress_test"]["el_nino_replay_years"],
+        el_nino_years=_en_years,
+        el_nino_years_source=_en_src,
         ssp_scenarios=cfg["stress_test"]["ssp_scenarios"],
         socio_layers_gdf=gpd.read_parquet(socio_path) if socio_path else None,
         prims_peat_gdf=gpd.read_parquet(prims_path) if prims_path else None,
         klhk_peat_gdf=gpd.read_parquet(klhk_path) if klhk_path else None,
         output_dir=out_dir,
+        burn_stack_path=burn_stack,
+        project_parcels_gdf=gpd.read_parquet(parcels_pq) if parcels_pq.exists() else None,
+        fire_contagion_buffer_m=float(cfg["stress_test"].get("fire_contagion_buffer_m", 1000.0)),
+        firms_active_fire_df=_read_firms(firms_path),
     )
     print(json.dumps(res["twin_track"], indent=2, allow_nan=False))
     return 0

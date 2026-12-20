@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-19T08:48:54.761511+00:00",
-  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
+  "generated_at_utc": "2026-12-20T12:07:25.439109+00:00",
+  "git_commit_sha": "f268b3e444ddd3e0a5473f76aee1c667b9b8ae8e",
   "aoi_id": "berau_lesan_talisayan_redd_frontier",
   "bbox_wgs84": [
     117.28,
@@ -10,7 +10,7 @@
     1.7
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 29.3918,
+  "total_size_mb": 29.5011,
   "status": "staged_ready",
   "files": [
     {
@@ -19,7 +19,7 @@
       "size_mb": 0.0548,
       "sha256": "23526a8cb4ea0c6adc9ba16c1f85e48bb7c42b0442659320892103c5267ced80",
       "license": "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)",
-      "compliance_level": "audit_ready",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
     },
@@ -34,14 +34,24 @@
       "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25)"
     },
     {
+      "dataset_id": "firms_viirs_snpp_375m",
+      "path": "data/aois/kaltim_jnr_vm0048/climate/firms_viirs_snpp_375m.parquet",
+      "size_mb": 0.0091,
+      "sha256": "190080898b716c0cebf1c086d05e1580fb2295c180a3f8129399e2b9e9770f1d",
+      "license": "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_Indonesia.csv (2012-2025; AOI bbox)"
+    },
+    {
       "dataset_id": "climate_historical_fire",
       "path": "data/aois/kaltim_jnr_vm0048/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0282,
-      "sha256": "b6292c0655281f2f9ac69345e4abae0f5a19d1f3f2b755e65fb8b76bb255c315",
-      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction",
+      "size_mb": 0.0296,
+      "sha256": "4f7f03321aa9029b25426251bfd4b1db55017bf136bd4ab7dd1016e81f276724",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
-      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+      "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL+MCD64A1+NASA/VIIRS/002/VNP64A1(2000-2025)"
     },
     {
       "dataset_id": "hansen_gfc_comparison",
@@ -66,32 +76,32 @@
     {
       "dataset_id": "jrc_tmf",
       "path": "data/aois/kaltim_jnr_vm0048/eo/jrc_tmf_annual.tif",
-      "size_mb": 0.2864,
-      "sha256": "65a40402d30819308e2d542a925b11f10c18639a7f4c01aeb50345d3823b2a31",
+      "size_mb": 0.2889,
+      "sha256": "1c24b193acc768591b8a8de11e8f499a7451862031fa72287cd7540004ec7fb6",
       "license": "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2025/AnnualChanges(2014-2023)"
     },
     {
       "dataset_id": "klhk_landcover_2024",
       "path": "data/aois/kaltim_jnr_vm0048/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.1256,
       "sha256": "fc3d41cd27bc269eae070b0b6f0e0715c99469e82ad7edd5e712eac727c88f3f",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
     },
     {
       "dataset_id": "sentinel1_sar_rtc",
       "path": "data/aois/kaltim_jnr_vm0048/eo/sentinel1_rtc_composites.tif",
-      "size_mb": 4.5368,
-      "sha256": "40a9e36404464d5b880cebc1756f9e0e90837b63874e8645493506679a5e3689",
+      "size_mb": 4.5992,
+      "sha256": "e828b535010b05e3ae8990465accf1af959f47b07f1cc1a65615ce968b5b169d",
       "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, DESCENDING relative orbit 32)"
     },
     {
       "dataset_id": "bps_podes_2024_desa",
@@ -108,8 +118,8 @@
       "path": "data/aois/kaltim_jnr_vm0048/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.2478,
       "sha256": "80fe6806792e29805ea4f578a86ae1108ecd802c1dfb1d9917d731e34df593a7",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 718/Menhut-II/2014 (29 Aug 2014, East Kalimantan). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
     },
@@ -126,8 +136,8 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/aois/kaltim_jnr_vm0048/topography/gem15_copdem_fused.tif",
-      "size_mb": 11.6847,
-      "sha256": "a3ebafa8352b7437c12800c892714ee2494f914fb85ca24b446e614d57afde69",
+      "size_mb": 11.7186,
+      "sha256": "c636e16e6b6ceb3173911e2af44845d2346aa2ce8bf8adac9ebc46865159a21c",
       "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",

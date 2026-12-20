@@ -1,6 +1,6 @@
 # Case Study 3 - East Kalimantan (Berau), Indonesia: avoided unplanned deforestation screening
 # Verra VCS v5 + VM0048 v1.0 (AUD only) + VMD0055 v1.2 (active 2026-12-09; v1.1 still active) + VT0007 v1.0 (emulated)
-# Indonesia: Perpres 110/2025 (SRUK + SRN-PPI), Verra-Indonesia MRA (2025-10-02), Permenhut No. 6 Tahun 2026.
+# Indonesia: Perpres 110/2025 (SRUK for units, SRN PPI for actions), Permenhut No. 6 Tahun 2026 (minister approval before issuance), Verra-Indonesia MRA (2025-10-02, Verra announcement).
 # The East Kalimantan FCPF ER Program is a World Bank program, not a VCS JNR program (none found as of 2026-12-19).
 
 project:
@@ -28,6 +28,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32650"  # UTM Zone 50N (Northern Hemisphere, East Kalimantan)
+  s1_orbit: {pass: "DESCENDING", relative_orbit: 32}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): covers the whole AOI (orbit 105 covers 80%); 28 scenes/yr
   control_pool_outer_buffer_m: 5000
 
 time_windows:
@@ -48,12 +49,17 @@ data_mode:
   outputs_dir: "outputs/kaltim_jnr_vm0048"
 
 redd_parameters:
-  # ILLUSTRATIVE PLACEHOLDER deforestation EF (tCO2e/ha). No primary source was found for this value in the
-  # playbook; VMD0055 requires stratum-specific stocks (VMD0001-VMD0005) from field plots. Do not cite.
-  illustrative_placeholder_defor_ef_tco2e_ha: 550.0
-  # ILLUSTRATIVE PLACEHOLDER degradation EF (tCO2e/ha), used ONLY for the out-of-scope degradation diagnostic:
-  # degradation is not creditable under VM0048 v1.0 (degradation module under development).
-  illustrative_placeholder_degradation_ef_tco2e_ha: 110.0
+  # Emission factors (tCO2e/ha, living biomass AGB+BGB) implied by the FCPF East Kalimantan EK-JER ER Monitoring
+  # Report 1 (submitted 11-12-2023), Technical Correction reference level 2006-2016 (10 yr):
+  #   deforestation 23,058,668.41 tCO2e/yr x 10 / 717,740 ha (Table 4-1, Table A4.1) = 321.3
+  #   degradation    2,391,882.73 tCO2e/yr x 10 / 140,974 ha                          = 169.7
+  # Program averages across six forest classes; VMD0055 still requires project-area stratum stocks (VMD0001-0005).
+  # Degradation is used ONLY for the out-of-scope diagnostic (not creditable under VM0048 v1.0).
+  defor_ef_tco2e_ha: 321.3
+  degradation_ef_tco2e_ha: 169.7
+  ef_basis: "ekjer_ermr1_program_average"
+  ef_source: "FCPF EK-JER ER-MR1 (submitted 2023-12-11; PDF dated 2025-12-12), Technical Correction RL 2006-2016: living-biomass emissions (Table 4-1) / adjusted areas (Table A4.1), 10 yr. Stratum stocks (AGB+BGB, t/ha; CF 0.47) in Sect. 3.1.1: primary/secondary dryland 355.98/259.70, swamp 731.60/496.24, mangrove 357.78/247.01. Read from the Wayback copy of 2026-02-13 (FCPF site blocks scripts)."
+
   # Jurisdictional baseline validity period: five years (VMD0055 v1.2 Sect. 5.1.4.2).
   baseline_validity_period_years: 5
   # VMD0055 Appendix 1 A1.2.2 (v1.1 and v1.2): belt = forest within a 10 km buffer around the UDef PA, width reduced
@@ -74,5 +80,5 @@ vt0007_emulation:
 stress_test:
   enable_adversarial_twin_track: true
   max_baseline_inflation_pct: 25.0
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
   ssp_scenarios: ["ssp245", "ssp585"]

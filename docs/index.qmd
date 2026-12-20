@@ -75,7 +75,7 @@ html`<div class="kpi-grid">
     <div class="kpi-lbl"><strong>${totalAoiHa.toLocaleString()} ha</strong> across Sumatra, Central &amp; East Kalimantan, and Kwale, Kenya</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-val">51 Layers • 94.1 MB</div>
+    <div class="kpi-val">66 Layers • 103.5 MB</div>
     <div class="kpi-lbl">SHA-256 verified offline bundles across 4 isolated manifests (≤35 MB/AOI)</div>
   </div>
   <div class="kpi-card danger">
@@ -107,7 +107,7 @@ Rather than forcing four very different carbon methodologies into identical page
 [Tier 1 - Flagship Full Package: Jambi, Sumatra (Chapters 01–08)]{ .track-pill .track-pill-claim }
 
 **Learn EVERY Verra standard end-to-end on one complex landscape:**  
-Our **Jambi, Sumatra** pilot runs the complete 8-chapter package on a single `24.99 MB` bundle: **Ch 01–05 (`VM0047` ARR + EO + Climate + Socio + 30-Plot VVB Plan)** plus **Ch 06 (`VM0007` Peatland Rewetting)**, **Ch 07 (`JNR + VM0048` BioCF-ISFL)**, and **Ch 08 (`VM0033` Applicability Gate + `CCB Gold / SD VISta`)**: paired with Notebooks `00`–`08`.
+Our **Jambi, Sumatra** pilot runs the complete 8-chapter package on a single `33.69 MB` bundle: **Ch 01–05 (`VM0047` ARR + EO + Climate + Socio + 30-Plot VVB Plan)** plus **Ch 06 (`VM0007` Peatland Rewetting)**, **Ch 07 (`JNR + VM0048` BioCF-ISFL)**, and **Ch 08 (`VM0033` Applicability Gate + `CCB Gold / SD VISta`)**: paired with Notebooks `00`–`08`.
 :::
 
 ::: {.redteam-box}
@@ -123,7 +123,7 @@ Three focused single-page dossiers (and paired Extension Notebooks `A`–`C`) sw
 
 ### Tier 1: Flagship Full Package - Jambi, Sumatra (`Chapters 01` → `08`)
 
-A **`54,143 ha`** upland-to-peat transition straddling the Batanghari River & western rim of KHG Batanghari–Mendahara (`EPSG:32748`, `29` BPS PODES 2024 villages). Click any chapter to step through the full 8-chapter package:
+A **`54,143 ha`** upland-to-peat transition straddling the Batanghari River & edge of KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari (`EPSG:32748`, `29` BPS PODES 2024 villages). Click any chapter to step through the full 8-chapter package:
 
 ```{ojs}
 html`<div class="journey-strip">
@@ -155,12 +155,12 @@ html`<div class="journey-strip">
   <a class="journey-card jc-fail" href="jambi-06-peatland-rewetting.html">
     <div class="journey-step">Chapter 06 • Peatland WRC</div>
     <div class="journey-title">Londerang Rewetting</div>
-    <div class="journey-finding">Flips Jambi's <strong>30,425 ha</strong> excluded peat &amp; <strong>1,983 km</strong> canals (<code>3.66 km/km²</code>) into a greenfield <code>VM0007 WRC</code> &amp; <code>CCB</code> screening case.</div>
+    <div class="journey-finding">Flips Jambi's <strong>30,425 ha</strong> excluded peat &amp; <strong>1,983 km</strong> canals (<code>3.66 km/km²</code>) into a <code>VM0007 WRC</code> &amp; <code>CCB</code> screening case.</div>
   </a>
   <a class="journey-card jc-warn" href="jambi-07-redd-jnr-biocf.html">
     <div class="journey-step">Chapter 07 • JNR REDD+</div>
     <div class="journey-title">BioCF-ISFL Allocation</div>
-    <div class="journey-finding"><code>369.4 ha/yr</code> JRC TMF deforestation; a project-built risk diagnostic reaches OOS <strong>AUC 0.662</strong>, and Hansen vs. JRC drift is <strong>31.5%</strong>.</div>
+    <div class="journey-finding"><code>368.3 ha/yr</code> JRC TMF deforestation; a project-built risk diagnostic reaches OOS <strong>AUC 0.648</strong>, and Hansen vs. JRC drift is <strong>31.9%</strong>.</div>
   </a>
   <a class="journey-card jc-fail" href="jambi-08-blue-carbon-gate-and-ccb-sdvista.html">
     <div class="journey-step">Chapter 08 • Gate &amp; SDGs</div>
@@ -191,7 +191,7 @@ html`<div class="ext-grid">
     <div class="ext-badge">Extension B • East Kalimantan Berau (EPSG:32650)</div>
     <h4>Jurisdictional &amp; Nested REDD+</h4>
     <div class="ext-std">VM0048 v1.0 • VMD0055 v1.2 • VT0007 v1.0 • Perpres 110/2025</div>
-    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymized <code>PBPH</code> concessions nested under the province). Avoided unplanned <em>deforestation</em> only: <strong>${m07.aoi_summary.aoi_defor_ad_ha_yr} ha/yr</strong> JRC TMF deforestation (degradation reported separately, not creditable under VM0048 v1.0). A project-built logistic risk diagnostic reaches only OOS <strong>AUC ${m07.logistic_risk_diagnostic.oos_roc_auc_confirmation.toFixed(3)}</strong>, so the VT0007 distance-to-edge benchmark is retained.</p>
+    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymised PRIMS concession outlines, 4 of them <code>HPH</code> (natural-forest <code>PBPH</code>)). Avoided unplanned <em>deforestation</em> only: <strong>${m07.aoi_summary.aoi_defor_ad_ha_yr} ha/yr</strong> JRC TMF deforestation (degradation reported separately, not creditable under VM0048 v1.0). A project-built logistic risk diagnostic reaches only OOS <strong>AUC ${m07.logistic_risk_diagnostic.oos_roc_auc_confirmation.toFixed(3)}</strong>, so the VT0007 distance-to-edge benchmark is retained.</p>
     <div class="ext-links">
       <a href="07-redd-jnr-vm0048.html">Read Extension B →</a>
       <a href="notebooks/07-redd-jnr-code.html">Extension Notebook B →</a>
@@ -202,7 +202,7 @@ html`<div class="ext-grid">
     <div class="ext-badge">Extension C • Kwale / Gazi Bay, Kenya (EPSG:32737)</div>
     <h4>Coastal Blue Carbon &amp; SD VISta</h4>
     <div class="ext-std">VM0033 v2.1 (Restoration-Only) • CCB Gold • SD VISta • 100% Open Global</div>
-    <p>Proves cross-continent portability outside Indonesia (<strong>17.3 MB</strong> open global data): <strong>${Math.round(m08.aoi_summary.restorable_intertidal_ha)} ha</strong> restorable intertidal flats, <strong>-${m08.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}%</strong> brackish CH₄ haircut, <strong>${m08.aoi_summary.coastal_squeeze_risk_pct}%</strong> 2065 SLR squeeze, and Kenya Reg. 29 (<code>≥40%</code>) benefit-sharing gate.</p>
+    <p>Proves cross-continent portability outside Indonesia (<strong>17.7 MB</strong> open global data): <strong>${Math.round(m08.aoi_summary.restorable_intertidal_ha)} ha</strong> restorable intertidal flats, <strong>-${m08.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}%</strong> brackish CH₄ haircut, <strong>${m08.aoi_summary.coastal_squeeze_risk_pct}%</strong> 2065 SLR squeeze, and Kenya Reg. 29 (<code>≥40%</code>) benefit-sharing gate.</p>
     <div class="ext-links">
       <a href="08-blue-carbon-kenya.html">Read Extension C →</a>
       <a href="notebooks/08-blue-carbon-code.html">Extension Notebook C →</a>
@@ -241,13 +241,13 @@ pilotLayerOptions = ({
     ["WRC Hydrological & Canal-Block Status", "wrc_status"],
     ["PRIMS Peat Depth (cm)", "peat_depth"],
     ["GEM-15 Peat-Dome Elevation (m)", "elev"],
-    ["KLHK Kawasan Hutan 2025 Class", "kh"]
+    ["Kemenhut Kawasan Hutan 2025 Class", "kh"]
   ]),
   kaltim: new Map([
     ["REDD+ Risk Stratum (screening)", "redd_tier"],
     ["Continuous Deforestation Risk Probability", "redd_prob"],
     ["Distance to 2014 Forest Edge (m)", "edge_dist"],
-    ["KLHK Kawasan Hutan 2025 Class", "kh"]
+    ["Kemenhut Kawasan Hutan 2025 Class", "kh"]
   ]),
   kenya: new Map([
     ["Blue Carbon & Coastal Squeeze Zones", "bc_zone"],

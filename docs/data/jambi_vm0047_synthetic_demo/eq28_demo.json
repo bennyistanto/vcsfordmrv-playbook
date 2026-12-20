@@ -1,0 +1,69 @@
+{
+  "evidence_class": "synthetic_demo",
+  "warning": "SYNTHETIC values. Not field measurements. For demonstrating VM0047 Eq. (28) arithmetic only.",
+  "eq28": {
+    "source": "VM0047 v1.1 Section 8.5.1, Eq. (28)",
+    "area_uncertainty_pct": 0.0,
+    "performance_benchmark_uncertainty_pct": 0.0,
+    "alpha": 0.1,
+    "allowance_fraction": 0.1,
+    "status": "computed",
+    "t_critical": 1.6849,
+    "df": 39,
+    "rho": 0.9072304614048482,
+    "half_width_90ci_pct_of_removals": 606.0571,
+    "unc_t_pct": 100.0,
+    "crediting_blocked_halfwidth_exceeds_100pct": true,
+    "field_plot_evidence_class": "synthetic_demo",
+    "field_plot_inputs": {
+      "n_field_plots": 40,
+      "mean_stock_t0": 171.967575,
+      "mean_stock_t": 174.51585,
+      "se_stock_t0": 21.679925,
+      "se_stock_t": 18.742153,
+      "mean_stock_change": 2.548275,
+      "rho": 0.90723
+    }
+  },
+  "eq28_check": {
+    "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",
+    "attack_vector": "VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty deduction from field-plot stock change",
+    "status": "FAIL",
+    "observed_value": {
+      "vm0047_status": "computed",
+      "unc_t_pct": 100.0,
+      "half_width_90ci_pct_of_removals": 606.0571,
+      "field_plot_evidence_class": "synthetic_demo"
+    },
+    "threshold": {
+      "allowance_pct": 10.0,
+      "zero_credit_if_halfwidth_pct_exceeds": 100.0
+    },
+    "interpretation": "SYNTHETIC DEMO INPUTS (seeded draws around ESA CCI Biomass map values, not field measurements): 90% CI half-width 606.1% exceeds 100% of removals: CR_t = 0. This shows the Eq. (28) arithmetic only; it says nothing about this project's real uncertainty."
+  },
+  "generation": {
+    "evidence_class": "synthetic_demo",
+    "warning": "SYNTHETIC values. Not field measurements. For demonstrating VM0047 Eq. (28) arithmetic only.",
+    "generator": "scripts/build_synthetic_field_plots.py",
+    "seed": 20240101,
+    "n_plots": 40,
+    "t0_year": 2023,
+    "t_year": 2024,
+    "locations": "Module 02 project plots (auto_generated_demo), outputs/02_eo_biophysical/plot_locations.parquet",
+    "map_source": "ESA CCI Biomass v7.0, doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903 (data/eo/esa_cci_biomass_v7.tif)",
+    "draw_rule": "plot AGB = max(0, map AGB + z x map SD), one z per plot shared by both epochs",
+    "sensitivity_rule": "stock_t_indep uses an independent z at t",
+    "carbon_fraction": 0.47,
+    "carbon_fraction_source": "IPCC 2006 GL Vol. 4 Ch. 4 Table 4.3",
+    "pools": "above-ground woody biomass only (no roots, deadwood, litter or soil)",
+    "map_mean_agb_mg_ha": {
+      "2023": 98.575,
+      "2024": 102.4
+    },
+    "map_mean_sd_mg_ha": {
+      "2023": 54.6,
+      "2024": 42.45
+    },
+    "plots_with_zero_map_agb": 0
+  }
+}

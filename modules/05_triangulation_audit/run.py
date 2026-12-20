@@ -5,7 +5,7 @@ Runs 100% offline against bundled Jambi `data/` and upstream `outputs/01_*` .. `
    triangulation grid (`triangulation_grid_250m.parquet`) uniting EO (properly scaled
    `db100` S1 SAR & decimeter GEM-15), Climate/Fire (burn scars, padded canal & peat-edge
    distances), and Socio-Economic layers (`Kawasan Hutan 2025`, PRIMS concessions, KLHK 2024,
-   mass-conserving WorldPop 2024, padded OSM roads/waterways) while preserving native-resolution
+   zero-filled WorldPop 2024, padded OSM roads/waterways) while preserving native-resolution
    Verra math in Modules 01-04.
 2. Rolls up upstream Twin-Track reports (`01`..`04`) into a unified VVB Finding Register
    (CAR/CL), VM0047 v1.1 Sec 8.5.1 Eq. 28 uncertainty status (strictly separated from

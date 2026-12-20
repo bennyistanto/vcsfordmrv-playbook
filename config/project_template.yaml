@@ -20,12 +20,13 @@ project:
 
 aoi:
   name: "muaro_jambi_batanghari_londerang_edge"
-  # ~22 x 22 km (~49,000 ha) straddling Batanghari River mineral uplands (west/south)
-  # and KHG Batanghari-Mendahara / HLG Londerang peatland edge (east/north).
+  # 24.5 x 22.1 km (54,143 ha in EPSG:6933) straddling Batanghari River mineral uplands (west/south)
+  # and KHG Sungai Batanghari - Sungai Kampeh / Sungai Mendahara - Sungai Batanghari peatland edge (east/north).
   bbox_wgs84: [103.68, -1.54, 103.90, -1.34]
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32748"  # UTM Zone 48S (Jambi, Sumatra)
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
   leakage_belt_buffer_m: 5000
   control_pool_outer_buffer_m: 10000
   # VVB proximity WARN threshold (meters) for ST-01-PEAT-EDGE; hard exclusion uses mapped peat overlap (> 0%).
@@ -57,5 +58,6 @@ stress_test:
   # or ex-post (90% CI half-width) conservativeness deduction formulas implemented in Module 02/05.
   uncertainty_deduction_threshold_pct: 15.0
   uncertainty_confidence_level: 0.90
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
+  fire_contagion_buffer_m: 1000  # Module 03 fire frequency on project parcels plus this buffer (playbook choice)
   ssp_scenarios: ["ssp245", "ssp585"]

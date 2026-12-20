@@ -20,6 +20,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32748"
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
 
 data_mode:
   resolution_order: ["bundled", "local_env", "cloud"]

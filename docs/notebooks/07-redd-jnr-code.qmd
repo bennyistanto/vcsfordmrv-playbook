@@ -121,7 +121,7 @@ for d in bench["departures_from_vt0007"]:
 aoi = m["aoi_summary"]
 nest = m["jnr_nesting_reconciliation"]
 print(f"Deforestation-only AD: {aoi['aoi_defor_ad_ha_yr']} ha/yr | degradation diagnostic (not credited): {aoi['out_of_scope_degradation_diag_ad_ha_yr']} ha/yr")
-print(f"Illustrative AOI baseline at placeholder EF {nest['illustrative_placeholder_defor_ef_tco2e_ha']} tCO2e/ha: {nest['aoi_aud_baseline_tco2e_yr']} tCO2e/yr")
+print(f"Illustrative AOI baseline at EF {nest['defor_ef_tco2e_ha']} tCO2e/ha ({nest['ef_basis']}): {nest['aoi_aud_baseline_tco2e_yr']} tCO2e/yr")
 print(f"Allocation: {aoi['selected_allocation_model']} | adjustment ratio {aoi['allocation_adjustment_ratio']} | conservation error {aoi['allocation_conservation_err_ha']} ha")
 print("Standardized logistic coefficients:", model["coefficients"])
 

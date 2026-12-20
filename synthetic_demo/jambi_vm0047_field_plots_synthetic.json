@@ -1,0 +1,26 @@
+{
+  "evidence_class": "synthetic_demo",
+  "warning": "SYNTHETIC values. Not field measurements. For demonstrating VM0047 Eq. (28) arithmetic only.",
+  "generated_at_utc": "2026-12-20T11:01:14.683168+00:00",
+  "generator": "scripts/build_synthetic_field_plots.py",
+  "seed": 20240101,
+  "n_plots": 40,
+  "t0_year": 2023,
+  "t_year": 2024,
+  "locations": "Module 02 project plots (auto_generated_demo), outputs/02_eo_biophysical/plot_locations.parquet",
+  "map_source": "ESA CCI Biomass v7.0, doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903 (data/eo/esa_cci_biomass_v7.tif)",
+  "draw_rule": "plot AGB = max(0, map AGB + z x map SD), one z per plot shared by both epochs",
+  "sensitivity_rule": "stock_t_indep uses an independent z at t",
+  "carbon_fraction": 0.47,
+  "carbon_fraction_source": "IPCC 2006 GL Vol. 4 Ch. 4 Table 4.3",
+  "pools": "above-ground woody biomass only (no roots, deadwood, litter or soil)",
+  "map_mean_agb_mg_ha": {
+    "2023": 98.575,
+    "2024": 102.4
+  },
+  "map_mean_sd_mg_ha": {
+    "2023": 54.6,
+    "2024": 42.45
+  },
+  "plots_with_zero_map_agb": 0
+}

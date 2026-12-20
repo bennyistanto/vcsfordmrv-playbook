@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-19T08:48:15.000320+00:00",
-  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
+  "generated_at_utc": "2026-12-20T12:07:15.868012+00:00",
+  "git_commit_sha": "f268b3e444ddd3e0a5473f76aee1c667b9b8ae8e",
   "aoi_id": "pulang_pisau_jabiren_block_c_peat",
   "bbox_wgs84": [
     114.06,
@@ -10,7 +10,7 @@
     -2.42
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 22.4429,
+  "total_size_mb": 22.604,
   "status": "staged_ready",
   "files": [
     {
@@ -19,7 +19,7 @@
       "size_mb": 0.0335,
       "sha256": "bf03f28b9d5bcff2c43de1e969f900de3dfbc7a8434b5680b6bb95e2d2f9e388",
       "license": "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)",
-      "compliance_level": "audit_ready",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
     },
@@ -34,14 +34,24 @@
       "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25)"
     },
     {
+      "dataset_id": "firms_viirs_snpp_375m",
+      "path": "data/aois/kalteng_wrc_ccb/climate/firms_viirs_snpp_375m.parquet",
+      "size_mb": 0.1447,
+      "sha256": "26413aabffb0216307e1f41e20a1ddbca1d2bcf1c7d4676294394a6544c781f4",
+      "license": "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_Indonesia.csv (2012-2025; AOI bbox)"
+    },
+    {
       "dataset_id": "climate_historical_fire",
       "path": "data/aois/kalteng_wrc_ccb/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0276,
-      "sha256": "f1b2d6f5c597621f80e85465e7555c8687e77376ddc2c7a6b75144aac33ca114",
-      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction",
+      "size_mb": 0.0293,
+      "sha256": "0e71af4ef62c1b1ba09271a7351af964acd457394aeecbc2bb974a729bc09db1",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
-      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+      "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL+MCD64A1+NASA/VIIRS/002/VNP64A1(2000-2025)"
     },
     {
       "dataset_id": "hls_optical_merged",
@@ -56,32 +66,32 @@
     {
       "dataset_id": "jrc_tmf",
       "path": "data/aois/kalteng_wrc_ccb/eo/jrc_tmf_annual.tif",
-      "size_mb": 0.4659,
-      "sha256": "81fe00368cae4507f747ea6d692f4222733cd2601054197fefcc15ad34b7442e",
+      "size_mb": 0.4648,
+      "sha256": "b1dae43925dcef5228abf03161068096ea661299eb59e2dac940c489342666b2",
       "license": "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2025/AnnualChanges(2014-2023)"
     },
     {
       "dataset_id": "klhk_landcover_2024",
       "path": "data/aois/kalteng_wrc_ccb/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.1092,
       "sha256": "19f290f2abca9f2216bc1673f8c80232e0fdaa172bc697acfb2cf9197caccbf8",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/idn_landcover_2024.parquet"
     },
     {
       "dataset_id": "sentinel1_sar_rtc",
       "path": "data/aois/kalteng_wrc_ccb/eo/sentinel1_rtc_composites.tif",
-      "size_mb": 4.3717,
-      "sha256": "fe70c890c5dcc572a99ae0733c02de5d8a3112f879fbe2e9a4bbe3136e0126a3",
+      "size_mb": 4.3825,
+      "sha256": "1b783c4eb89c6db37f9833ef8972087a1d7c188361a4c92bc5b7d14b8d6ddcc3",
       "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, DESCENDING relative orbit 3)"
     },
     {
       "dataset_id": "peat_rewetting_infra",
@@ -99,7 +109,7 @@
       "size_mb": 0.0883,
       "sha256": "47b4b55cbd71fb9a1a8930750a1dbd0b758392a815d900590974a04d1dd81bda",
       "license": "Indonesian Government Public Spatial Data (BBSDLP Kementan / KLHK; accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_bbsdlp.geojson"
     },
@@ -128,8 +138,8 @@
       "path": "data/aois/kalteng_wrc_ccb/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.138,
       "sha256": "125fe68100190df81c25a8d4ea6cd56618f7c32099a518d795197a3083aa9790",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 529/Menhut-II/2012 (25 Sep 2012, Central Kalimantan). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
     },
@@ -156,8 +166,8 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/aois/kalteng_wrc_ccb/topography/gem15_copdem_fused.tif",
-      "size_mb": 5.2511,
-      "sha256": "f943b8a6def400a5b75f3e644275be4cd9bc2aaf8def77482b5b38c0aaca9a6d",
+      "size_mb": 5.2562,
+      "sha256": "6498db2ce511b940b6775bf83214bbf42b6d64c8ba5c93838a435e84cf2cfd2b",
       "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",

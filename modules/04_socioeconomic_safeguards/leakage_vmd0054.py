@@ -517,6 +517,108 @@ def run_maup_aggregation_audit(
     }
 
 
+# JRC TMF AnnualChanges classes (JRC TMF Data Users Guide v2025, "Annual change collection"):
+# 1 undisturbed TMF, 2 degraded TMF, 3 deforested land, 4 forest regrowth, 5 water, 6 other land cover.
+JRC_TMF_FOREST_CLASSES = (1, 2, 4)
+JRC_TMF_NONFOREST_LAND_CLASSES = (3, 6)
+PREPROJECT_HISTORY_YEARS = 10
+
+
+def screen_preproject_landuse_history(
+    parcels_gdf: gpd.GeoDataFrame,
+    *,
+    parcel_id_col: str,
+    project_start_year: int,
+    jrc_tmf_path: Path | str | None,
+    oil_palm_path: Path | str | None = None,
+    history_years: int = PREPROJECT_HISTORY_YEARS,
+) -> pd.DataFrame:
+    """Per-parcel remote-sensing screen of land use in the ``history_years`` before the project start.
+
+    A secondary summary of VMD0054 v1.1 (feasibility.earth; the Verra text could not be fetched, so the
+    wording is unverified) treats leakage as de minimis only where the project area had no agricultural
+    or fuelwood use in the 10 years before the start date. Remote sensing cannot show agriculture or
+    fuelwood use directly. It can show where the land was NOT continuously tree-covered, which is where
+    the household survey must look. Reported per parcel, as a share of valid pixels:
+
+    - ``hist_nonforest_any_pct``: JRC TMF class 3 (deforested) or 6 (other land) in any year of the window.
+    - ``hist_cleared_in_window_pct``: forest (1/2/4) in one year and class 3/6 in a later year of the window.
+    - ``hist_oil_palm_pre_start_pct``: Descals v1_2 oil palm (industrial or smallholder) with a detected
+      planting year before the start year.
+
+    Pixel shares are unweighted counts on the rasters' own grids (geographic for JRC TMF, about 30 m).
+    Missing layers give ``None`` columns and ``hist_years_covered = 0``.
+    """
+    import rasterio
+    from rasterio.mask import mask as rio_mask
+    from rasterio.mask import raster_geometry_mask
+
+    first_year = int(project_start_year) - int(history_years)
+    last_year = int(project_start_year) - 1
+    out = pd.DataFrame({parcel_id_col: parcels_gdf[parcel_id_col].astype(str).values})
+    for col in ("hist_nonforest_any_pct", "hist_cleared_in_window_pct", "hist_oil_palm_pre_start_pct"):
+        out[col] = None
+    out["hist_years_covered"] = 0
+    out["hist_window"] = f"{first_year}-{last_year}"
+
+    if jrc_tmf_path is not None and Path(jrc_tmf_path).exists():
+        with rasterio.open(jrc_tmf_path) as src:
+            band_years = {}
+            for i, d in enumerate(src.descriptions, start=1):
+                m = re.search(r"(19|20)\d{2}", str(d or ""))
+                if m and first_year <= int(m.group(0)) <= last_year:
+                    band_years[int(m.group(0))] = i
+            bands = [band_years[y] for y in sorted(band_years)]
+            out["hist_years_covered"] = len(bands)
+            geoms = parcels_gdf.to_crs(src.crs).geometry
+            nf_vals, cl_vals = [], []
+            for g in geoms:
+                if not bands or g is None or g.is_empty:
+                    nf_vals.append(None)
+                    cl_vals.append(None)
+                    continue
+                arr, _ = rio_mask(src, [g.__geo_interface__], crop=True, filled=True, nodata=0, indexes=bands)
+                valid = np.all(arr > 0, axis=0)
+                n = int(valid.sum())
+                if n == 0:
+                    nf_vals.append(None)
+                    cl_vals.append(None)
+                    continue
+                nonforest = np.isin(arr, JRC_TMF_NONFOREST_LAND_CLASSES)
+                forest = np.isin(arr, JRC_TMF_FOREST_CLASSES)
+                # forest at some year, non-forest land at a later year
+                seen_forest = np.maximum.accumulate(forest, axis=0)
+                cleared = np.any(nonforest[1:] & seen_forest[:-1], axis=0)
+                nf_vals.append(round(100.0 * float((nonforest.any(axis=0) & valid).sum()) / n, 2))
+                cl_vals.append(round(100.0 * float((cleared & valid).sum()) / n, 2))
+            out["hist_nonforest_any_pct"] = nf_vals
+            out["hist_cleared_in_window_pct"] = cl_vals
+
+    if oil_palm_path is not None and Path(oil_palm_path).exists():
+        with rasterio.open(oil_palm_path) as src:
+            names = list(src.descriptions)
+            ci = names.index("oil_palm_class") + 1 if "oil_palm_class" in names else 1
+            yi = names.index("planting_year") + 1 if "planting_year" in names else 2
+            vals = []
+            for g in parcels_gdf.to_crs(src.crs).geometry:
+                if g is None or g.is_empty:
+                    vals.append(None)
+                    continue
+                # Geometry-only mask: the file declares nodata=0, which is also class 0 "other", so a
+                # nodata-aware mask would drop every non-palm pixel and inflate the share.
+                outside, _, win = raster_geometry_mask(src, [g.__geo_interface__], crop=True)
+                arr = src.read([ci, yi], window=win)
+                inside = ~outside
+                n = int(inside.sum())
+                if n == 0:
+                    vals.append(None)
+                    continue
+                pre = inside & np.isin(arr[0], (1, 2)) & (arr[1] > 0) & (arr[1] < int(project_start_year))
+                vals.append(round(100.0 * float(pre.sum()) / n, 2))
+            out["hist_oil_palm_pre_start_pct"] = vals
+    return out
+
+
 def evaluate_socio_stress_tests(
     *,
     national_payload: dict[str, Any],
@@ -581,7 +683,7 @@ def evaluate_socio_stress_tests(
         gap_msg = "Zero hidden conflicts and zero remaining national safeguard coverage gaps."
     _add_check(
         "ST-04-ADAPTER-COVERAGE-GAP",
-        "Global-only fallback blind spots vs national KLHK Kawasan Hutan 2025 + PRIMS registry",
+        "Global-only fallback blind spots vs national Kemenhut Kawasan Hutan 2025 + PRIMS registry",
         gap_status,
         {
             "global_data_tier": global_payload["data_tier"],
@@ -640,7 +742,7 @@ def evaluate_socio_stress_tests(
         )
     _add_check(
         "ST-04-TENURE-CONCESSION-CONFLICT",
-        "Legal tenure overlap with KLHK Kawasan Hutan (HL/TAHURA/HK/HPK/HP/HPT), SK Pelepasan KH, or PRIMS concessions",
+        "Legal tenure overlap with Kemenhut Kawasan Hutan (HL/TAHURA/HK/HPK/HP/HPT), SK Pelepasan KH, or PRIMS concessions",
         ten_status,
         {
             "max_protected_area_overlap_pct": round(max_prot, 2),
@@ -762,7 +864,8 @@ def evaluate_socio_stress_tests(
         maup_msg,
     )
 
-    # 5. ST-04-PREPROJECT-LIVELIHOOD-DISPLACEMENT: Fail-closed VMD0054 foregone-production check
+    # 5. ST-04-PREPROJECT-LIVELIHOOD-DISPLACEMENT: Fail-closed VMD0054 foregone-production check.
+    # The 5% / 25% cut-offs are playbook screening heuristics, not VMD0054 values (audit M35-18).
     lc_missing = bool(national_diag_df["klhk_livelihood_displacement_pct"].isna().any())
     if lc_missing:
         live_status = "WARN"
@@ -812,6 +915,43 @@ def evaluate_socio_stress_tests(
                 f"Low mapped KLHK 2024 agricultural/settlement cover inside parcels (max={max_live:.1f}%); "
                 "still confirm informal smallholder use via field survey."
             )
+    # 10-year pre-start history (audit M35-18): raises PASS to WARN, never lowers a status.
+    hist_cols = ("hist_nonforest_any_pct", "hist_cleared_in_window_pct", "hist_oil_palm_pre_start_pct")
+    hist_df = national_diag_df if "hist_nonforest_any_pct" in national_diag_df.columns else None
+    hist_years = int(national_diag_df["hist_years_covered"].max()) if hist_df is not None and "hist_years_covered" in national_diag_df.columns else 0
+    if hist_df is None or hist_years == 0:
+        live_obs["preproject_history_10yr"] = {"evaluated": False, "reason": "JRC TMF annual stack unavailable for the window."}
+        live_msg += " 10-year pre-start land-use history not screened (no annual land-cover stack)."
+    else:
+        def _max(col: str) -> float | None:
+            v = pd.to_numeric(hist_df[col], errors="coerce").dropna()
+            return round(float(v.max()), 2) if not v.empty else None
+
+        h_nf, h_cl, h_op = (_max(c) for c in hist_cols)
+        n_hist = int((pd.to_numeric(hist_df["hist_nonforest_any_pct"], errors="coerce").fillna(0.0) >= 5.0).sum())
+        live_obs["preproject_history_10yr"] = {
+            "evaluated": True,
+            "window": str(hist_df["hist_window"].iloc[0]),
+            "years_covered": hist_years,
+            "max_parcel_nonforest_any_year_pct": h_nf,
+            "max_parcel_cleared_in_window_pct": h_cl,
+            "max_parcel_oil_palm_planted_pre_start_pct": h_op,
+            "parcels_ge_5pct_nonforest_any_year": n_hist,
+            "sources": "JRC TMF AnnualChanges (classes 3/6 = non-forest land); Descals oil palm v1_2 planting year",
+        }
+        hist_signal = (h_nf or 0.0) >= 5.0 or (h_op or 0.0) > 0.0
+        live_msg += (
+            f" 10-year pre-start history ({hist_df['hist_window'].iloc[0]}, {hist_years} annual JRC TMF maps): "
+            f"{n_hist}/{len(hist_df)} parcel(s) were non-forest land in some year on >=5% of their area "
+            f"(max {h_nf}%; cleared within the window max {h_cl}%; oil palm planted before the start max {h_op}%). "
+            + (
+                "Leakage cannot be treated as de minimis on remote sensing alone; the survey must cover these years."
+                if hist_signal
+                else "Continuous tree cover is consistent with a de minimis case, but fuelwood and understorey use are invisible to these maps."
+            )
+        )
+        if live_status == "PASS" and hist_signal:
+            live_status = "WARN"
     _add_check(
         "ST-04-PREPROJECT-LIVELIHOOD-DISPLACEMENT",
         "VMD0054 pre-project smallholder agriculture, plantation, settlement, or fallow displacement inside project parcels",
@@ -821,6 +961,13 @@ def evaluate_socio_stress_tests(
             "warn_max_livelihood_pct": 5.0,
             "fail_max_livelihood_pct": 25.0,
             "warn_max_swidden_fallow_pct": 25.0,
+            "warn_history_nonforest_any_year_pct": 5.0,
+            "warn_history_oil_palm_pre_start_pct": 0.0,
+            "history_years": PREPROJECT_HISTORY_YEARS,
+            "basis": (
+                "Percent cut-offs are playbook screening heuristics, not VMD0054 values. The 10-year window follows "
+                "a secondary summary of the VMD0054 v1.1 de minimis condition (primary text not checked)."
+            ),
         },
         live_msg,
     )

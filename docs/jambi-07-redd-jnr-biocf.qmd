@@ -34,8 +34,9 @@ fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {mi
 **What this page is (`screening_proxy`):**
 
 * **The logistic model is a project-built diagnostic, not `VT0007`** [@verra_vt0007]. The `VT0007` v1.0 testing stage is emulated at AOI scale with listed departures. Under `VM0048` v1.0 with `VMD0055` [@verra_vm0048; @verra_vmd0055], Verra provides jurisdictional AD, the allocated risk map and the leakage belt.
-* **Headline = avoided unplanned deforestation only;** JRC TMF degradation is an out-of-scope diagnostic. The `550` / `110` tCO₂e/ha emission factors are illustrative placeholders without a primary source.
-* **Indonesian authorisation:** SRUK recording and Kemenhut approval under **Perpres No. 110/2025** [@goi_perpres110_2025], SRN-PPI registration finalised before VCS registration (Verra-Indonesia Mutual Recognition Agreement, 2 October 2025), and **Permenhut No. 6 Tahun 2026** [@goi_permenhut6_2026] (in force 13 April 2026, revoking PermenLHK No. 7/2023; its provisions on who may sell were not read for this playbook).
+* **No Verra activity data for Indonesia yet.** Verra's VMD0055 jurisdictional data table (current as of 1 May 2026) lists Indonesia as one national jurisdiction at step 1 of 6, "AD Collection", Band 6 (prioritization pending), historical reference period 2014-2023 [@verra_vmd0055_data_table]. Jambi and East Kalimantan are not separate Verra jurisdictions, so no allocated risk map exists to replace this AOI-scale emulation. The Verra Registry lists six JNR programs and none is Indonesian (checked 20 December 2026).
+* **Headline = avoided unplanned deforestation only;** JRC TMF degradation is an out-of-scope diagnostic. The deforestation emission factor, `279.2` tCO₂e/ha, follows Jambi's ISFL ER-PD [@isfl_jambi_erpd2023]: its stock-difference rule (Sect. 4.5.1) applied to its Table A6-6 biomass stocks (from Indonesia's 2nd FREL), weighted by the AOI's KLHK 2024 land cover. The AOI's 407 ha of natural forest (secondary dryland and swamp) average 271.2 t/ha, and its non-forest mix averages 109.2 t/ha. Single-class conversions range from 183 (to mixed dry agriculture) to 457 tCO₂e/ha (to bare ground). The degradation factor (`110`) stays an illustrative placeholder: the ER-PD defines degradation as primary-to-secondary forest, and the AOI has none. `VMD0055` still requires stratum stocks for the project area itself.
+* **Indonesian authorisation:** units and trades recorded in SRUK and the mitigation action in SRN PPI (two separate systems), document lodged with Kemenhut for recording, and Forestry Minister approval before an international standard issues units (**Perpres No. 110/2025** [@goi_perpres110_2025] Pasal 59, 65, 87; **Permenhut No. 6 Tahun 2026** [@goi_permenhut6_2026] Pasal 20-24). Permenhut 6/2026 (promulgated 13 April 2026 per BPK; revokes PermenLHK No. 7/2023 only) lists PBPH holders as eligible sellers (Pasal 6, 9) and lets governors trade nested jurisdictional carbon (Pasal 30-32). Verra's agreement with Indonesia (2 October 2025) lets VCS and SRN PPI registration run in parallel but requires SRN PPI to be finalised before VCS registration completes [@verra_indonesia_mra_2025]; neither regulation mentions it.
 * **The four strata are synthetic** hand-drawn rectangles, not concessions or project parcels.
 :::
 
@@ -113,7 +114,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
       Plot.barX(khRows, {x: "ha", y: "code", fill: d => d.code === "HL" ? "#15803d" : (d.code === "HPT" ? "#22c55e" : (d.code === "HP" ? "#f59e0b" : "#94a3b8")), rx: 3, tip: true}),
       Plot.text(khRows, {x: "ha", y: "code", text: d => `${Math.round(d.ha).toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "jambi-ch07-kh-composition", "KLHK Kawasan Hutan 2025 breakdown inside the Jambi AOI.")}</div>
+  }), "jambi-ch07-kh-composition", "Kemenhut Kawasan Hutan 2025 breakdown inside the Jambi AOI.")}</div>
 </div>`
 ```
 
@@ -146,7 +147,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
   }), "jambi-ch07-defor-vs-deg", "Deforestation-only activity data vs the out-of-scope degradation diagnostic.")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 215, marginLeft: 175, marginRight: 75,
-    x: {label: "Illustrative tCO₂e/yr (placeholder EFs 550 and 110)", grid: true},
+    x: {label: `Illustrative tCO₂e/yr (EFs ${nesting.defor_ef_tco2e_ha} ER-PD and ${nesting.out_of_scope_degradation_diagnostic.degradation_ef_tco2e_ha} placeholder)`, grid: true},
     y: {label: null, domain: ktTco2.map(d => d.pool)},
     marks: [
       Plot.barX(ktTco2, {x: "t", y: "pool", fill: "c", rx: 4, tip: true}),
@@ -157,7 +158,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 ```
 
 ```{ojs}
-md`Deforestation-only AD = **${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha / ${aoi.hrp_years} yr = ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr**, an illustrative AOI baseline of **${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr** at the placeholder EF. Deforestation removed ${fmt(100 * aoi.observed_defor_2015_2023_ha / Math.max(aoi.forest_2014_ha, 1e-9), 1)}% of the Dec 2014 forest. The degradation diagnostic (${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha, 1)} ha) is reported but not credited.`
+md`Deforestation-only AD = **${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha / ${aoi.hrp_years} yr = ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr**, an illustrative AOI baseline of **${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr** at the ER-PD-derived EF of ${nesting.defor_ef_tco2e_ha} tCO₂e/ha. Deforestation removed ${fmt(100 * aoi.observed_defor_2015_2023_ha / Math.max(aoi.forest_2014_ha, 1e-9), 1)}% of the Dec 2014 forest. The degradation diagnostic (${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha, 1)} ha) is reported but not credited.`
 ```
 
 ---
@@ -228,10 +229,10 @@ withDownload(Plot.plot({
   x: {label: "Historical Year (MODIS MCD64A1)", ticks: [2000, 2005, 2010, 2015, 2020, 2025], tickFormat: "d"},
   y: {label: "Burned Area in AOI (ha/yr)", grid: true},
   marks: [
-    Plot.barY(jnrData.annual_fire || [], {x: "year", y: "burned_ha", fill: d => [2015, 2019, 2023].includes(d.year) ? "#b91c1c" : "#f59e0b", rx: 2, tip: true}),
+    Plot.barY(jnrData.annual_fire || [], {x: "year", y: "burned_ha", fill: d => d.is_el_nino ? "#b91c1c" : "#f59e0b", rx: 2, tip: true}),
     Plot.ruleY([0])
   ]
-}), "jambi-ch07-fire-history", "MODIS burned-area timeline in the AOI (red: 2015, 2019, 2023 El Nino years), a permanence risk for any REDD+ claim.")
+}), "jambi-ch07-fire-history", `MODIS burned-area timeline in the AOI (red: NOAA CPC RONI El Niño years ${(jnrData.el_nino_years || []).join(", ")}), a permanence risk for any REDD+ claim.`)
 ```
 
 ---
@@ -249,7 +250,7 @@ viewof jnrLayer = Inputs.select([
   "Logistic Risk Probability (2023)",
   "Distance to Non-Forest, Dec 2023 (m)",
   "GEM-15 Elevation (m, EGM2008)",
-  "KLHK Kawasan Hutan 2025"
+  "Kemenhut Kawasan Hutan 2025"
 ], {label: "Inspect 250 m Jambi Layer:"})
 ```
 
@@ -335,10 +336,10 @@ ktMaxInfP = parcels.find(p => p.naive_vs_allocated_inflation_pct === ktMaxInf)
 md`Largest uniform-over-allocated gap: **${ktMaxInfP ? ktMaxInfP.parcel_id : "n/a"} (${ktMaxInf > 0 ? "+" : ""}${ktMaxInf}%)**. Belt rule outcomes: ${parcels.map(p => `${p.parcel_id}: ${p.leakage_belt_rule_applied}`).join("; ")}.`
 ```
 
-Test how the **placeholder emission factor**, **buffer (%)** and **illustrative leakage (%)** reshape the upper-bound (`100%` effectiveness) screening ceiling for the 4 synthetic strata:
+Test how the **deforestation emission factor** (default: the ER-PD-derived AOI value; the range spans its single-class conversions), **buffer (%)** and **illustrative leakage (%)** reshape the upper-bound (`100%` effectiveness) screening ceiling for the 4 synthetic strata:
 
 ```{ojs}
-viewof simEf = Inputs.range([110, 600], {value: 550, step: 10, label: "Placeholder deforestation EF (tCO₂e/ha)"})
+viewof simEf = Inputs.range([110, 650], {value: nesting.defor_ef_tco2e_ha, step: 0.1, label: "Deforestation EF (tCO₂e/ha)"})
 viewof simJnrBuf = Inputs.range([10, 35], {value: 20, step: 5, label: "Illustrative buffer (%)"})
 viewof simLeak = Inputs.range([0, 100], {value: 15, step: 5, label: "Illustrative leakage (%; VMD0055 unmitigated displacement = 100%)"})
 viewof simProvShare = Inputs.range([0, 50], {value: 20, step: 5, label: "Illustrative jurisdictional & community contribution (%)"})
@@ -382,7 +383,7 @@ html`<div class="twin-grid">
 <div class="claim-box">
 <h4>Track A - Deforestation-Only Screening (<code>screening_proxy</code>)</h4>
 <ul>
-<li><strong>Activity data:</strong> ${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha deforested over ${aoi.hrp_years} years = <strong>${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr</strong>; illustrative AOI baseline <strong>${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr</strong> at a placeholder EF.</li>
+<li><strong>Activity data:</strong> ${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha deforested over ${aoi.hrp_years} years = <strong>${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr</strong>; illustrative AOI baseline <strong>${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr</strong> at the ER-PD-derived EF (${nesting.defor_ef_tco2e_ha} tCO₂e/ha).</li>
 <li><strong>Allocation:</strong> <code>${bench.selected_model}</code> after the emulated VT0007 MedAE tests; conservation error ${aoi.allocation_conservation_err_ha} ha.</li>
 <li><strong>Villages (PODES 2024):</strong> ${podes.core_villages_matched} matched; ${podes.villages_with_tanah_kas_or_ulayat} report Tanah Kas Desa / ulayat, ${podes.villages_with_social_forestry} hold Social Forestry, ${fmt(podes.total_sktm_poverty_letters_2023)} SKTM poverty letters.</li>
 </ul>

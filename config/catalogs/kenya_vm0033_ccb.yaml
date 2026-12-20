@@ -1,5 +1,5 @@
-# Declarative Dataset Catalog — Case Study 4: Kwale / Gazi Bay, Kenya Coastal Blue Carbon (VM0033 + CCB + SD VISta)
-# 100% Open Global Datasets (GEE + World Bank CCKP) — proves cross-continent portability outside Indonesia!
+# Declarative Dataset Catalog - Case Study 4: Kwale / Gazi Bay, Kenya Coastal Blue Carbon (VM0033 + CCB + SD VISta)
+# 100% Open Global Datasets (GEE + World Bank CCKP) - proves cross-continent portability outside Indonesia!
 
 catalog_version: "1.2.0"
 aoi_id: "kwale_gazi_bay_mangrove_corridor"
@@ -7,20 +7,35 @@ aoi_id: "kwale_gazi_bay_mangrove_corridor"
 datasets:
   mangrove_extent_and_water:
     domain: "eo"
-    description: "ESA WorldCover v200 (10 m resampled to 30 m: class 95 Mangroves, 80 Water, 50 Built-up) + USGS Global Mangrove Forests 2000 (Giri et al. 2011) + JRC Global Surface Water occurrence"
+    description: "ESA WorldCover v200 (10 m resampled to 30 m: class 95 Mangroves, 80 Water, 50 Built-up) + USGS Global Mangrove Forests 2000 (Giri et al. 2011, cross-check) + JRC Global Surface Water occurrence + Global Mangrove Watch v3 extent 1996 and 2020 (Bunting et al. 2022, CC BY 4.0; loss mask)"
     bundled_path: "data/aois/kenya_vm0033_ccb/eo/mangrove_water_stack.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ESA/WorldCover/v200"
     companion_fallbacks:
       usgs_mangrove_2000: "gee:LANDSAT/MANGROVE_FORESTS"
       jrc_gsw: "gee:JRC/GSW1_4/GlobalSurfaceWater"
+      gmw_v3: "gee:projects/sat-io/open-datasets/GMW/extent/GMW_V3"
     format: "cog"
     crs: "EPSG:32737"
     resolution_m: 30
-    temporal_coverage: "2000-2021"
-    license: "CC BY 4.0 (ESA WorldCover / JRC GSW) + USGS Public Domain"
+    temporal_coverage: "1996-2021"
+    license: "CC BY 4.0 (ESA WorldCover / JRC GSW / GMW v3) + USGS Public Domain"
     compliance_level: "screening_proxy"
-    note: "Screens intertidal mangrove extent, 2000-2021 change, permanent water, and inland built-up barriers; issuance-ready VM0033 requires field soil-core organic carbon (1 m cores), salinity logs, and local allometric plots."
+    note: "Screens intertidal mangrove extent, GMW v3 1996-2020 change (USGS 2000 vs WorldCover 2021 as a cross-check), permanent water, and inland built-up barriers; issuance-ready VM0033 requires field soil-core organic carbon (1 m cores), salinity logs, and local allometric plots."
+    modules: ["08_blue_carbon_vm0033"]
+
+  gmw_v4112_extent:
+    domain: "eo"
+    description: "Global Mangrove Watch v4.1.12 annual mangrove extent polygons for 1996, 2020 and 2025 (column `year`), clipped to the AOI box plus 40 km"
+    bundled_path: "data/aois/kenya_vm0033_ccb/eo/gmw_v4112_extent.parquet"
+    local_env_var: "VCS_LOCAL_GMW_DIR"
+    cloud_fallback: "https://doi.org/10.5281/zenodo.21346457"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "1996, 2020, 2025 (of the annual 1985-2025 series)"
+    license: "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657, and the GMW v4.1.12 dataset, doi:10.5281/zenodo.21346457"
+    compliance_level: "screening_proxy"
+    note: "Released July 2026 by Aberystwyth University. README: global F1 0.928, omission 6.4%, commission 8.1% (product average; varies locally). Uncorrected polygon areas: the 0.9775 correction applies to country totals only. Not in the GEE catalog; staged from the Zenodo download with --layers local_gmw_v4112."
     modules: ["08_blue_carbon_vm0033"]
 
   hls_optical_merged:
@@ -43,14 +58,14 @@ datasets:
     description: "Sentinel-1 C-band SAR (linear-power VV/VH 2023-2024) over Gazi Bay & Funzi Bay mangroves"
     bundled_path: "data/aois/kenya_vm0033_ccb/eo/sentinel1_rtc_composites.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    cloud_fallback: "gee:COPERNICUS/S1_GRD"  # MPC sentinel-1-rtc is gamma0 RTC, a different product: not a drop-in fallback
     format: "cog"
     crs: "EPSG:32737"
     resolution_m: 30
     temporal_coverage: "2023-2024"
     license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
-    note: "Cloud-penetrating coastal mangrove structure & tidal inundation proxy (GEE S1_GRD linear-power averaged)."
+    note: "Cloud-penetrating coastal mangrove structure & tidal inundation proxy (GEE S1_GRD linear-power averaged). Staged from ASCENDING relative orbit 57 only (`aoi.s1_orbit` in the project config, audit DP-11), so every year shares one look direction and incidence angle."
     modules: ["08_blue_carbon_vm0033"]
 
   topography_gem15_copdem:
@@ -68,12 +83,12 @@ datasets:
     vertical_datum: "EGM2008_harmonized"
     license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
-    note: "Screens macro coastal accommodation space vs. inland coastal squeeze; VM0033 sea-level rise and tidal-frame engineering require local tide-gauge datum ties and RTK-GNSS/LiDAR leveling."
+    note: "Both sources are on EGM2008 (no datum shift); land voids use a delta surface fill (COPDEM plus the GEM-15 minus COPDEM offset interpolated from the void edge, floored at the AOI's 0.1th-percentile GEM-15 land height), so void pixels carry no canopy height; water takes COPDEM. Screens macro coastal accommodation space vs. inland coastal squeeze; VM0033 sea-level rise and tidal-frame engineering require local tide-gauge datum ties and RTK-GNSS/LiDAR leveling."
     modules: ["08_blue_carbon_vm0033"]
 
   worldpop_population_2024:
     domain: "socio"
-    description: "WorldPop 100 m settlement-constrained population density (R2025A v1, Kenya 2024, mass-conserving) in UTM 37S"
+    description: "WorldPop 100 m settlement-constrained population density (R2025A v1, Kenya 2024, zero-filled) in UTM 37S"
     bundled_path: "data/aois/kenya_vm0033_ccb/socio/worldpop_2024.tif"
     local_env_var: "VCS_LOCAL_SOCIO_DIR"
     cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"
@@ -86,16 +101,30 @@ datasets:
     note: "Global-fallback demographic screening for SD VISta coastal community beneficiary reach (SDG 1, 13, 14, 15) and coastal-squeeze settlement pressure; never replaces household baseline surveys."
     modules: ["08_blue_carbon_vm0033"]
 
+  firms_viirs_snpp_375m:
+    domain: "climate"
+    description: "NASA FIRMS VIIRS S-NPP 375 m active-fire detections (one row per detection: latitude, longitude, acq_date, acq_time, confidence l/n/h, frp, daynight, type) inside the AOI box, 2012-01-20 to 2025-12-31"
+    bundled_path: "data/aois/kenya_vm0033_ccb/climate/firms_viirs_snpp_375m.parquet"
+    local_env_var: "VCS_LOCAL_FIRMS_DIR"
+    cloud_fallback: "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2012-01-20 to 2025-12-31 (yearly country archive files)"
+    license: "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008"
+    compliance_level: "screening_proxy"
+    note: "Point detections of active fire at overpass time, not burned area. Counted per year against MODIS MCD64A1 in ST-03-FIRE-DATA-COMPLETENESS. Staged with --layers local_firms_viirs from viirs-snpp_<year>_<Country>.csv (no MAP_KEY needed for the yearly archives)."
+    modules: ["03_climate_risk"]
+
   climate_historical_fire:
     domain: "climate"
-    description: "Monthly ERA5-Land temperature/VPD and CHIRPS rainfall (2000-2025) over Kwale / Gazi Bay, Kenya"
+    description: "Monthly ERA5-Land temperature/VPD and CHIRPS v3 rainfall (2000-2025; VIIRS VNP64A1 and MODIS MCD64A1 burned area also staged) over Kwale / Gazi Bay, Kenya"
     bundled_path: "data/aois/kenya_vm0033_ccb/climate/historical_climate_fire.parquet"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
     format: "parquet"
     crs: "EPSG:4326"
     temporal_coverage: "2000-2025"
-    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC): open, no restriction"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P)"
     compliance_level: "forensic_signal"
     note: "Contextual coastal climate variability (Indian Ocean Dipole / ENSO rainfall anomalies)."
     modules: ["08_blue_carbon_vm0033"]

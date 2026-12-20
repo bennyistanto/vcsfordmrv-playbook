@@ -14,11 +14,25 @@ datasets:
     cloud_fallback: "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/"
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2023-2025"
+    temporal_coverage: "BIG June 2026 edition (desa/kecamatan 20260601; BIG labels these boundaries indicative)"
     license: "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)"
-    compliance_level: "audit_ready"
+    compliance_level: "screening_proxy"
     note: "BIG standardized boundaries apply to administrative context only; VCS v5 submission requires parcel-level legal boundaries. geoBoundaries fallback downgrades legal-boundary authority to screening_proxy."
     modules: ["01_boundaries_eligibility", "04_socioeconomic_safeguards"]
+
+  resolve_ecoregions_2017:
+    domain: "boundaries"
+    description: "RESOLVE Ecoregions 2017 polygons clipped to the AOI bbox (ecoregion and Olson et al. 2001 biome)"
+    bundled_path: "data/boundaries/resolve_ecoregions_2017.parquet"
+    local_env_var: "VCS_LOCAL_IDN_BND_DIR"
+    cloud_fallback: "gee:RESOLVE/ECOREGIONS/2017"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2017"
+    license: "CC-BY 4.0 (asset LICENSE property); cite Dinerstein et al. (2017) BioScience 67(6):534-545"
+    compliance_level: "audit_ready"
+    note: "VM0047 v1.1 Table A1 ecoregion criterion is evaluated at biome level (BIOME_NUM). RESOLVE 2017 updates the WWF Terrestrial Ecoregions (Olson et al. 2001) that VM0047 cites; biome classes are unchanged."
+    modules: ["02_eo_biophysical"]
 
   peatland_prims_brgm:
     domain: "peatland"
@@ -36,17 +50,31 @@ datasets:
 
   peatland_klhk_khg:
     domain: "peatland"
-    description: "KLHK national Peat Hydrological Unit (KHG) & peatland distribution"
+    description: "Peat depth and soil polygons (ketebalan, kelas_gbt, spt; attribute tahun 2019) from the Kemenhut SIMONTANA gambut layer (simontana.kehutanan.go.id/arcgis/rest/services/simontana/gambut/MapServer/0); schema matches the BBSDLP 1:50,000 peat map. Not the KHG (Kesatuan Hidrologis Gambut) map; dataset id kept for compatibility"
     bundled_path: "data/peatland/peatland_klhk_khg.parquet"
     local_env_var: "VCS_LOCAL_PEAT_DIR"
     cloud_fallback: "https://data.globalforestwatch.org/datasets/gfw::indonesia-peat-lands"
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2017-2024"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    temporal_coverage: "2019 (attribute tahun)"
+    license: "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)"
+    compliance_level: "screening_proxy"
     note: "Cross-checked with PRIMS BRGM via ST-01-PEAT-SOURCE-DRIFT; conservative union exclusion applied when footprints diverge."
     modules: ["01_boundaries_eligibility", "05_triangulation_audit"]
+
+  peat_rewetting_infra:
+    domain: "peatland"
+    description: "PRIMS BRGM 3R rewetting infrastructure (built R1.2 KSE canal blocks with SISFO field checks), planned canal blocks and boreholes (rencana_sekat_kanal, rencana_sumur_bor), GWL stations, hydrological block models, KHG boundaries and DMPG villages, clipped to the Jambi AOI plus buffer"
+    bundled_path: "data/peatland/peat_rewetting_infra.parquet"
+    local_env_var: "VCS_LOCAL_PEAT_DIR"
+    cloud_fallback: "https://prims.brgm.go.id/geoserver"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2017-2024"
+    license: "PRIMS BRGM Geoportal (public GeoServer WFS); redistribution terms not verified"
+    compliance_level: "forensic_signal"
+    note: "Built KSE points are mapped assets, not proof of a working block: records whose SISFO field note says no block was found or the block does not hold water are excluded from rewetting coverage. Planned blocks and boreholes are a project scenario only. No mapped asset proves sustained water-table lift without dipwell/piezometer time series."
+    modules: ["06_peatland_wrc_ccb"]
 
   hls_optical_merged:
     domain: "eo"
@@ -57,33 +85,104 @@ datasets:
     format: "cog"
     crs: "EPSG:32748"
     resolution_m: 30
-    temporal_coverage: "2014-2025"
+    temporal_coverage: "2023-2024 composites (bands Blue..SWIR2 per year)"
     license: "NASA/USGS Public Domain"
     compliance_level: "screening_proxy"
     note: "Requires ground-plot allometry calibration to convert remote-sensing Stocking Index to issuance-ready carbon tonnes under VM0047."
     modules: ["01_boundaries_eligibility", "02_eo_biophysical", "05_triangulation_audit"]
 
-  sentinel1_sar_rtc:
+  eo_historic_si_components:
     domain: "eo"
-    description: "Sentinel-1 C-band Radiometrically Terrain Corrected (VV, VH) seasonal composites"
-    bundled_path: "data/eo/sentinel1_rtc_composites.tif"
+    description: "Historic Stocking Index inputs for VM0047 v1.1 Table A2 matching: HLS L30+S30 May-Oct median EVI and Sentinel-1 IW VV/VH annual linear-power means, one triplet of bands per year (default 2015 and 2018)"
+    bundled_path: "data/eo/historic_si_components.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    cloud_fallback: "gee:NASA/HLS/HLSL30/v002+NASA/HLS/HLSS30/v002+COPERNICUS/S1_GRD"
     format: "cog"
     crs: "EPSG:32748"
-    resolution_m: 20
-    temporal_coverage: "2015-2025"
+    temporal_coverage: "2015, 2018"
+    license: "HLS: NASA open data (public domain); Sentinel-1: Copernicus free and open"
+    compliance_level: "screening_proxy"
+    note: "Built with the same recipes as the 2023/2024 composites (shared functions in scripts/stage_aoi_data.py). EVI is stored pre-computed (int16 x 10000) instead of six reflectance bands to keep the Jambi bundle under 35 MB. The SI drives control-plot matching and the performance benchmark only, never credited stock change."
+    modules: ["02_eo_biophysical"]
+
+  oil_palm_descals_v1_2:
+    domain: "eo"
+    description: "Descals et al. global oil palm map v1_2 clipped to the AOI: band 1 oil_palm_class (0 other, 1 industrial, 2 smallholder closed-canopy oil palm), band 2 planting_year (0 = none)"
+    bundled_path: "data/eo/oil_palm_descals_v1_2.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:BIOPAMA/GlobalOilPalm/v1_2"
+    format: "cog"
+    crs: "EPSG:32748"
+    temporal_coverage: "extent 2016-2021 (single static mosaic, situation as of 2021); planting years 1989-2022 (1989 = established in or before 1989)"
+    license: "CC BY 4.0; cite Descals et al. (2024) Earth System Science Data 16:5111-5129, doi:10.5194/essd-16-5111-2024 (dataset doi:10.5281/zenodo.13379129)"
+    compliance_level: "screening_proxy"
+    note: "v1 (Descals et al. 2021) is deprecated in GEE; v1_2 adds planting year. Extent is native 10 m; planting year is native 30 m and is stored here on the same 10 m grid by nearest resampling. Module 02 keeps oil palm out of the control pool (playbook rule) and counts project and matched-control plots on oil palm in ST-02-MONOCULTURE-CONTAMINATION. Closed-canopy palm only: young or open-canopy palm is not mapped."
+    modules: ["02_eo_biophysical"]
+
+  gmw_v3_2020_near_aoi:
+    domain: "eo"
+    description: "Global Mangrove Watch v3 mangrove extent 2020 (1 = mangrove) over the AOI box plus a 40 km margin, for the VM0033 Gate 0 cross-check in Chapter 08"
+    bundled_path: "data/eo/gmw_v3_2020_near_aoi.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:projects/sat-io/open-datasets/GMW/extent/GMW_V3"
+    format: "cog"
+    crs: "EPSG:32748"
+    resolution_m: 30
+    temporal_coverage: "2020"
+    license: "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657"
+    compliance_level: "screening_proxy"
+    note: "Second, independent mangrove map for Gate 0 next to KLHK land cover. GMW v4.1 (annual 1985-2025, Zenodo doi:10.5281/zenodo.21346457) is newer but is not in the GEE catalog this playbook reads."
+    modules: ["08_blue_carbon_vm0033"]
+
+  gmw_v4112_extent:
+    domain: "eo"
+    description: "Global Mangrove Watch v4.1.12 annual mangrove extent polygons for 1996, 2020 and 2025 (column `year`), clipped to the AOI box plus 40 km"
+    bundled_path: "data/eo/gmw_v4112_extent.parquet"
+    local_env_var: "VCS_LOCAL_GMW_DIR"
+    cloud_fallback: "https://doi.org/10.5281/zenodo.21346457"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "1996, 2020, 2025 (of the annual 1985-2025 series)"
+    license: "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657, and the GMW v4.1.12 dataset, doi:10.5281/zenodo.21346457"
+    compliance_level: "screening_proxy"
+    note: "Released July 2026 by Aberystwyth University. README: global F1 0.928, omission 6.4%, commission 8.1% (product average; varies locally). Uncorrected polygon areas: the 0.9775 correction applies to country totals only. Not in the GEE catalog; staged from the Zenodo download with --layers local_gmw_v4112."
+    modules: ["08_blue_carbon_vm0033"]
+
+  eo_donor_pool_100km:
+    domain: "eo"
+    description: "VM0047 v1.1 donor-pool candidates beyond the AOI: 1.5 km grid points within 100 km of the AOI box, each with Table A1 tags (province, forest-estate function or APL, biome, PRIMS revegetation programme), a peat flag, the KLHK land-cover class and raw EO/terrain covariates sampled in Earth Engine with the bundled raster recipes; plus 300 check points inside the AOI"
+    bundled_path: "data/eo/donor_pool_100km_points.parquet"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:NASA/HLS/HLSL30/v002+NASA/HLS/HLSS30/v002+COPERNICUS/S1_GRD+gem-15_v1_1+COPERNICUS/DEM/GLO30_2024_1+Meta CanopyHeight"
+    format: "geoparquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2015, 2018, 2023, 2024"
+    license: "Covariates: HLS NASA open data, Sentinel-1 and Copernicus DEM free and open, Meta canopy height CC-BY 4.0, GEM-15 per its GEE asset terms. Tags derived from BIG, KLHK and PRIMS BRGM layers (PRIMS terms require attribution and forbid modification and commercial use) and RESOLVE 2017 (CC-BY 4.0)"
+    compliance_level: "screening_proxy"
+    note: "Implements VM0047 v1.1 A1.4 Step 3 remedy (1): the donor pool spans the Table A1 default 100 km radius instead of the AOI square. Raw bands only; Module 02 derives EVI, RVI and SI with eo_fusion. Covariates are sampled only where a point lies in the AOI's province and off peat. The aoi_check points measure agreement between point sampling and the bundled rasters."
+    modules: ["02_eo_biophysical"]
+
+  sentinel1_sar_rtc:
+    domain: "eo"
+    description: "Sentinel-1 C-band GRD sigma0 (VV, VH) annual linear-power composites, one orbit geometry (not terrain-flattened)"
+    bundled_path: "data/eo/sentinel1_rtc_composites.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:COPERNICUS/S1_GRD"  # MPC sentinel-1-rtc is gamma0 RTC, a different product: not a drop-in fallback
+    format: "cog"
+    crs: "EPSG:32748"
+    resolution_m: 30
+    temporal_coverage: "2023-2024"
     license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
-    note: "Provides cloud-penetrating woody structure signal; requires ground calibration and linear-power (not dB) averaging for biomass/SI modeling."
+    note: "Provides cloud-penetrating woody structure signal; requires ground calibration and linear-power (not dB) averaging for biomass/SI modeling. Staged from ASCENDING relative orbit 171 only (`aoi.s1_orbit` in the project config, audit DP-11), so every year shares one look direction and incidence angle."
     modules: ["02_eo_biophysical", "05_triangulation_audit"]
 
   jrc_tmf:
     domain: "eo"
-    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023+ undisturbed/degraded/deforested/regrowth)"
+    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023 bands of the v1_2025 release: undisturbed/degraded/deforested/regrowth)"
     bundled_path: "data/eo/jrc_tmf_annual.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "gee:projects/JRC/TMF/v1_2023/AnnualChanges"
+    cloud_fallback: "gee:projects/JRC/TMF/v1_2025/AnnualChanges"
     format: "cog"
     crs: "EPSG:4326"
     resolution_m: 30
@@ -102,8 +201,8 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    license: "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)"
+    compliance_level: "screening_proxy"
     note: "Authoritative national land-cover benchmark for auditing Indonesia forest vs. oil palm/rubber/pulpwood definition drift alongside JRC TMF and HLS, and screening VMD0054 pre-project agricultural/plantation footprints."
     modules: ["01_boundaries_eligibility", "02_eo_biophysical", "04_socioeconomic_safeguards", "05_triangulation_audit"]
 
@@ -116,31 +215,47 @@ datasets:
     format: "cog"
     crs: "EPSG:4326"
     resolution_m: 30
-    temporal_coverage: "2000-2024"
+    temporal_coverage: "2000-2025 (GFC-2025 v1.13; loss 2001-2025)"
     license: "CC BY 4.0 (UMD/GLAD)"
     compliance_level: "forensic_signal"
     note: "NEVER use Hansen GFC alone for Indonesian forest eligibility (conflates oil palm, rubber, and Acacia monocultures with natural forest); used exclusively for definition-drift stress-testing."
     modules: ["01_boundaries_eligibility", "05_triangulation_audit"]
 
+  esa_cci_biomass_v7:
+    domain: "eo"
+    description: "ESA CCI Biomass v7.0 above-ground biomass (AGB) and per-pixel standard deviation (SD), Mg/ha, 100 m, 2023 and 2024 (native EPSG:4326 grid, not resampled)"
+    bundled_path: "data/eo/esa_cci_biomass_v7.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "https://dap.ceda.ac.uk/neodc/esacci/biomass/data/agb/maps/v7.0/geotiff"
+    format: "cog"
+    crs: "EPSG:4326"
+    native_resolution_m: 100
+    resolution_m: 100
+    temporal_coverage: "2023, 2024"
+    license: "ESA CCI Data Policy: free and open access (CEDA: use permitted for any purpose); cite Santoro & Cartus (2026), doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903"
+    compliance_level: "screening_proxy"
+    note: "Real map product. Used only to derive the clearly labelled synthetic_demo field plots (config/projects/jambi_vm0047_synthetic_demo.yaml); never a substitute for VM0047 field measurement. v7.0 (2026-05-21) supersedes v6.0, which is the version on the GEE community catalog."
+    modules: ["02_eo_biophysical"]
+
   canopy_height_proxy:
     domain: "eo"
-    description: "Global Canopy Height proxy (Meta/WRI 1 m or ETH Lang 10 m resampled to 15 m grid) from GEE/MPC"
+    description: "Meta / WRI CHMv2 canopy height (10 m mean derivative of the 1 m DINOv3 model) averaged to the 15 m grid"
     bundled_path: "data/eo/canopy_height_proxy.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "gee:projects/meta-forest-monitoring-okw37/assets/CanopyHeight"
+    cloud_fallback: "https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3_10m_mean/chm/"
     format: "cog"
     crs: "EPSG:32748"
     native_resolution_m: 1
     resolution_m: 15
-    temporal_coverage: "2018-2020"
-    license: "CC BY 4.0"
+    temporal_coverage: "Maxar imagery 2015-03-23 to 2019-09-20 over the Jambi tiles (per-tile dates from the CHMv2 level-10 metadata)"
+    license: "CC BY 4.0 (Zenodo doi:10.5281/zenodo.20628959; AWS Open Data registry entry). Cite Brandt et al. (2026) CHMv2; source imagery Maxar"
     compliance_level: "screening_proxy"
-    note: "Screening proxy only; cannot substitute for local ground allometric plots under VM0047."
+    note: "Replaces CHM v1 (GEE asset, p95 derivative). The 10 m product is MEAN height, so values are not comparable with v1 as a time series (Jambi v1 vs v2 r = 0.79 on the 15 m grid). Water is valid 0 m in the source. Window-read from the COGs with --layers s3_chmv2_canopy; screening proxy only, cannot substitute for VM0047 field allometry."
     modules: ["02_eo_biophysical", "05_triangulation_audit"]
 
   topography_gem15_copdem:
     domain: "topography"
-    description: "Google GEM-15 (15 m DSM/DTM/percentiles) fused with Copernicus GLO-30 (COPDEM, 30 m resampled to 15 m) for water bodies & stereo voids"
+    description: "Google GEM-15 (15 m DSM/DTM/percentiles) fused with Copernicus GLO-30 (COPDEM, 30 m resampled to 15 m) for water bodies, with a delta surface fill (no canopy height) in GEM-15 land voids"
     bundled_path: "data/topography/gem15_copdem_fused.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:projects/climate-and-sustainability/assets/gem-15_v1_1"
@@ -157,24 +272,70 @@ datasets:
       copdem: "EGM2008"
     license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
-    note: "GEM-15 v1.1 and COPDEM GLO-30 are both on EGM2008 (GEE catalog pages, checked 2026-12-19), so no datum shift is applied; COPDEM is a DSM and fills only GEM-15 voids and water. Terrain covariates stay screening_proxy (GEM-15 is marked experimental); GEM-15 (DSM - DTM) nDSM remains strictly screening_proxy. Optional non-commercial FABDEM (CC BY-NC-SA 4.0) is excluded from the open git bundle."
+    note: "GEM-15 v1.1 and COPDEM GLO-30 are both on EGM2008 (GEE catalog pages, checked 2026-12-19), so no datum shift is applied; COPDEM is a DSM: it fills water directly, and GEM-15 land voids get a delta surface fill (COPDEM plus the GEM-15 minus COPDEM offset interpolated from the void edge, floored at the AOI 0.1th-percentile land height), so void pixels carry no canopy height. Terrain covariates stay screening_proxy (GEM-15 is marked experimental); GEM-15 (DSM - DTM) nDSM remains strictly screening_proxy. FABDEM V1-2 (CC BY-NC-SA 4.0) is downloaded at staging time as a comparison only (fill statistics in the COG tags); no FABDEM pixels are bundled."
     modules: ["02_eo_biophysical", "03_climate_risk", "05_triangulation_audit"]
+
+  climate_reference_1981:
+    domain: "climate"
+    description: "AOI-mean monthly ERA5-Land 2 m temperature, dewpoint and precipitation plus CHIRPS v3 rainfall (daily RNL product summed to months), 1981-2025: the SPI and VPD reference climatology and the 1995-2014 window for the CCKP CMIP6 baseline-bias check"
+    bundled_path: "data/climate/climate_reference_1981.parquet"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
+    companion_fallbacks:
+      chirps_gee: "gee:UCSB-CHC/CHIRPS/V3/DAILY_RNL"
+    format: "parquet"
+    crs: "EPSG:4326"
+    native_resolution_m: 5566
+    temporal_coverage: "1981-2025"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P)"
+    compliance_level: "forensic_signal"
+    note: "Staged by `scripts/stage_aoi_data.py --layers gee_climate_reference`. CHIRPS begins in 1981, so SPI is fitted on 43 pre-monitoring years (1981-2023) instead of 24. Same AOI reducers as climate_historical_fire."
+    modules: ["03_climate_risk"]
+
+  mcd64a1_annual_burn_stack:
+    domain: "climate"
+    description: "Per-pixel MODIS MCD64A1 annual burn flags (any month with BurnDate > 0) and August-October valid-data bits (QA bits 0 and 1), 2001-2025, for fire statistics on project parcels plus a contagion buffer"
+    bundled_path: "data/climate/mcd64a1_annual_burn_stack.tif"
+    local_env_var: "VCS_LOCAL_EO_DIR"
+    cloud_fallback: "gee:MODIS/061/MCD64A1"
+    format: "cog"
+    crs: "EPSG:32748"
+    native_resolution_m: 463
+    temporal_coverage: "2001-2025"
+    license: "MODIS MCD64A1 (NASA): open, no restriction"
+    compliance_level: "forensic_signal"
+    note: "Staged by `scripts/stage_aoi_data.py --layers gee_mcd64a1_annual` (nearest neighbour at 463.3127 m in the AOI UTM zone). AOI annual burned area from this stack agrees with climate_historical_fire within MODIS resampling, except where a pixel burns in more than one month (counted once here). Used by Module 03 for per-parcel fire frequency (audit M35-05)."
+    modules: ["03_climate_risk"]
+
+  firms_viirs_snpp_375m:
+    domain: "climate"
+    description: "NASA FIRMS VIIRS S-NPP 375 m active-fire detections (one row per detection: latitude, longitude, acq_date, acq_time, confidence l/n/h, frp, daynight, type) inside the AOI box, 2012-01-20 to 2025-12-31"
+    bundled_path: "data/climate/firms_viirs_snpp_375m.parquet"
+    local_env_var: "VCS_LOCAL_FIRMS_DIR"
+    cloud_fallback: "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2012-01-20 to 2025-12-31 (yearly country archive files)"
+    license: "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008"
+    compliance_level: "screening_proxy"
+    note: "Point detections of active fire at overpass time, not burned area. Counted per year against MODIS MCD64A1 in ST-03-FIRE-DATA-COMPLETENESS. Staged with --layers local_firms_viirs from viirs-snpp_<year>_<Country>.csv (no MAP_KEY needed for the yearly archives)."
+    modules: ["03_climate_risk"]
 
   climate_historical_fire:
     domain: "climate"
-    description: "AOI-clipped ERA5-Land (~11 km), CHIRPS (~5.5 km), and MCD64A1/VIIRS 375 m active fire monthly time series"
+    description: "AOI-clipped ERA5-Land (~11 km), CHIRPS v3 (~5.5 km), MODIS MCD64A1 (500 m) burned area and VIIRS VNP64A1 v002 (500 m, March 2012+) burned area as a cross-check; monthly time series"
     bundled_path: "data/climate/historical_climate_fire.parquet"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
     companion_fallbacks:
-      chirps_gee: "gee:UCSB-CHG/CHIRPS/DAILY"
+      chirps_gee: "gee:UCSB-CHC/CHIRPS/V3/DAILY_RNL"
       burned_area_gee: "gee:MODIS/061/MCD64A1"
       viirs_firms: "https://firms.modaps.eosdis.nasa.gov/api/"
     format: "parquet"
     crs: "EPSG:4326"
     native_resolution_m: 5566
     temporal_coverage: "2000-2025"
-    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse"
     compliance_level: "forensic_signal"
     note: "Contextual forensic evidence only; in Indonesia, drought + fire anomalies must NEVER auto-classify as unavoidable natural reversals without ignition and post-fire land-conversion forensics."
     modules: ["03_climate_risk", "05_triangulation_audit"]
@@ -205,7 +366,7 @@ datasets:
     temporal_coverage: "2015-2024"
     license: "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "forensic_signal"
-    note: "PRIMS concession polygons carry anonymized feature IDs rather than licensee names; cross-check against official KLHK Kawasan Hutan 2025 and provincial licensing registries. Absence of conflict in GIS layers never proves absence of customary/FPIC land claims."
+    note: "PRIMS concession polygons carry anonymized feature IDs rather than licensee names; cross-check against official Kemenhut Kawasan Hutan 2025 and provincial licensing registries. Absence of conflict in GIS layers never proves absence of customary/FPIC land claims."
     modules: ["03_climate_risk", "04_socioeconomic_safeguards", "05_triangulation_audit"]
 
   klhk_kawasan_hutan_2025:
@@ -216,15 +377,15 @@ datasets:
     cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2025"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    temporal_coverage: "Kemenhut KWS_HUTAN_AR_250K_062025 (1:250,000, June 2025 release); feature remarks cite the 2020 Peta Perkembangan Pengukuhan Kawasan Hutan"
+    license: "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 863/Menhut-II/2014 (29 Sep 2014, Jambi). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)"
+    compliance_level: "screening_proxy"
     note: "Authoritative indicative Indonesian legal forest-estate classification (SK Menhut/KLHK; accessed via Geoserver and/or ArcGIS REST Services; when local/bundled KLHK is unavailable, Module 04 falls back programmatically to GlobalFallbackSocioAdapter at compliance_level=forensic_signal). Raw UNEP-WCMC WDPA polygons are excluded from tracked open data/ due to non-commercial/no-redistribution terms; HL/TAHURA/HK classes supply national statutory protection screening, while parcel-level BPN titles (SHM/HGU), certified Tata Batas SKs, customary/adat (BRWA) territories, and FPIC require ground legal due diligence."
     modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]
 
   worldpop_population_2024:
     domain: "socio"
-    description: "WorldPop Global Project 100 m settlement-constrained population density (R2025A v1, 2024, mass-conserving persons per 100 m cell) clipped to Jambi AOI + 10 km outer buffer"
+    description: "WorldPop Global Project 100 m settlement-constrained population density (R2025A v1, 2024, zero-filled persons per 100 m cell) clipped to Jambi AOI + 10 km outer buffer"
     bundled_path: "data/socio/worldpop_2024.tif"
     local_env_var: "VCS_LOCAL_SOCIO_DIR"
     cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"
@@ -235,7 +396,7 @@ datasets:
     temporal_coverage: "2024"
     license: "CC BY 4.0 (WorldPop)"
     compliance_level: "forensic_signal"
-    note: "Settlement-constrained gridded demographic screening proxy (uninhabited cells unmasked to 0.0 and converted via pixelArea to mass-conserving persons per 100 m cell prior to EPSG:32748 reprojection) for VMD0054/surrounding-frontier screening and MAUP audits; does not substitute for BPS PODES or village household surveys."
+    note: "Settlement-constrained gridded demographic screening proxy (uninhabited cells unmasked to 0.0 and converted via pixelArea to persons per 100 m cell, then averaged onto the EPSG:32748 grid, which preserves totals only approximately; zonal sums weight each pixel by its covered fraction) for VMD0054/surrounding-frontier screening and MAUP audits; does not substitute for BPS PODES or village household surveys."
     modules: ["04_socioeconomic_safeguards", "05_triangulation_audit"]
 
   osm_accessibility_network:

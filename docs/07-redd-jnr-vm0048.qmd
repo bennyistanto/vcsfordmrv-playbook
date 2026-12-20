@@ -36,9 +36,11 @@ This case moves north of the equator (`EPSG:32650`, UTM 50N) to **Berau, East Ka
 
 * **The logistic model is a project-built diagnostic, not `VT0007`.** `VT0007` is for service providers acting for Verra. We also emulate the `VT0007` v1.0 testing stage at AOI scale (distance-to-forest-edge benchmark, 30 vulnerability classes, median-absolute-error tests) and list every departure from the tool. Nothing here can be submitted for issuance.
 * **Headline = avoided unplanned deforestation only.** `VM0048` v1.0 currently offers only the unplanned-deforestation module (`VMD0055`); degradation and planned-deforestation modules are under development. JRC TMF degradation is shown as an out-of-scope diagnostic and never enters the headline.
-* **Emission factors are illustrative placeholders.** The `550` (deforestation) and `110` (degradation) tCO₂e/ha values have no primary source in this playbook. `VMD0055` requires stratum-specific stocks from field plots.
+* **Emission factors are East Kalimantan program averages, not project stocks.** The `321.3` (deforestation) and `169.7` (degradation) tCO₂e/ha values are implied by the FCPF East Kalimantan (EK-JER) ER Monitoring Report 1 [@fcpf_ekjer_ermr1]. They divide the corrected 2006-2016 reference level's living-biomass emissions (23.06 and 2.39 MtCO₂e/yr, Table 4-1) by the sample-adjusted areas (717,740 and 140,974 ha over 10 years, Table A4.1). The report's stratum stocks (Sect. 3.1.1; AGB+BGB, carbon fraction 0.47) range from 247 t/ha (secondary mangrove) to 732 t/ha (primary swamp forest); 321.3 sits between secondary dryland forest converted to mixed agriculture and to shrub. `VMD0055` still requires stratum-specific stocks for the project area itself.
+* **Which `VMD0055`.** The screen is a per-year rate (annual AD × EF), not the `VMD0055` equations. `v1.2` (active 9 December 2026) switched project accounting from cumulative to annualized (Sect. 5.3, Eq. 51-52) and added tree-harvesting projects; `v1.1` stays active with mandatory corrections dated 13 May 2026. The leakage rules this page uses match the `v1.2` text: a displacement leakage factor of 100% where baseline agents do not take part in leakage mitigation (Sect. 5.4.4.1), a five-year jurisdictional baseline (Sect. 5.1.4.2) and a 10 km leakage belt reduced to no less than 2 km (Appendix 1, A1.2.2). The per-year screen has not been re-cast in the `v1.2` annualized equations. Separately, VCS Standard v5.0 shortens the baseline reassessment interval to five years for REDD projects whose baseline is *not* allocated from jurisdictional data, for registration requests from 1 July 2027 (update V5#101) [@verra_vcs_v5_overview]; a `VMD0055` baseline allocated from Verra's jurisdictional data follows the module's own five-year validity period instead.
+* **No Verra activity data for Indonesia yet.** Verra's VMD0055 jurisdictional data table (current as of 1 May 2026) lists Indonesia as one national jurisdiction at step 1 of 6, "AD Collection", Band 6 (prioritization pending), historical reference period 2014-2023 [@verra_vmd0055_data_table]. Jambi and East Kalimantan are not separate Verra jurisdictions, so no allocated risk map exists to replace this AOI-scale emulation. The Verra Registry lists six JNR programs and none is Indonesian (checked 20 December 2026).
 * **Leakage.** `VMD0055` has no `15%` default leakage rate (the unmitigated displacement factor is `100%`). The leakage belt is defined in `VMD0055` Appendix 1 (A1.2.2): forest within a `10 km` buffer around the project area, reduced until belt forest area equals the project area, never below `2 km`. Verra delineates the real belt.
-* **Indonesian authorisation.** Under **Perpres No. 110/2025** [@goi_perpres110_2025] projects record in the national registry system (SRUK, with SRN-PPI) and need sector-ministry (Kemenhut) approval; under the Verra-Indonesia Mutual Recognition Agreement signed 2 October 2025, SRN-PPI registration must be finalised before VCS registration. Forestry offset trading is governed by **Permenhut No. 6 Tahun 2026** [@goi_permenhut6_2026], in force 13 April 2026, which revoked PermenLHK No. 7/2023. We have not read its provisions on who may sell credits, so this page makes no claim about them.
+* **Indonesian authorisation.** Under **Perpres No. 110/2025** [@goi_perpres110_2025] every carbon unit and trade is recorded in SRUK (Sistem Registri Unit Karbon; Pasal 59, 65(7)) and every mitigation action in SRN PPI (Pasal 87): two separate systems, which the Perpres requires only to be interoperable (Pasal 65(8)). For units issued by an international standard such as Verra, the proponent first lodges the project design document with Kemenhut for recording and a completeness check, and needs the Forestry Minister's approval before the standard issues units (Pasal 65(2), 65(6); **Permenhut No. 6 Tahun 2026** [@goi_permenhut6_2026] Pasal 20-24, approval valid 6 months). Units used abroad for another country's NDC need Authorisation and a corresponding adjustment from the Environment Minister on Kemenhut's recommendation (Perpres Pasal 68). Separately, Verra's agreement with Indonesia's Ministry of Environment (2 October 2025) lets VCS and SRN PPI registration run in parallel, but SRN PPI registration must be finalised before VCS registration can complete [@verra_indonesia_mra_2025]; neither regulation mentions that agreement, and Verra's text does not mention SRUK. Permenhut 6/2026 (enacted 6 April 2026, promulgated 13 April 2026 per the BPK database) revoked PermenLHK No. 7/2023 only. It lists PBPH holders as eligible sellers on production forest, convertible production forest and the utilisation block of protection forest (Pasal 6, 9), and lets governors trade nested jurisdictional carbon through an appointed agency once permit holders agree (Pasal 30-32, 40).
 * **The four strata are synthetic.** `KALTIM-REDD-01` to `04` are hand-drawn rectangles, not concessions or project parcels.
 :::
 
@@ -114,7 +116,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
       Plot.barX(khRows, {x: "ha", y: "code", fill: d => d.code === "HL" ? "#15803d" : (d.code === "HPT" ? "#22c55e" : (d.code === "HP" ? "#f59e0b" : "#94a3b8")), rx: 3, tip: true}),
       Plot.text(khRows, {x: "ha", y: "code", text: d => `${Math.round(d.ha).toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kaltim-kh-composition", "KLHK Kawasan Hutan 2025 breakdown inside the Berau AOI.")}</div>
+  }), "kaltim-kh-composition", "Kemenhut Kawasan Hutan 2025 breakdown inside the Berau AOI.")}</div>
 </div>`
 ```
 
@@ -147,7 +149,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
   }), "kaltim-defor-vs-deg", "Deforestation-only activity data vs the out-of-scope degradation diagnostic.")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 215, marginLeft: 175, marginRight: 75,
-    x: {label: "Illustrative tCO₂e/yr (placeholder EFs 550 and 110)", grid: true},
+    x: {label: `Illustrative tCO₂e/yr (EK-JER EFs ${nesting.defor_ef_tco2e_ha} and ${nesting.out_of_scope_degradation_diagnostic.degradation_ef_tco2e_ha})`, grid: true},
     y: {label: null, domain: ktTco2.map(d => d.pool)},
     marks: [
       Plot.barX(ktTco2, {x: "t", y: "pool", fill: "c", rx: 4, tip: true}),
@@ -158,7 +160,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 ```
 
 ```{ojs}
-md`Deforestation-only AD = **${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha / ${aoi.hrp_years} yr = ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr**, giving an illustrative AOI baseline of **${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr** at the placeholder EF. The degradation diagnostic (${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha, 1)} ha) is ${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha / Math.max(aoi.observed_defor_2015_2023_ha, 1e-9), 1)} times the deforestation area: in this selective-logging landscape most canopy change is degradation, which \`VM0048\` v1.0 cannot credit.`
+md`Deforestation-only AD = **${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha / ${aoi.hrp_years} yr = ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr**, giving an illustrative AOI baseline of **${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr** at the EK-JER program-average EF of ${nesting.defor_ef_tco2e_ha} tCO₂e/ha. The degradation diagnostic (${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha, 1)} ha) is ${fmt(aoi.out_of_scope_degradation_diag_2015_2023_ha / Math.max(aoi.observed_defor_2015_2023_ha, 1e-9), 1)} times the deforestation area: in this selective-logging landscape most canopy change is degradation, which \`VM0048\` v1.0 cannot credit.`
 ```
 
 ---
@@ -256,7 +258,7 @@ viewof jnrLayer = Inputs.select([
   "Logistic Risk Probability (2023)",
   "Distance to Non-Forest, Dec 2023 (m)",
   "GEM-15 Elevation (m, EGM2008)",
-  "KLHK Kawasan Hutan 2025"
+  "Kemenhut Kawasan Hutan 2025"
 ], {label: "Inspect 250 m Berau Layer:"})
 ```
 
@@ -342,10 +344,10 @@ ktMaxInfP = parcels.find(p => p.naive_vs_allocated_inflation_pct === ktMaxInf)
 md`Largest uniform-over-allocated gap: **${ktMaxInfP ? ktMaxInfP.parcel_id : "n/a"} (${ktMaxInf > 0 ? "+" : ""}${ktMaxInf}%)**. Because deforestation-only AD in this AOI is small (${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr), per-stratum allocations are fractions of a hectare per year and the inflation gap is sensitive to the allocation model. Belt rule outcomes: ${parcels.map(p => `${p.parcel_id}: ${p.leakage_belt_rule_applied}`).join("; ")}.`
 ```
 
-Test how the **placeholder emission factor**, **buffer (%)** and **illustrative leakage (%)** reshape the upper-bound (`100%` effectiveness) screening ceiling for the 4 synthetic strata:
+Test how the **deforestation emission factor** (default: the EK-JER program average; the range spans the report's dryland conversions), **buffer (%)** and **illustrative leakage (%)** reshape the upper-bound (`100%` effectiveness) screening ceiling for the 4 synthetic strata:
 
 ```{ojs}
-viewof simEf = Inputs.range([110, 600], {value: 550, step: 10, label: "Placeholder deforestation EF (tCO₂e/ha)"})
+viewof simEf = Inputs.range([110, 650], {value: nesting.defor_ef_tco2e_ha, step: 0.1, label: "Deforestation EF (tCO₂e/ha)"})
 viewof simJnrBuf = Inputs.range([10, 35], {value: 20, step: 5, label: "Illustrative buffer (%)"})
 viewof simLeak = Inputs.range([0, 100], {value: 15, step: 5, label: "Illustrative leakage (%; VMD0055 unmitigated displacement = 100%)"})
 viewof simProvShare = Inputs.range([0, 50], {value: 20, step: 5, label: "Illustrative jurisdictional & community contribution (%)"})
@@ -389,7 +391,7 @@ html`<div class="twin-grid">
 <div class="claim-box">
 <h4>Track A - Deforestation-Only Screening (<code>screening_proxy</code>)</h4>
 <ul>
-<li><strong>Activity data:</strong> ${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha deforested over ${aoi.hrp_years} years = <strong>${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr</strong>; illustrative AOI baseline <strong>${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr</strong> at a placeholder EF.</li>
+<li><strong>Activity data:</strong> ${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha deforested over ${aoi.hrp_years} years = <strong>${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr</strong>; illustrative AOI baseline <strong>${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr</strong> at the EK-JER program-average EF (${nesting.defor_ef_tco2e_ha} tCO₂e/ha).</li>
 <li><strong>Allocation:</strong> <code>${bench.selected_model}</code> after the emulated VT0007 MedAE tests; conservation error ${aoi.allocation_conservation_err_ha} ha.</li>
 <li><strong>Villages (PODES 2024):</strong> ${podes.core_villages_matched} matched; ${podes.villages_with_tanah_kas_or_ulayat} report Tanah Kas Desa / ulayat, ${podes.villages_with_social_forestry} hold Social Forestry, ${fmt(podes.total_sktm_poverty_letters_2023)} SKTM poverty letters.</li>
 </ul>

@@ -17,6 +17,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import rasterio
+import rasterio.windows
 from rasterio.mask import mask as rasterio_mask
 from shapely.geometry import GeometryCollection, MultiLineString, MultiPolygon, box
 from shapely.ops import unary_union
@@ -124,16 +125,17 @@ def zonal_population_stats(
     *,
     equal_area_crs: str = "EPSG:6933",
 ) -> list[dict[str, float]]:
-    """Compute mass-conserving WorldPop population count and polygon density (persons / km^2).
+    """Compute area-weighted WorldPop population count and polygon density (persons / km^2).
 
     Handles both unconstrained and settlement-constrained WorldPop rasters (where uninhabited
     forest/agricultural cells may be encoded as `0.0` or `nodata`):
-    - Total population is summed directly from valid non-negative pixel values inside each polygon.
+    - Population is the coverage-weighted sum: each touched pixel contributes its value times the
+      fraction of the pixel lying inside the polygon, estimated on a supersampled grid
+      (``_pixel_coverage_fraction``). Polygons tiling the raster therefore sum to the raster total
+      within the supersampling error (audit M35-17; whole-pixel centre inclusion did not conserve it).
     - Denominator is the equal-area (`equal_area_crs`) polygon area overlapping the raster's spatial
-      footprint (`covered_area_km2`) — NEVER `valid_pixel_count * pixel_area_km2`, which would
-      falsely compute built-pixel density and extrapolate settlements across uninhabited forest.
-    - For tiny sub-pixel polygons (`area_km2 < pixel_area_km2`) where `all_touched=True` fallback
-      triggers, mean touched-pixel density is applied so sliver areas do not explode.
+      footprint (`covered_area_km2`), never `valid_pixel_count * pixel_area_km2`, which would
+      compute built-pixel density and extrapolate settlements across uninhabited forest.
     """
     if worldpop_raster_path is None or not worldpop_raster_path.exists():
         return [
@@ -175,43 +177,23 @@ def zonal_population_stats(
                 )
                 continue
 
-            used_subpixel_fallback = False
-            n_inside_pixels = 0
-            valid_vals = np.array([], dtype=np.float64)
-
-            for touched in (False, True):
-                try:
-                    arr, _ = rasterio_mask(
-                        src, [geom_proj], crop=True, filled=True, nodata=-999999.0, all_touched=touched
-                    )
-                    band = arr[0].astype(np.float64)
-                    inside_mask = ~np.isclose(band, -999999.0)
-                    n_inside_pixels = int(np.sum(inside_mask))
-                    if n_inside_pixels > 0:
-                        raw = band[inside_mask]
-                        valid_mask = np.isfinite(raw) & (raw >= 0.0)
-                        if nodata is not None and np.isfinite(nodata):
-                            valid_mask &= ~np.isclose(raw, float(nodata))
-                        valid_vals = raw[valid_mask]
-                        used_subpixel_fallback = touched
-                        break
-                except ValueError:
-                    continue
-
-            if n_inside_pixels == 0:
+            fw = rasterio.windows.from_bounds(*geom_proj.bounds, transform=src.transform)
+            c0, r0 = max(0, int(np.floor(fw.col_off))), max(0, int(np.floor(fw.row_off)))
+            c1 = min(src.width, int(np.ceil(fw.col_off + fw.width)))
+            r1 = min(src.height, int(np.ceil(fw.row_off + fw.height)))
+            win = rasterio.windows.Window(c0, r0, c1 - c0, r1 - r0) if (c1 > c0 and r1 > r0) else None
+            if win is None:
                 results.append(
                     {"population_density_km2": 0.0, "estimated_population": 0.0, "raster_coverage_pct": cov_pct}
                 )
                 continue
-
-            pop_sum = float(np.sum(valid_vals)) if valid_vals.size > 0 else 0.0
-            if used_subpixel_fallback and covered_area_km2 < pixel_area_km2:
-                # Sub-pixel polygon: use mean density across all touched cells inside raster footprint
-                density = pop_sum / (float(n_inside_pixels) * pixel_area_km2)
-                est_pop = density * covered_area_km2
-            else:
-                density = pop_sum / covered_area_km2
-                est_pop = pop_sum
+            band = src.read(1, window=win).astype(np.float64)
+            frac = _pixel_coverage_fraction(geom_proj, src.window_transform(win), band.shape)
+            valid = np.isfinite(band) & (band >= 0.0)
+            if nodata is not None and np.isfinite(nodata):
+                valid &= ~np.isclose(band, float(nodata))
+            est_pop = float(np.sum(np.where(valid, band, 0.0) * frac))
+            density = est_pop / covered_area_km2
 
             results.append(
                 {
@@ -221,6 +203,33 @@ def zonal_population_stats(
                 }
             )
     return results
+
+
+def _pixel_coverage_fraction(
+    geom: Any,
+    window_transform: Any,
+    shape: tuple[int, int],
+    *,
+    max_fine_cells: int = 16_000_000,
+) -> np.ndarray:
+    """Fraction (0-1) of each pixel in ``shape`` covered by ``geom``, from a supersampled rasterization.
+
+    The supersampling factor is 10 (1% area resolution) unless the window is large, where it drops
+    (minimum 4) to keep the fine grid under ``max_fine_cells``. Large windows belong to large polygons,
+    whose boundary pixels are a small share of the total, so the coarser factor costs little accuracy.
+    """
+    from rasterio.features import rasterize
+    from rasterio.transform import Affine
+
+    ny, nx = shape
+    factor = 10
+    while factor > 4 and ny * nx * factor * factor > max_fine_cells:
+        factor -= 1
+    fine_t = window_transform * Affine.scale(1.0 / factor)
+    fine = rasterize(
+        [(geom, 1)], out_shape=(ny * factor, nx * factor), transform=fine_t, fill=0, dtype=np.uint8, all_touched=False
+    )
+    return fine.reshape(ny, factor, nx, factor).mean(axis=(1, 3))
 
 
 def zonal_population_density_km2(

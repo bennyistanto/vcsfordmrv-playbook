@@ -1,6 +1,6 @@
 ---
 title: "Notebook 04: Socio Adapters, WorldPop, MAUP & PODES 2024"
-subtitle: "Live executable Python walkthrough of Global vs. Indonesia socio adapters, KLHK Kawasan Hutan 2025 legal conflicts, multi-ring leakage sensitivity, paired MAUP distortion, and BPS PODES 2024 village safeguards"
+subtitle: "Live executable Python walkthrough of Global vs. Indonesia socio adapters, Kemenhut Kawasan Hutan 2025 legal conflicts, multi-ring leakage sensitivity, paired MAUP distortion, and BPS PODES 2024 village safeguards"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,7 +9,7 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Pit a **Global-Only Socio Adapter** (`OSM + WorldPop`) head-to-head against our **Authoritative Indonesia Adapter** (`KLHK Kawasan Hutan 2025 + PRIMS Concessions + KLHK LC 2024 + BPS PODES 2024`) live in Python: watch global data miss **3 out of 4** legal/concession conflicts, visualize **Modifiable Areal Unit Problem (`MAUP`)** peak attenuation, and map **29 core Jambi villages** from **BPS PODES 2024** [@bps_podes2024; @klhk_kh2025; @openshaw1984_maup]! For the story, see [Case Study Ch 04](../04-socioeconomic-safeguards.qmd).
+**Hands-on goal:** Pit a **Global-Only Socio Adapter** (`OSM + WorldPop`) head-to-head against our **Authoritative Indonesia Adapter** (`Kemenhut Kawasan Hutan 2025 + PRIMS Concessions + KLHK LC 2024 + BPS PODES 2024`) live in Python: watch global data miss **3 out of 4** legal/concession conflicts, visualize **Modifiable Areal Unit Problem (`MAUP`)** peak attenuation, and map **29 core Jambi villages** from **BPS PODES 2024** [@bps_podes2024; @klhk_kh2025; @openshaw1984_maup]! For the story, see [Case Study Ch 04](../04-socioeconomic-safeguards.qmd).
 :::
 
 ::: {.callout-warning}
@@ -45,12 +45,12 @@ kh = gpd.read_parquet(catalog.resolve("klhk_kawasan_hutan_2025").uri)
 podes = gpd.read_parquet(catalog.resolve("bps_podes_2024_desa").uri)
 parcels = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson")
 
-print(f"KLHK Kawasan Hutan 2025 polygons : {len(kh)} | classes = {kh['kh_code'].value_counts().to_dict()}")
+print(f"Kemenhut Kawasan Hutan 2025 polygons : {len(kh)} | classes = {kh['kh_code'].value_counts().to_dict()}")
 print(f"BPS PODES 2024 matched villages  : {len(podes)} (100% 10-digit iddesa/a4bps join, zero PII)")
 podes[["iddesa", "kec_name", "desa_name", "karhutla_occurred_2023_2024", "flood_occurred_2023_2024", "agri_burning_practice", "sktm_poverty_letters_2023"]].head(6)
 ```
 
-Before pitting the adapters head to head, let's quantify the **exact `EPSG:6933` `KLHK Kawasan Hutan 2025` estate composition** across the Jambi AOI so we can see how much land sits in non-forest `APL` versus statutory state forest (`HP`, `HL`, `HPT`, `HPK`):
+Before pitting the adapters head to head, let's quantify the **exact `EPSG:6933` `Kemenhut Kawasan Hutan 2025` estate composition** across the Jambi AOI so we can see how much land sits in non-forest `APL` versus statutory state forest (`HP`, `HL`, `HPT`, `HPK`):
 
 ```{python}
 kh_ea = kh.to_crs("EPSG:6933").copy()
@@ -64,7 +64,7 @@ for i, v in enumerate(kh_sum.values[::-1]):
     ax.text(v + 300, i, f"{v:,.0f} ha ({100*v/kh_sum.sum():.1f}%)", va="center", fontsize=8.5, fontweight="bold")
 ax.set_xlim(0, kh_sum.values.max() * 1.28)
 ax.set_xlabel("Equal-Area Footprint in Jambi AOI (ha, EPSG:6933)")
-ax.set_title("KLHK Kawasan Hutan 2025 Legal Forest-Estate Breakdown", fontweight="bold", fontsize=9.8)
+ax.set_title("Kemenhut Kawasan Hutan 2025 Legal Forest-Estate Breakdown", fontweight="bold", fontsize=9.8)
 ax.grid(axis="x", linestyle="--", alpha=0.35)
 plt.tight_layout()
 plt.show()

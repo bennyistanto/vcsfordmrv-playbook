@@ -11,7 +11,7 @@ and `config/catalogs/kalteng_wrc_ccb.yaml`):
 3. Computes screening-only Hooijer (2010) CO2-only & IPCC (2014) Wetlands Supplement (Tables 2.1-2.4,
    2.6-2.7, 3.1-3.3) carbon budgets with corrected 16/12 CH4 conversion and El Nino fire payback, plus
    zonal HLS NDMI/NBR, linear-power Sentinel-1 VH, GEM-15 peat-dome elevation, JRC TMF habitat proxy,
-   KLHK Kawasan Hutan 2025, 2000-2025 El Nino climate/fire replay, full 40-yr CCKP CMIP6 (2040-2079),
+   Kemenhut Kawasan Hutan 2025, 2000-2025 El Nino climate/fire replay, full 40-yr CCKP CMIP6 (2040-2079),
    and CCB Community (DMPG + BPS PODES 2024 + WorldPop 2024) metrics.
 4. Builds a canonical 250 m WRC forensic grid (`EPSG:32750`, clipped to AOI, gated strictly on
    `PRIMS ∪ KLHK` peat so non-peat mineral cells are labeled `Non_Peat_Mineral`) and exports strict
@@ -490,6 +490,11 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         )
     socio = gpd.read_parquet(_res("socio_safeguards_layers"))
     kh = gpd.read_parquet(_res("klhk_kawasan_hutan_2025"))
+    # KLHK 2024 land cover sets the IPCC Table 2.1 baseline mix on the rewetted peat (audit M06-06).
+    _lc_path = _res("klhk_landcover_2024")
+    landcover_ea = (
+        hydro.sanitize_landcover(gpd.read_parquet(_lc_path), ctx.equal_area_crs) if _lc_path is not None else None
+    )
     podes = gpd.read_parquet(_res("bps_podes_2024_desa"))
     cckp = pd.read_parquet(_res("climate_cmip6_cckp"))
 
@@ -525,15 +530,19 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         equal_area_crs=ctx.equal_area_crs,
         drainage_radius_m=float(wrc_params.get("canal_drainage_radius_m", 500.0)),
         block_radius_m=float(wrc_params.get("canal_block_influence_radius_m", 750.0)),
+        landcover_ea=landcover_ea,
     )
     aoi_budget = hydro.compute_wrc_screening_carbon_budget(
         drained_peat_ha=aoi_drain["drained_peat_ha"],
         rewetted_screened_ha=aoi_drain["rewetted_screened_ha"],
         wrc_params=wrc_params,
+        rewetted_ha_by_landcover=aoi_drain.get("rewetted_ha_by_landcover"),
     )
 
     # Historical fire & full 40-yr CMIP6 summary
     peak_el_nino_ha = 0.0
+    el_nino_yrs: list[int] = []
+    _el_nino_src = ""
     annual_fire_series: list[dict[str, Any]] = []
     if not hist.empty and "mcd64a1_burned_area_m2" in hist.columns:
         h_df = hist.copy()
@@ -557,7 +566,9 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             fire_season_unmapped=("fire_season_unmapped", "any"),
         ).reset_index()
         ann["burned_ha"] = ann["burned_ha"].fillna(0.0)
-        el_nino_yrs = cfg.get("stress_test", {}).get("el_nino_replay_years", [2015, 2019, 2023])
+        from vcsdmrv.enso import resolve_el_nino_years
+
+        el_nino_yrs, _el_nino_src = resolve_el_nino_years(cfg.get("stress_test", {}).get("el_nino_replay_years"))
         el_sub = ann[ann["year"].isin(el_nino_yrs)]
         peak_el_nino_ha = float(el_sub["burned_ha"].max()) if not el_sub.empty else float(ann["burned_ha"].max())
         annual_fire_series = [
@@ -575,6 +586,8 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
     climate_summary = {
         "peak_el_nino_burned_ha": round(peak_el_nino_ha, 1),
+        "el_nino_years": [int(y) for y in el_nino_yrs],
+        "el_nino_years_source": _el_nino_src,
         "total_2000_2025_burned_ha": round(sum(r["burned_ha"] for r in annual_fire_series), 1),
         **_summarize_cckp_40yr(cckp),
     }
@@ -622,11 +635,13 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             equal_area_crs=ctx.equal_area_crs,
             drainage_radius_m=float(wrc_params.get("canal_drainage_radius_m", 500.0)),
             block_radius_m=float(wrc_params.get("canal_block_influence_radius_m", 750.0)),
+            landcover_ea=landcover_ea,
         )
         p_budget = hydro.compute_wrc_screening_carbon_budget(
             drained_peat_ha=p_drain["drained_peat_ha"],
             rewetted_screened_ha=p_drain["rewetted_screened_ha"],
             wrc_params=wrc_params,
+            rewetted_ha_by_landcover=p_drain.get("rewetted_ha_by_landcover"),
         )
 
         # Dominant KH 2025 class (dissolved per class) & statutory overlap
@@ -683,6 +698,15 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "kse_covered_drained_share_pct": aoi_drain["kse_covered_drained_share_pct"],
         "unblocked_drained_share_pct": aoi_drain["unblocked_drained_share_pct"],
         "gwl_stations_total": aoi_drain["gwl_stations_in_parcel"],
+        "gwl_stations_within_5km": aoi_drain["gwl_stations_within_5km"],
+        "nearest_gwl_station_m": aoi_drain["nearest_gwl_station_m"],
+        "kse_mapped_total": aoi_drain["kse_mapped_count"],
+        "kse_field_failed_total": aoi_drain["kse_field_failed_count"],
+        "kse_field_unchecked_total": aoi_drain["kse_field_unchecked_count"],
+        "kse_field_checked_good_total": aoi_drain["kse_field_checked_good_count"],
+        "planned_canal_blocks_total": aoi_drain["planned_canal_blocks_count"],
+        "planned_boreholes_total": aoi_drain["planned_boreholes_count"],
+        "aoi_rewetted_with_planned_scenario_ha": aoi_drain["rewetted_with_planned_scenario_ha"],
         "dmpg_villages_total": podes_summary["dmpg_villages_in_aoi"],
         "baseline_land_use_class": aoi_budget["baseline_land_use_class"],
         "hooijer_applicable": aoi_budget["hooijer_domain"]["applicable"],
@@ -694,6 +718,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "fire_payback_years_ipcc_primary": aoi_budget["fire_reversal_payback"]["years_of_ipcc_primary_wiped_out"],
         "fire_payback_years_ipcc_primary_ci95": aoi_budget["fire_reversal_payback"]["years_of_ipcc_primary_wiped_out_ci95"],
     }
+    aoi_summary["firms_viirs_375m_active_fire"] = _firms_summary(catalog, hist)
 
     checks, flags = hydro.evaluate_wrc_ccb_stress_tests(
         parcel_records=parcel_records,
@@ -730,15 +755,18 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             {
                 "aoi_summary": aoi_summary,
                 "aoi_screening_carbon_budget": aoi_budget,
+                "vm0007_v1_8_rwe_applicability": hydro.screen_vm0007_v1_8_rwe_applicability(
+                    aoi_drain.get("rewetted_ha_by_landcover")
+                ),
                 "climate_and_cmip6": climate_summary,
                 "ccb_community_podes": podes_summary,
                 "parcels": parcel_records,
             }
         ),
         assumptions=[
-            "NOTE (Verra Methodology Scope): VM0036 applies strictly to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on VM0007 v1.8 (active since 2024-06-04) WRC-RWE modules (VMD0042 BL-PEAT v1.1, VMD0046 M-PEAT v1.1, VMD0016 X-STR). VM0027 (tropical peat rewetting) was inactivated on 2023-09-11. The VM0007 v1.8 Sect. 4.3 RWE applicability conditions are not screened here.",
+            "NOTE (Verra Methodology Scope): VM0036 applies strictly to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on VM0007 v1.8 (active since 2024-06-04) WRC-RWE modules (VMD0042 BL-PEAT v1.1, VMD0046 M-PEAT v1.1, VMD0016 X-STR). VM0027 (tropical peat rewetting) was inactivated on 2023-09-11. The VM0007 v1.8 Sect. 4.3 RWE applicability conditions are pre-screened from KLHK 2024 land cover only (claim metric vm0007_v1_8_rwe_applicability, condition wording as read in the 2026-12-19 audit); abandonment, burning practice and fertiliser use need field evidence.",
             "NOTE (Synthetic Analysis Units): The four strata are hand-drawn rectangles, not real project parcels; they only sample contrasting conditions inside the AOI.",
-            f"NOTE (Baseline Class & Hooijer Domain): Baseline land use is assumed '{aoi_budget['baseline_land_use_class']}' for the whole AOI (not mapped per stratum). {aoi_budget['hooijer_domain']['reason']}.",
+            f"NOTE (Baseline Class & Hooijer Domain): Baseline land use comes from {aoi_budget['baseline_land_use_class_source']}: {aoi_budget['ipcc_tier1_screening']['primary_land_cover_class']}. KLHK classes are mapped to IPCC Table 2.1 classes by a playbook table (hydrology_wrc.KLHK_TO_IPCC_T2_1); water, undrained swamp and settlement get no avoided emission. {aoi_budget['hooijer_domain']['reason']}.",
             "NOTE (GWL Points): The PRIMS GWL layer holds station point locations and labels only; no water-table readings are bundled.",
             aoi_budget["note"],
             "NOTE (3R Asset Separation): PRIMS R1.1 SBO (Sumur Bor / deep fire boreholes) are explicitly excluded from hydrological canal-blocking coverage; only R1.2 KSE (Sekat Kanal) points enter the exact EPSG:6933 `peat ∩ drained ∩ kse` screening intersection.",
@@ -823,7 +851,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                 (pts_web["layer_type"] == "gwl_station")
                 | (pts_web["category"].astype(str).str.upper().str.contains("KSE|SEKAT", regex=True))
             ]
-            keep_cols = [c for c in ("layer_type", "category", "label", "village", "geometry") if c in pts_web.columns]
+            keep_cols = [c for c in ("layer_type", "category", "label", "year", "village", "field_status", "geometry") if c in pts_web.columns]
             if len(pts_web):
                 pts_web[keep_cols].to_file(web_dir / "wrc_kse_gwl_points.geojson", driver="GeoJSON")
             else:
@@ -842,12 +870,24 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "aoi_drained_peat_ha": aoi_drain["drained_peat_ha"],
         "aoi_rewetted_screened_ha": aoi_drain["rewetted_screened_ha"],
         "kse_canal_blocks_total": aoi_drain["kse_canal_blocks_count"],
+        "kse_field_failed_total": aoi_drain["kse_field_failed_count"],
+        "planned_canal_blocks_total": aoi_drain["planned_canal_blocks_count"],
         "sbo_boreholes_total": aoi_drain["sbo_boreholes_count"],
         "gwl_stations_total": aoi_drain["gwl_stations_in_parcel"],
         "grid_cells": int(len(grid_gdf)),
         "report_path": str(report_path),
     }
 
+
+
+def _firms_summary(catalog, hist_df):
+    """NASA FIRMS VIIRS 375 m annual detections vs MCD64A1 (shared with Module 03)."""
+    path = Path(__file__).resolve().parents[1] / "03_climate_risk" / "historical_forensics.py"
+    spec = importlib.util.spec_from_file_location("m03_hist_firms", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod.firms_summary_from_catalog(catalog, hist_df)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Module 06: Tropical Peatland Rewetting (VM0007 WRC-RWE) & CCB v3.1.")

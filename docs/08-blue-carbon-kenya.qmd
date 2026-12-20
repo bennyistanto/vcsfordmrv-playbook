@@ -33,7 +33,7 @@ traj = budget.cover_trajectory_assumption
 
 * **Restoration-only screen:** this page screens tidal wetland **restoration** under Verra `VM0033` v2.1 [@verra_vm0033] (active since 4 September 2023; a major revision was in independent expert review as of December 2026). Existing intact mangroves are not credited here; avoided conversion of intact mangroves is a different accounting case.
 * **Soil uses the VM0033 default, gated by cover:** `VM0033` v2.1 Sect. 8.1.4.2.3 Eq. 33 gives a default soil accumulation of `1.46 t C/ha/yr` for mangroves, usable only at ≥ 50% crown or vegetation cover, zero below 15%, linearly interpolated in between, with an allochthonous deduction (Sect. 8.1.4.2.7). The same section says IPCC emission factors may not be used for the mangrove soil pool, so IPCC Table 4.12 (`1.62 t C/ha/yr`) appears only as a comparison. Restored areas start unvegetated, so we apply an **assumed** cover trajectory (no primary source) that must be replaced by mapped cover.
-* **Satellite maps are not soil cores or a sample-based area:** the restorable screen differences the USGS 2000 global mangrove map (Giri et al. 2011 [@giri2011], 30 m Landsat; not Global Mangrove Watch) against `ESA WorldCover 2021` (10 m) plus class 90 wetlands: a cross-sensor proxy, not an Olofsson et al. (2014) sample-based area estimate [@olofsson2014]. IPCC Ch. 4 values used here (Tables 4.2 and 4.4 for biomass, Table 4.14 for brackish CH₄; BGB omitted) [@ipcc2014_wetlands] remain **`screening_proxy`** until backed by field soil cores, allochthonous tests, and seasonal porewater salinity logs.
+* **Satellite maps are not soil cores or a sample-based area:** the restorable screen takes mangrove lost between the Global Mangrove Watch v4.1.12 1996 and 2025 maps (one method for both epochs [@bunting2022_gmw; @gmw_v4112]), excluding pixels `ESA WorldCover 2021` still maps as mangrove or built-up, plus WorldCover class 90 wetlands. These are pixel counts, not an Olofsson et al. (2014) sample-based area estimate [@olofsson2014]. The older USGS 2000 (Giri et al. 2011 [@giri2011]) vs WorldCover 2021 difference mixes sensors and is shown only as a cross-check. GMW v3 1996-2020 loss is reported next to it as a cross-check. IPCC Ch. 4 values used here (Tables 4.2 and 4.4 for biomass, Table 4.14 for brackish CH₄; BGB omitted) [@ipcc2014_wetlands] remain **`screening_proxy`** until backed by field soil cores, allochthonous tests, and seasonal porewater salinity logs.
 * **GlobalFallback Honesty (`CCB Gold` & `SD VISta` Unverified Targets):** Open global GIS (`WorldPop Kenya`, `GEM-15`, `CCKP`) proves technical portability, and transparently flags unverified **Kenya Forest Service CFA** co-management, **Kenya's Climate Change (Amendment) Act, 2023 & Climate Change (Carbon Markets) Regulations, 2024** [@kenya_cmr_2024] (Reg. 29(1): land-based projects on **public and community land** share at least 40% of the previous year's aggregate earnings, less the cost of doing business, with the community; Reg. 29(3): private land is exempt; land tenure of each stratum is not verified here), and unverified **CCB Gold** / **SD VISta** baselines [@verra_ccb; @verra_sdvista].
 :::
 
@@ -108,7 +108,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.geo(kenyaFixed, {
         fill: d => /kwale/i.test(d.properties.name) ? "#86efac" : "#f1f5f9",
         stroke: "#64748b", strokeWidth: 0.65, tip: true,
-        title: d => `${d.properties.name} (${d.properties.region})`
+        title: d => `${d.properties.name} ${d.properties.region}`
       }),
       Plot.geo(kwaleBoxGeo, {fill: "rgba(185,28,28,0.35)", stroke: "#b91c1c", strokeWidth: 2.2}),
       Plot.dot([{lon: 39.52, lat: -4.45}], {x: "lon", y: "lat", r: 6.5, fill: "rgba(185,28,28,0.22)", stroke: "#b91c1c", strokeWidth: 2.2}),
@@ -125,7 +125,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(kwaleBarRows, {x: "ha", y: "zone", fill: "fill", rx: 4, tip: true}),
       Plot.text(kwaleBarRows, {x: "ha", y: "zone", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kenya-coastal-footprint-bars", "Native 30 m coastal footprint inside the 49,092 ha Kwale AOI (ESA WorldCover + USGS 2000 mangroves (Giri et al. 2011) + GEM-15).")}</div>
+  }), "kenya-coastal-footprint-bars", "Native 30 m coastal footprint inside the 49,092 ha Kwale AOI (ESA WorldCover + GMW v3 1996/2020 loss + GEM-15).")}</div>
 </div>`
 ```
 
@@ -135,14 +135,17 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 
 Before any Blue Carbon accounting begins, `Module 08` must solve two foundational remote-sensing problems across the `49,092 ha` coastal window:
 
-1. **Separating intact mangroves (`1,730 ha`, not credited here) from restorable intertidal flats (`398 ha`):** We cross-compare the USGS 2000 global mangrove map (Giri et al. 2011, `30 m` Landsat) against `ESA WorldCover 2021` (`10 m` Sentinel-1/2 mangrove + herbaceous wetland class `90`) to isolate degraded intertidal restoration targets. Because these two maps come from different sensors and spatial resolutions, this difference is explicitly flagged as a **cross-sensor screening proxy**, never an Olofsson et al. (2014) sample-based area estimate [@olofsson2014].
+1. **Separating intact mangroves (`1,730 ha`, not credited here) from restorable intertidal flats (`206 ha`):** Mangrove loss comes from Global Mangrove Watch v4.1.12 (released July 2026), which maps `1,647 ha` in 1996 and `1,664 ha` in 2025 with one method (pixel-centre counts on the 30 m grid); `22.7 ha` lost and not mangrove or built-up in `ESA WorldCover 2021`, plus WorldCover herbaceous wetland (class `90`), make the restorable scope. GMW v3 gives `43.8 ha` for 1996-2020 on the same rule, and v4.1.12 gives `20.6 ha` for that window: the two versions disagree on where the 1996 edge was, so the loss figure carries version uncertainty of that size. Differencing the USGS 2000 map (Giri et al. 2011, `30 m` Landsat, `806 ha`) against WorldCover 2021 (`10 m` Sentinel) would give `226 ha` lost, but those two maps differ in sensor and class definition, so that number is a **cross-check only**. Neither is an Olofsson et al. (2014) sample-based area estimate [@olofsson2014].
 2. **Optical Mangrove Discrimination (`HLS 2024 CMRI = NDVI - NDWI`):** Does optical reflectance actually separate Gazi and Funzi Bay mangrove stands from coastal settlements and coral-rag uplands? Compare the four strata below: dense mangrove deltas (`BC-03` Funzi Bay at `1.25` and `BC-01` Gazi Bay at `0.82`) separate cleanly from the urbanizing `Ukunda / Diani` edge (`BC-04` at `0.47`), while `Msambweni / Kinondo` (`BC-02`, `0.69`) shows dense inland coastal tree cover that must be separated from intertidal flats using `GEM-15` elevation (`< 5 m`).
 
 ```{ojs}
 sensorCompRows = [
-  {stage: "USGS 2000 (30 m)", ha: Math.round(aoi.mangrove_2000_ha), fill: "#64748b"},
+  {stage: "GMW v4.1 1996", ha: Math.round(aoi.gmw_v4112_ha_by_year["1996"]), fill: "#64748b"},
+  {stage: "GMW v4.1 2025", ha: Math.round(aoi.gmw_v4112_ha_by_year["2025"]), fill: "#475569"},
   {stage: "ESA 2021 (10 m)", ha: Math.round(aoi.mangrove_2021_ha), fill: "#15803d"},
-  {stage: "2000-21 Loss Mask", ha: Math.round(aoi.mangrove_2000_2021_lost_ha), fill: "#d97706"},
+  {stage: "GMW v4.1 1996-2025 loss", ha: Math.round(aoi.mangrove_lost_ha), fill: "#d97706"},
+  {stage: "GMW v3 1996-2020 loss (cross-check)", ha: Math.round(aoi.gmw_v3_lost_1996_2020_ha), fill: "#fcd34d"},
+  {stage: "USGS 2000 vs ESA (cross-check)", ha: Math.round(aoi.mangrove_2000_2021_lost_ha), fill: "#cbd5e1"},
   {stage: "Restorable (VM0033)", ha: Math.round(aoi.restorable_intertidal_ha), fill: "#06b6d4"},
   {stage: "SLR Accomm. (<5 m)", ha: Math.round(aoi.accommodation_space_ha), fill: "#86efac"}
 ]
@@ -162,7 +165,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
       Plot.barX(sensorCompRows, {x: "ha", y: "stage", fill: "fill", rx: 4, tip: true}),
       Plot.text(sensorCompRows, {x: "ha", y: "stage", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
     ]
-  }), "kenya-sensor-reconciliation", "Stage A1: Cross-epoch mangrove reconciliation (USGS 2000 / Giri et al. 2011 vs. ESA 2021) separating intact mangroves (1,730 ha, not credited) from the VM0033 restorable scope (398 ha).")}</div>
+  }), "kenya-sensor-reconciliation", "Stage A1: Mangrove reconciliation: GMW v4.1.12 same-method loss 1996-2025 sets the VM0033 restorable scope; GMW v3 1996-2020 loss and the USGS 2000 vs ESA 2021 cross-sensor difference are cross-checks only.")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 270, marginLeft: 55, marginBottom: 42,
     x: {label: "Kwale Diagnostic Stratum"},
@@ -184,7 +187,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
 
 Unlike inland Jambi or Kalimantan peatlands, where extreme heatwaves (`> 35 °C`) and peat fire dominate permanence risk, Kwale's Indian Ocean coastline is thermally moderated (`HD35 = 0.0 d` through `2079`). Instead, two coastal climate dynamics govern `VM0033` permanence and salinity risk:
 
-1. **Extreme Inter-Annual Rainfall Swings (`CHIRPS 2000-2025`):** Annual Kwale rainfall more than doubles between drought years (`2009: 912 mm`, `2012: 992 mm`) and positive Indian Ocean Dipole deluges (`2019: 2,203 mm`, `2020: 2,201 mm`, `2023: 2,107 mm`). Heavy monsoon runoff flushes freshwater down the Kidogoweni and Mkurumuji rivers into Gazi Bay, temporarily pushing estuarine porewater salinity below the `18 ppt` CH₄ threshold!
+1. **Extreme Inter-Annual Rainfall Swings (`CHIRPS v3 2000-2025`):** Annual Kwale rainfall more than doubles between dry years (`2012: 942 mm`, `2022: 1,039 mm`) and wet years (`2023: 2,373 mm`, `2019: 2,310 mm`, `2006: 2,118 mm`; AOI-mean CHIRPS v3 sums, `historical_climate_fire.parquet`). Heavy monsoon runoff flushes freshwater down the Kidogoweni and Mkurumuji rivers into Gazi Bay, temporarily pushing estuarine porewater salinity below the `18 ppt` CH₄ threshold!
 2. **Steady Coastal Warming (`CMIP6 tas`, `1995-2099`) Compounding Sea-Level Rise:** Even without inland `> 35 °C` spikes, `SSP5-8.5` median coastal air temperature climbs **`+2.29 °C` by `2060-2079`** (`25.98 °C` -> `28.27 °C`, and `29.38 °C` by `2080-2099`), elevating evaporative salinity stress on high-intertidal seedlings while **`+0.48 m`** 2065 sea-level rise squeezes the mangrove landward margin.
 
 ```{ojs}
@@ -207,7 +210,7 @@ periodOrderBc = ["1995-2014", "2020-2039", "2040-2059", "2060-2079", "2080-2099"
 html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;align-items:start;">
   <div>${withDownload(Plot.plot({
     width: 390, height: 270, marginLeft: 52, marginBottom: 42,
-    x: {label: "Year (CHIRPS Observed Rainfall)", ticks: [2000, 2005, 2010, 2015, 2020, 2025], tickFormat: "d"},
+    x: {label: "Year (CHIRPS v3 Observed Rainfall)", ticks: [2000, 2005, 2010, 2015, 2020, 2025], tickFormat: "d"},
     y: {label: "Annual Rainfall (mm)", grid: true, domain: [0, 2450]},
     marks: [
       Plot.barY(kenyaAnnual, {
@@ -218,7 +221,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
       Plot.ruleY([1450], {stroke: "#0f172a", strokeDasharray: "4,3", strokeWidth: 1.2}),
       Plot.ruleY([0])
     ]
-  }), "kenya-chirps-26yr", "Stage B1: 26-year Kwale coastal rainfall (2000-2025). Blue bars (>1,900 mm IOD wet years) drive freshwater pulses into Gazi/Funzi estuaries; amber bars (<1,050 mm) mark dry monsoon years.")}</div>
+  }), "kenya-chirps-26yr", "Stage B1: 26-year Kwale coastal rainfall (2000-2025). Blue bars (>= 1,900 mm) are wet years that drive freshwater pulses into Gazi/Funzi estuaries; amber bars (<= 1,050 mm) are dry years; dashed line near the 1,463 mm mean (CHIRPS v3).")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 270, marginLeft: 52, marginBottom: 42,
     x: {label: "CMIP6 20-Year Window", domain: periodOrderBc},
@@ -292,10 +295,10 @@ Four accounting rules drive the restoration screen [@verra_vm0033]:
 1. **Restoration-only scope:** only the restorable intertidal area generates removals here; intact mangroves are not credited.
 2. **Cover-gated soil default (Sect. 8.1.4.2.3, Eq. 33):** `1.46 t C/ha/yr × 44/12 = 5.35 tCO₂/ha/yr` at ≥ 50% crown/vegetation cover, zero below 15%, linear in between.
 3. **Allochthonous deduction (Sect. 8.1.4.2.7):** mangroves trap carbon produced outside the project; `VM0033` requires deducting it. `25%` is an illustrative placeholder; real values need soil-core tests.
-4. **Salinity and CH₄:** where salinity is > 18 ppt, `VM0033` Eq. 60 gives `0.011 t CH₄/ha/yr × 28 = 0.308 tCO₂e/ha/yr` (IPCC Table 4.14 gives `0` for > 18 ppt). Below 18 ppt `VM0033` has no default; we use IPCC Table 4.14 (`193.7 kg CH₄/ha/yr × 28 = 5.42 tCO₂e/ha/yr`) as a sensitivity only. Biomass uses IPCC Table 4.4 growth × Table 4.2 carbon fraction (`0.451`): Tropical Wet `16.37`, Tropical Dry `5.46 tCO₂/ha/yr`, applied at full rate from year one (this overstates early years).
+4. **Salinity and CH₄:** where salinity is > 18 ppt, `VM0033` Eq. 60 gives `0.011 t CH₄/ha/yr × 28 = 0.308 tCO₂e/ha/yr` (IPCC Table 4.14 gives `0` for > 18 ppt). Below 18 ppt `VM0033` has no default; we use IPCC Table 4.14 (`193.7 kg CH₄/ha/yr × 28 = 5.42 tCO₂e/ha/yr`) as a sensitivity only. Biomass uses IPCC Table 4.4 growth × Table 4.2 carbon fraction (`0.451`): Tropical Wet `16.37`, Tropical Dry `5.46 tCO₂/ha/yr` at full rate. IPCC derives these from stands of mixed age, so the playbook scales them by the same assumed cover, `min(1, cover / 50%)`: no biomass growth on a bare flat, full rate from `50%` cover. That phasing is a playbook assumption with no primary source; `VM0033` itself requires field-plot tree biomass.
 
 ```{ojs}
-md`With the assumed trajectory (15% cover after **${traj.years_to_15pct_cover}** years, 50% after **${traj.years_to_50pct_cover}** years), the autochthonous soil term averages **${fmt(budget.autochthonous_soil_horizon_avg_tco2_ha_yr, 2)} tCO₂/ha/yr** over ${traj.averaging_horizon_years} years (full cover: ${fmt(budget.autochthonous_soil_full_cover_tco2_ha_yr, 2)}). Year 1 net removals are **${fmt(budget.year1_saline_tco2e_yr)} tCO₂e/yr** (wet, saline) and full-cover net removals **${fmt(budget.full_cover_saline_tco2e_yr)} tCO₂e/yr**. For comparison, IPCC Table 4.12 applied from year one (not permitted by \`VM0033\` for mangrove soil) would give ${fmt(budget.ipcc_t4_12_inventory_comparison.annual_saline_tco2e_yr_if_applied_from_year_one)} tCO₂e/yr.`
+md`With the assumed trajectory (15% cover after **${traj.years_to_15pct_cover}** years, 50% after **${traj.years_to_50pct_cover}** years), the autochthonous soil term averages **${fmt(budget.autochthonous_soil_horizon_avg_tco2_ha_yr, 2)} tCO₂/ha/yr** over ${traj.averaging_horizon_years} years (full cover: ${fmt(budget.autochthonous_soil_full_cover_tco2_ha_yr, 2)}), and the phased biomass term averages **${fmt(budget.restored_agb_wet_tco2_ha_yr, 2)}** of the full ${fmt(budget.restored_agb_full_rate_wet_tco2_ha_yr, 2)} tCO₂/ha/yr (wet). Year 1 net removals are **${fmt(budget.year1_saline_tco2e_yr)} tCO₂e/yr** (wet, saline) and full-cover net removals **${fmt(budget.full_cover_saline_tco2e_yr)} tCO₂e/yr**. For comparison, IPCC Table 4.12 applied from year one (not permitted by \`VM0033\` for mangrove soil) with full-rate biomass from year one, as earlier playbook versions did, would give ${fmt(budget.ipcc_t4_12_inventory_comparison.annual_saline_tco2e_yr_if_applied_from_year_one)} tCO₂e/yr.`
 ```
 
 ```{ojs}

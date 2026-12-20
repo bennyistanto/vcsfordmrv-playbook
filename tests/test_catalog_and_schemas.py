@@ -97,6 +97,11 @@ def test_verify_manifest_bidirectional_tamper_unregistered_and_license_checks(tm
     )
     assert verify_manifest(manifest, tmp_path) == []
 
+    # 0. Documentation files (README.md, LICENSES.md) are not data and need no manifest entry
+    (tmp_path / "data" / "LICENSES.md").write_text("# licences", encoding="utf-8")
+    (tmp_path / "data" / "README.md").write_text("# data", encoding="utf-8")
+    assert verify_manifest(manifest, tmp_path) == []
+
     # 1. Unregistered file in tracked data/ must fail bidirectional verification
     rogue = tmp_path / "data" / "climate" / "rogue.parquet"
     rogue.write_bytes(b"rogue")
@@ -241,3 +246,26 @@ def test_no_hardcoded_machine_paths_across_repo_code_configs_and_docs() -> None:
                 text = file_path.read_text(encoding="utf-8", errors="ignore")
                 for token in forbidden_tokens:
                     assert token not in text, f"Forbidden hardcoded token '{token}' in {file_path}"
+
+
+def test_every_aoi_pins_one_sentinel1_orbit_and_rasters_match() -> None:
+    """DP-11: each AOI stages Sentinel-1 from one pass and relative orbit; bundled rasters carry it."""
+    import rasterio
+    import yaml
+
+    cfg_files = [REPO_ROOT / "config" / "project_template.yaml", *sorted((REPO_ROOT / "config" / "projects").glob("*.yaml"))]
+    by_data_dir: dict[str, tuple[str, int]] = {}
+    for f in cfg_files:
+        cfg = yaml.safe_load(f.read_text(encoding="utf-8"))
+        orb = cfg["aoi"].get("s1_orbit")
+        assert orb, f"{f.name}: aoi.s1_orbit missing"
+        key = (str(orb["pass"]).upper(), int(orb["relative_orbit"]))
+        assert key[0] in {"ASCENDING", "DESCENDING"}
+        data_dir = cfg["data_mode"]["data_dir"]
+        assert by_data_dir.setdefault(data_dir, key) == key, f"{f.name}: orbit differs from another config on {data_dir}"
+    for data_dir, (pss, rel) in by_data_dir.items():
+        tif = REPO_ROOT / data_dir / "eo" / "sentinel1_rtc_composites.tif"
+        if tif.exists():
+            with rasterio.open(tif) as src:
+                tags = src.tags()
+            assert tags.get("s1_orbit_pass") == pss and tags.get("s1_relative_orbit") == str(rel), tif

@@ -35,10 +35,10 @@ To prove our Verra Core Engine runs cleanly in a completely different province, 
 ::: {.callout-important}
 **Verra Methodological Scope & Proxy-Honesty Notice (`screening_proxy`):**
 
-* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to drained *temperate* peatlands. Drained *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) and its WRC-RWE modules (**VMD0042 v1.1 `BL-PEAT`**, **VMD0046 v1.1 `M-PEAT`**, **VMD0016 `X-STR`**, version not checked) [@verra_vm0007_wrc]. The `VM0007` v1.8 applicability conditions for rewetting were not screened here.
+* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to drained *temperate* peatlands [@verra_vm0036]. Drained *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) and its WRC-RWE modules (**VMD0042 v1.1 `BL-PEAT`**, **VMD0046 v1.1 `M-PEAT`**, **VMD0016 v1.3 `X-STR`**) [@verra_vm0007_wrc; @verra_vmd0042; @verra_vmd0046; @verra_vmd0016]. The older tropical-specific `VM0027` (Rewetting Drained Tropical Peatlands) was inactivated on 11 September 2023, so it is not an option. Verra is developing a replacement, the Methodology for Tropical Peatland Conservation and Restoration (development ID `M0252`, at Step 2, Concept Note, as of 20 December 2026), which will replace the `VM0007` peat modules once completed [@verra_m0252]. A land-cover pre-screen of the `VM0007` v1.8 Sect. 4.3 rewetting conditions (wording as read from the v1.8 PDF in the 2026-12-19 audit; verra.org could not be reached to re-check) finds `8.4%` of the rewetted peat under mapped forest, which stand-alone rewetting of non-forest peat does not cover, and `58.6%` under active farming or estate crops, where abandonment or non-displacement (Sect. 4.3.2(13)) must be shown. Burning of organic soil and fertiliser use (Sect. 4.3.1) cannot be seen on a map.
 * **The four strata are synthetic.** `KALTENG-WRC-01` to `04` are hand-drawn rectangles chosen to exercise the stress tests, not project parcels.
 * **GWL points carry no readings.** The bundled PRIMS layer holds groundwater-level (GWL) station point locations with a label only, no water-table measurements.
-* **Baseline class and Hooijer.** The baseline land use is an assumption (`shrubland`, IPCC Table 2.1). Hooijer et al. (2010) was fitted on 8 agricultural sites (including oil palm) with water tables deeper than 0.3 m [@hooijer2010], so it is not applied to shrubland and is never extrapolated beyond that range.
+* **Baseline class and Hooijer.** The baseline mix comes from KLHK 2024 land cover on the rewetted peat, mapped to IPCC Table 2.1 classes by a playbook table (forest, shrub and bare land as shrubland; dryland farming and rice as cropland; estate crops as oil palm, the lowest plantation factor; water, swamp and settlement as no avoided emission). Hooijer et al. (2010) was fitted on 8 agricultural sites (including oil palm) with water tables deeper than 0.3 m [@hooijer2010], so it is applied only to the cropland and plantation hectares and never extrapolated beyond that range. Its assumed baseline water table (`0.33 m`) is Hooijer's shrubland value, not re-chosen for farmland, so its estimate here is small.
 * **Zero Silent Overclaiming:** Every canal-block hydraulic radius (`750 m`), remote-sensing wetness index (`HLS NDMI` / `Sentinel-1 VH`), and IPCC/Hooijer flux estimate below is strictly **`screening_proxy`**. Issuance-ready `M-PEAT` crediting requires continuous field dipwell/piezometer water-table depth (`WTD`) logs, peat-depth auger transects, physical canal-block audits, household FPIC, and formal CCB HCV/Red-List biodiversity surveys.
 :::
 
@@ -161,7 +161,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barY(wrc.annual_climate_fire || [], {x: "year", y: "burned_ha", fill: d => d.is_el_nino ? "#b91c1c" : "#f59e0b", rx: 2, tip: true}),
       Plot.ruleY([0])
     ]
-  }), "kalteng-wrc-fire-timeline", "26-year Block C MODIS fire record: recurring El Niño peat burns (red: 2015, 2019, 2023) drive NPRT reversal risk.")}</div>
+  }), "kalteng-wrc-fire-timeline", `26-year Block C MODIS fire record (red: NOAA CPC RONI El Niño years ${clim.el_nino_years.join(", ")}); peat burns drive NPRT reversal risk.`)}</div>
 </div>`
 ```
 
@@ -192,7 +192,7 @@ viewof wrcLayer = Inputs.select([
   "GEM-15 Peat-Dome Elevation (m, EGM2008)",
   "HLS 2024 Dry-Season Moisture (NDMI)",
   "Sentinel-1 2024 SAR VH (dB)",
-  "KLHK Kawasan Hutan 2025 Class"
+  "Kemenhut Kawasan Hutan 2025 Class"
 ], {label: "Inspect 250 m Layer:"})
 ```
 
@@ -235,7 +235,7 @@ drawGridZoomMap({
   overlays: [
     {data: wrcCanals, stroke: "rgba(30,41,59,0.55)", strokeWidth: 0.85, fill: "none"},
     {data: wrcParcels, stroke: "#0f172a", strokeWidth: 2.2, fill: "none", labelProp: "unit_id"},
-    {data: kseOnly, pointRadius: 2.8, fill: "#10b981", stroke: "#064e3b", strokeWidth: 0.7},
+    {data: kseOnly, pointRadius: 2.8, fill: "#10b981", fillOpacity: 1, stroke: "#064e3b", strokeWidth: 0.7},
     {data: gwlOnly, pointRadius: 5.4, fill: "#06b6d4", stroke: "#0f172a", strokeWidth: 1.4}
   ],
   filename: "kalteng-wrc-250m-xray"
@@ -266,8 +266,9 @@ classLabels = ({
   acacia_plantation: "Acacia plantation (20 t C/ha/yr)"
 })
 hooijerDomain = ["cropland", "oil_palm_plantation", "acacia_plantation"]
-classRows = Object.entries(ipcc.land_cover_ef_sensitivity).map(([k, v]) => ({key: k, name: classLabels[k] || k, ...v}))
-viewof simClass = Inputs.select(classRows, {format: d => d.name, value: classRows.find(d => d.key === budget.baseline_land_use_class), label: "IPCC Table 2.1 baseline class (assumption):"})
+mixRow = ({key: "mapped_mix", name: `Mapped KLHK 2024 mix on the rewetted peat: ${Object.entries(budget.baseline_class_mix_pct).map(([k, v]) => `${k} ${v}%`).join(", ")}`, net_tco2e_per_ha_yr: ipcc.net_tco2e_per_ha_yr, table_2_1_co2_c_t_ha_yr: null})
+classRows = [mixRow, ...Object.entries(ipcc.land_cover_ef_sensitivity).map(([k, v]) => ({key: k, name: `${classLabels[k] || k}: whole area, what-if`, ...v}))]
+viewof simClass = Inputs.select(classRows, {format: d => d.name, value: mixRow, label: "IPCC Table 2.1 baseline (mapped mix, or one class as a what-if):"})
 viewof simWtdLift = Inputs.range([0.10, 0.60], {value: 0.35, step: 0.05, label: "Assumed WTD lift (m, Hooijer; applied only inside its fitted domain)"})
 viewof simBaseWtd = Inputs.range([0.30, 1.00], {value: budget.hooijer_domain.assumed_baseline_wtd_m, step: 0.05, label: "Assumed baseline water-table depth (m below surface)"})
 viewof simFuel = Inputs.range([170, 536], {value: fireB.fire_fuel_consumed_t_dm_ha, step: 1, label: "Fuel consumed by one fire (t d.m./ha; Table 2.6 default 353, 95% CI 170-536)"})
@@ -278,20 +279,23 @@ rewetHa = aoi.aoi_rewetted_screened_ha
 doc = ipcc.avoided_doc_tco2_ha_yr
 netCh4 = ipcc.net_ch4_delta_tco2e_ha_yr
 ipccRate = simClass.net_tco2e_per_ha_yr
-hooijerOk = hooijerDomain.includes(simClass.key)
+isMix = simClass.key === "mapped_mix"
+hooijerOk = isMix ? budget.hooijer_domain.rewetted_share_in_fitted_domain_pct > 0 : hooijerDomain.includes(simClass.key)
+hooijerHa = isMix ? rewetHa * budget.hooijer_domain.rewetted_share_in_fitted_domain_pct / 100 : rewetHa
 effLift = Math.max(0, Math.min(simWtdLift, simBaseWtd - 0.30))
-hooijerRate = hooijerOk ? Math.min(91.0 * effLift + netCh4, simClass.drained_co2_tco2_ha_yr + doc + ipcc.drained_ch4_total_tco2e_ha_yr) : null
+hooijerCap = isMix ? ipcc.baseline_emission_tco2e_ha_yr : simClass.drained_co2_tco2_ha_yr + doc + ipcc.drained_ch4_total_tco2e_ha_yr
+hooijerRate = hooijerOk ? Math.min(91.0 * effLift + netCh4, hooijerCap) : null
 // Table 2.7 tropical: 464 g CO2-C and 21 g CH4 per kg d.m.; GWP CH4 = 28
 fireTco2eHa = simFuel * (0.464 * 44 / 12 + 0.021 * 28)
 paybackIpcc = fireTco2eHa / Math.max(ipccRate, 0.1)
 paybackHooijer = hooijerRate == null ? null : fireTco2eHa / Math.max(hooijerRate, 0.1)
-ciRow = simClass.key === "shrubland"
-  ? {model: "IPCC Table 2.1 95% CI, low end (CO₂ term only)", annual: Math.round(rewetHa * ipcc.table_2_1_co2_95ci_net_tco2e_ha_yr[0]), payback: null}
+ciRow = isMix && ipcc.table_2_1_co2_95ci_net_tco2e_ha_yr
+  ? {model: "IPCC Table 2.1 95% CI, low end (shrubland CO₂ term only)", annual: Math.round(rewetHa * ipcc.table_2_1_co2_95ci_net_tco2e_ha_yr[0]), payback: null}
   : null
 
 simRows = [
-  {model: `IPCC Tier 1 (${simClass.key}, ${fmt(ipccRate, 2)} tCO₂e/ha/yr)`, annual: Math.round(rewetHa * ipccRate), payback: +paybackIpcc.toFixed(1)},
-  ...(hooijerOk ? [{model: `Hooijer (2010), effective lift ${fmt(effLift * 100)} cm`, annual: Math.round(rewetHa * hooijerRate), payback: +paybackHooijer.toFixed(1)}] : []),
+  {model: `IPCC Tier 1 (${isMix ? "mapped mix" : simClass.key}, ${fmt(ipccRate, 2)} tCO₂e/ha/yr)`, annual: Math.round(rewetHa * ipccRate), payback: +paybackIpcc.toFixed(1)},
+  ...(hooijerOk ? [{model: `Hooijer (2010), lift ${fmt(effLift * 100)} cm, ${fmt(hooijerHa)} ha in its domain`, annual: Math.round(hooijerHa * hooijerRate), payback: +paybackHooijer.toFixed(1)}] : []),
   ...(ciRow ? [ciRow] : [])
 ]
 
@@ -308,11 +312,11 @@ withDownload(Plot.plot({
     Plot.ruleX([0]),
     Plot.text(simRows, {x: "annual", y: "model", text: d => `${d.annual.toLocaleString()} t/yr${d.payback == null ? "" : ` (${d.payback} yr)`}`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
   ]
-}), "kalteng-carbon-fire-sandbox", "Screening_proxy comparison: IPCC Tier 1 by baseline class, Hooijer (2010) only inside its fitted domain, and the Table 2.1 95% CI low end for shrubland.")
+}), "kalteng-carbon-fire-sandbox", "Screening_proxy comparison: IPCC Tier 1 for the mapped land-cover mix (or one class as a what-if), Hooijer (2010) only on the hectares inside its fitted domain, and the Table 2.1 95% CI low end.")
 ```
 
 ```{ojs}
-md`At the default assumptions (shrubland), the screening rate is **${fmt(ipcc.net_tco2e_per_ha_yr, 2)} tCO₂e/ha/yr**, or **${fmt(ipcc.annual_tco2e_yr)} tCO₂e/yr** over the KSE zone. The Table 2.1 95% CI on the CO₂ term alone gives **${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[0])} to ${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[1])} tCO₂e/yr**: the low end is below zero, so rewetting shrubland might avoid nothing at Tier 1. One Table 2.6 default fire (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha, 95% CI ${fmt(fireB.single_fire_tco2e_per_ha_ci95[0], 1)} to ${fmt(fireB.single_fire_tco2e_per_ha_ci95[1], 1)}) wipes out **${fireB.years_of_ipcc_primary_wiped_out} years** (${fireB.years_of_ipcc_primary_wiped_out_ci95[0]} to ${fireB.years_of_ipcc_primary_wiped_out_ci95[1]}).`
+md`With the mapped land-cover mix (${Object.entries(budget.baseline_class_mix_pct).map(([k, v]) => `${k} ${v}%`).join(", ")}), the screening rate is **${fmt(ipcc.net_tco2e_per_ha_yr, 2)} tCO₂e/ha/yr**, or **${fmt(ipcc.annual_tco2e_yr)} tCO₂e/yr** over the KSE zone. The Table 2.1 95% CI on the shrubland CO₂ term alone gives **${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[0])} to ${fmt(ipcc.table_2_1_co2_95ci_annual_tco2e_yr[1])} tCO₂e/yr**; shrubland alone would reach below zero at its low end (pick it above to see), but the cropland and plantation shares keep the mix positive. One Table 2.6 default fire (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha, 95% CI ${fmt(fireB.single_fire_tco2e_per_ha_ci95[0], 1)} to ${fmt(fireB.single_fire_tco2e_per_ha_ci95[1], 1)}) wipes out **${fireB.years_of_ipcc_primary_wiped_out} years** (${fireB.years_of_ipcc_primary_wiped_out_ci95[0]} to ${fireB.years_of_ipcc_primary_wiped_out_ci95[1]}).`
 ```
 
 ---
@@ -376,7 +380,7 @@ Fire history is MODIS MCD64A1; climate projections are World Bank CCKP CMIP6 [@c
 ```{ojs}
 fireData = wrc.annual_climate_fire
 fireMax = fireData.reduce((a, b) => (b.burned_ha > a.burned_ha ? b : a))
-md`Across \`2000–2025\`, MODIS \`MCD64A1\` logged **${fmt(clim.total_2000_2025_burned_ha)} ha** of burning (repeat burns counted) in the ${fmt(aoi.aoi_area_ha)} ha AOI. The largest single year is **${fireMax.year} (${fmt(fireMax.burned_ha)} ha)**; among the flagged El Niño years (2015, 2019, 2023), the largest is **${fmt(clim.peak_el_nino_burned_ha)} ha**. The low 2015 value is a **detection gap, not a quiet year**: in October 2015 only \`14.6%\` of the AOI had enough valid MODIS observations (MCD64A1 QA bit 1) under the haze, while FIRMS MODIS active-fire detections over the AOI were more than double October 2014's (\`868\` vs \`401\` detection pixel-days), when MCD64A1 mapped \`9,406 ha\`. The pipeline now treats months below \`50%\` valid data as unmapped, so 2015 is a lower bound. Over Verra's **40-year NPRT longevity window**, World Bank CCKP \`SSP5-8.5\` raises extreme-heat days (\`>35 °C\`, \`HD35\`) by **+${fmt(clim.ssp585_2060_2079_hd35_delta_days, 1)} days/yr** by 2060-2079 (p10-p90: +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[0], 1)} to +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[1], 1)}) and consecutive dry days (\`CDD\`) by **+${fmt(clim.ssp585_horizon_2040_2079_cdd_delta_days, 2)} days**.`
+md`Across \`2000–2025\`, MODIS \`MCD64A1\` logged **${fmt(clim.total_2000_2025_burned_ha)} ha** of burning (repeat burns counted) in the ${fmt(aoi.aoi_area_ha)} ha AOI. The largest single year is **${fireMax.year} (${fmt(fireMax.burned_ha)} ha)**; among the NOAA CPC RONI El Niño years (${clim.el_nino_years.join(", ")}), the largest is **${fmt(clim.peak_el_nino_burned_ha)} ha**. The low 2015 value is a **detection gap, not a quiet year**: in October 2015 only \`14.6%\` of the AOI had enough valid MODIS observations (MCD64A1 QA bit 1) under the haze, while FIRMS MODIS active-fire detections over the AOI were more than double October 2014's (\`868\` vs \`401\` detection pixel-days), when MCD64A1 mapped \`9,406 ha\`. The pipeline now treats months below \`50%\` valid data as unmapped, so 2015 is a lower bound. Over the **40-year longevity period of VCS Standard v5.0 (Sec 3.2.12)**, World Bank CCKP \`SSP5-8.5\` raises extreme-heat days (\`>35 °C\`, \`HD35\`) by **+${fmt(clim.ssp585_2060_2079_hd35_delta_days, 1)} days/yr** by 2060-2079 (p10-p90: +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[0], 1)} to +${fmt(clim.ssp585_2060_2079_hd35_p10_p90_days[1], 1)}) and consecutive dry days (\`CDD\`) by **+${fmt(clim.ssp585_horizon_2040_2079_cdd_delta_days, 2)} days**. FIRMS VIIRS 375 m active fires (${aoi.firms_viirs_375m_active_fire.years[0]}–${aoi.firms_viirs_375m_active_fire.years[1]}, nominal and high confidence) give **${fmt(aoi.firms_viirs_375m_active_fire.detections_used)}** detections, peaking in **${aoi.firms_viirs_375m_active_fire.peak_year}** (${fmt(aoi.firms_viirs_375m_active_fire.peak_year_detections)}); annual counts track MODIS hectares with Spearman **${aoi.firms_viirs_375m_active_fire.spearman_detections_vs_mcd64a1_ha}**, and ${aoi.firms_viirs_375m_active_fire.years_with_detections_but_no_mcd64a1_burn.join(", ")} show fire with no MODIS burned area.`
 ```
 
 ```{ojs}
@@ -391,7 +395,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px
       Plot.barY(fireData, {x: "year", y: "burned_ha", fill: d => d.is_el_nino ? "#b91c1c" : "#64748b", tip: true}),
       Plot.ruleY([0])
     ]
-  }), "kalteng-el-nino-fire", "Pulang Pisau 2000-2025 annual MODIS MCD64A1 burned hectares (red = 2015, 2019, 2023 El Niño years).")}</div>
+  }), "kalteng-el-nino-fire", `Pulang Pisau 2000-2025 annual MODIS MCD64A1 burned hectares (red = NOAA CPC RONI El Niño years ${clim.el_nino_years.join(", ")}).`)}</div>
   <div>${withDownload(Plot.plot({
     width: 420, height: 270, marginLeft: 50,
     x: {label: "CMIP6 Future Window", domain: ["2020-2039", "2040-2059", "2060-2079", "2080-2099"]},

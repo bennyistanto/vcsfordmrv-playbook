@@ -24,6 +24,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32748"  # UTM Zone 48S (Jambi, Sumatra)
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
   leakage_belt_buffer_m: 5000
   control_pool_outer_buffer_m: 10000
   peatland_edge_warn_buffer_m: 250
@@ -50,5 +51,5 @@ stress_test:
   max_covariate_smd: 0.10
   uncertainty_deduction_threshold_pct: 15.0
   uncertainty_confidence_level: 0.90
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
   ssp_scenarios: ["ssp245", "ssp585"]

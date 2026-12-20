@@ -1,4 +1,4 @@
-# Declarative Dataset Catalog — Case Study 3: East Kalimantan Jurisdictional & Nested REDD+
+# Declarative Dataset Catalog - Case Study 3: East Kalimantan Jurisdictional & Nested REDD+
 # AOI: Berau (Lesan / Talisayan Lowland Dipterocarp Frontier, East Kalimantan FCPF ER-P)
 # All relative `bundled_path` entries resolve from the repository root (`data/aois/kaltim_jnr_vm0048/`).
 
@@ -14,9 +14,9 @@ datasets:
     cloud_fallback: "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/"
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2023-2026"
+    temporal_coverage: "BIG June 2026 edition (desa/kecamatan 20260601; BIG labels these boundaries indicative)"
     license: "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)"
-    compliance_level: "audit_ready"
+    compliance_level: "screening_proxy"
     note: "Jurisdictional context only; VCS v5 submission requires parcel-level legal boundaries."
     modules: ["07_redd_jnr_vm0048"]
 
@@ -29,17 +29,17 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    license: "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)"
+    compliance_level: "screening_proxy"
     note: "National land-cover benchmark separating primary/secondary Dipterocarp forest from plantations, mining, and smallholder mosaics."
     modules: ["07_redd_jnr_vm0048"]
 
   jrc_tmf:
     domain: "eo"
-    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023) for Berau deforestation risk calibration & out-of-sample validation"
+    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023 bands of the v1_2025 release) for Berau deforestation risk calibration & out-of-sample validation"
     bundled_path: "data/aois/kaltim_jnr_vm0048/eo/jrc_tmf_annual.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "gee:projects/JRC/TMF/v1_2023/AnnualChanges"
+    cloud_fallback: "gee:projects/JRC/TMF/v1_2025/AnnualChanges"
     format: "cog"
     crs: "EPSG:4326"
     resolution_m: 30
@@ -58,7 +58,7 @@ datasets:
     format: "cog"
     crs: "EPSG:4326"
     resolution_m: 30
-    temporal_coverage: "2000-2024"
+    temporal_coverage: "2000-2025 (GFC-2025 v1.13; loss 2001-2025)"
     license: "CC BY 4.0 (UMD/GLAD)"
     compliance_level: "forensic_signal"
     note: "Used strictly for forest-definition drift stress-testing."
@@ -84,14 +84,14 @@ datasets:
     description: "Sentinel-1 C-band SAR (linear-power VV/VH 2023-2024) for cloud-penetrating deforestation alert screening"
     bundled_path: "data/aois/kaltim_jnr_vm0048/eo/sentinel1_rtc_composites.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    cloud_fallback: "gee:COPERNICUS/S1_GRD"  # MPC sentinel-1-rtc is gamma0 RTC, a different product: not a drop-in fallback
     format: "cog"
     crs: "EPSG:32650"
     resolution_m: 30
     temporal_coverage: "2023-2024"
     license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
-    note: "Cloud-penetrating structural disturbance screening (GEE S1_GRD linear-power averaged)."
+    note: "Cloud-penetrating structural disturbance screening (GEE S1_GRD linear-power averaged). Staged from DESCENDING relative orbit 32 only (`aoi.s1_orbit` in the project config, audit DP-11), so every year shares one look direction and incidence angle."
     modules: ["07_redd_jnr_vm0048"]
 
   topography_gem15_copdem:
@@ -110,19 +110,33 @@ datasets:
     vertical_datum: "EGM2008_harmonized"
     license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
-    note: "Slope and elevation are key topographic resistance covariates in VT0007 unplanned deforestation risk modeling."
+    note: "Slope and elevation are key topographic resistance covariates in VT0007 unplanned deforestation risk modeling. Both sources are on EGM2008 (no datum shift); land voids use a delta surface fill (COPDEM plus the GEM-15 minus COPDEM offset interpolated from the void edge, floored at the AOI's 0.1th-percentile GEM-15 land height), so void pixels carry no canopy height; water takes COPDEM. Land voids are 1.4% of this AOI, on steeper ground than average."
     modules: ["07_redd_jnr_vm0048"]
+
+  firms_viirs_snpp_375m:
+    domain: "climate"
+    description: "NASA FIRMS VIIRS S-NPP 375 m active-fire detections (one row per detection: latitude, longitude, acq_date, acq_time, confidence l/n/h, frp, daynight, type) inside the AOI box, 2012-01-20 to 2025-12-31"
+    bundled_path: "data/aois/kaltim_jnr_vm0048/climate/firms_viirs_snpp_375m.parquet"
+    local_env_var: "VCS_LOCAL_FIRMS_DIR"
+    cloud_fallback: "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2012-01-20 to 2025-12-31 (yearly country archive files)"
+    license: "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008"
+    compliance_level: "screening_proxy"
+    note: "Point detections of active fire at overpass time, not burned area. Counted per year against MODIS MCD64A1 in ST-03-FIRE-DATA-COMPLETENESS. Staged with --layers local_firms_viirs from viirs-snpp_<year>_<Country>.csv (no MAP_KEY needed for the yearly archives)."
+    modules: ["03_climate_risk"]
 
   climate_historical_fire:
     domain: "climate"
-    description: "Monthly ERA5-Land, CHIRPS rainfall, and MODIS MCD64A1 burned area (2000-2025) over Berau AOI"
+    description: "Monthly ERA5-Land, CHIRPS v3 rainfall, and MODIS MCD64A1 burned area with VIIRS VNP64A1 (2012+) as a cross-check (2000-2025) over Berau AOI"
     bundled_path: "data/aois/kaltim_jnr_vm0048/climate/historical_climate_fire.parquet"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
     format: "parquet"
     crs: "EPSG:4326"
     temporal_coverage: "2000-2025"
-    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse"
     compliance_level: "forensic_signal"
     note: "Supports NPRT v5 natural fire-risk and El Nino anomaly screening."
     modules: ["07_redd_jnr_vm0048"]
@@ -149,9 +163,9 @@ datasets:
     cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2025"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    temporal_coverage: "Kemenhut KWS_HUTAN_AR_250K_062025 (1:250,000, June 2025 release); feature remarks cite the 2020 Peta Perkembangan Pengukuhan Kawasan Hutan"
+    license: "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 718/Menhut-II/2014 (29 Aug 2014, East Kalimantan). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)"
+    compliance_level: "screening_proxy"
     note: "Separates statutory protection (HL), production forestry (HPT/HP), and non-forest estate (APL) for VM0048/VMD0055 planned-vs-unplanned eligibility screening."
     modules: ["07_redd_jnr_vm0048"]
 
@@ -171,7 +185,7 @@ datasets:
 
   worldpop_population_2024:
     domain: "socio"
-    description: "WorldPop 100 m settlement-constrained population density (2024, mass-conserving) in UTM 50N over Berau AOI + 5 km buffer"
+    description: "WorldPop 100 m settlement-constrained population density (2024, zero-filled) in UTM 50N over Berau AOI + 5 km buffer"
     bundled_path: "data/aois/kaltim_jnr_vm0048/socio/worldpop_2024.tif"
     local_env_var: "VCS_LOCAL_SOCIO_DIR"
     cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"

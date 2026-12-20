@@ -3,7 +3,8 @@
 Runs offline against `data/aois/kenya_vm0033_ccb/` (Kwale / Gazi Bay, Kenya, `EPSG:32737` UTM Zone 37S)
 using open global datasets only (`GlobalFallback` mode: no Indonesian national files required):
 1. Builds an AOI-clipped 250 m coastal lattice (`EPSG:32737`) sampling ESA WorldCover v200 (class 95
-   Mangroves, 80 Water, 50 Built-up), the USGS 2000 global mangrove map (Giri et al. 2011; not Global Mangrove Watch), JRC Global Surface Water occurrence,
+   Mangroves, 80 Water, 50 Built-up), Global Mangrove Watch v3 extent 1996 and 2020 (loss mask), the USGS 2000
+   global mangrove map (Giri et al. 2011; cross-check only), JRC Global Surface Water occurrence,
    HLS optical Combined Mangrove Recognition Index (`CMRI = NDVI - NDWI`), linear-power Sentinel-1 VH,
    Google GEM-15 + COPDEM (`EGM2008`) coastal elevation & inland slope, and WorldPop 2024 Kenya density.
 2. Evaluates 4 SYNTHETIC Kwale diagnostic strata (`KENYA-BC-01`..`04`, hand-drawn boxes, not project
@@ -164,6 +165,56 @@ def _summarize_cckp_kenya(cckp: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _gmw_v4112_layers(catalog) -> gpd.GeoDataFrame | None:
+    """Bundled Global Mangrove Watch v4.1.12 polygons (column `year`), or None when this AOI does not bundle them."""
+    if "gmw_v4112_extent" not in catalog.dataset_ids:
+        return None
+    path = Path(catalog.resolve("gmw_v4112_extent", resolution_order=["bundled"]).uri)
+    return gpd.read_parquet(path) if path.exists() else None
+
+
+def _independent_mangrove_maps(catalog, aoi_wgs, metric_crs: str, equal_area_crs: str) -> list[dict[str, Any]]:
+    """Mangrove area inside the AOI and distance to the nearest mapped mangrove, per independent GMW map."""
+    maps: list[dict[str, Any]] = []
+    aoi = gpd.GeoSeries([aoi_wgs], crs="EPSG:4326")
+    gmw4 = _gmw_v4112_layers(catalog)
+    if gmw4 is not None:
+        latest = int(gmw4["year"].max())
+        g = gmw4[gmw4["year"] == latest]
+        if g.empty:
+            maps.append({"map": f"GMW v4.1.12 {latest}", "mangrove_ha": 0.0, "nearest_mangrove_km": None})
+        else:
+            inside = float(g.to_crs(equal_area_crs).intersection(aoi.to_crs(equal_area_crs).iloc[0]).area.sum()) / 10_000.0
+            dist = float(g.to_crs(metric_crs).distance(aoi.to_crs(metric_crs).iloc[0]).min()) / 1000.0
+            maps.append({"map": f"GMW v4.1.12 {latest}", "mangrove_ha": inside, "nearest_mangrove_km": 0.0 if inside > 0 else dist})
+    if "gmw_v3_2020_near_aoi" in catalog.dataset_ids:
+        gmw_path = Path(catalog.resolve("gmw_v3_2020_near_aoi", resolution_order=["bundled"]).uri)
+        with rasterio.open(gmw_path) as gsrc:
+            m = gsrc.read(1) == 1
+            aoi_g = aoi.to_crs(gsrc.crs).iloc[0]
+            rr, cc = np.nonzero(m)
+            xs, ys = rasterio.transform.xy(gsrc.transform, rr, cc)
+            px_ha_g = abs(gsrc.res[0] * gsrc.res[1]) / 10_000.0
+        ha, km = 0.0, None
+        if len(rr):
+            pts_g = gpd.GeoSeries(gpd.points_from_xy(xs, ys))  # same projected CRS as aoi_g
+            inside_mask = pts_g.within(aoi_g).to_numpy()
+            ha = float(inside_mask.sum()) * px_ha_g
+            km = 0.0 if inside_mask.any() else float(pts_g.distance(aoi_g).min()) / 1000.0
+        maps.append({"map": "GMW v3 2020 (30 m raster)", "mangrove_ha": ha, "nearest_mangrove_km": km})
+    return maps
+
+
+def _rasterize_gmw_year(gmw4: gpd.GeoDataFrame, year: int, shape, transform, crs) -> np.ndarray:
+    """Rasterize one GMW v4.1.12 year onto a raster grid (pixel-centre rule)."""
+    from rasterio.features import rasterize
+
+    g = gmw4[gmw4["year"] == year].to_crs(crs)
+    if g.empty:
+        return np.zeros(shape, dtype=bool)
+    return rasterize(((geom, 1) for geom in g.geometry), out_shape=shape, transform=transform, fill=0, dtype="uint8").astype(bool)
+
+
 def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web: bool) -> dict[str, Any]:
     """Gate 0 only (e.g. inland Jambi, Chapter 08): decide VM0033 applicability from bundled land cover and coast distance."""
     bc = _load_bc()
@@ -205,7 +256,11 @@ def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web
         coast_km = min(aoi_m.distance(g.exterior) for g in parts) / 1000.0  # exteriors only: interior holes are slivers
         coast_src = str(coast_cfg.get("description", coast_cfg["source_path"]))
 
+    # Independent mangrove maps (Global Mangrove Watch) when the catalog bundles them.
+    indep_maps = _independent_mangrove_maps(catalog, aoi_wgs, ctx.local_metric_crs, ctx.equal_area_crs)
+
     gate, check, flag = bc.evaluate_vm0033_gate0(
+        independent_maps=indep_maps,
         mangrove_ha=mangrove_ha,
         aquaculture_pond_ha=pond_ha,
         coast_distance_km=coast_km,
@@ -225,7 +280,7 @@ def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web
         },
         "threshold": {"tide_and_salinity_survey_required_to_overturn": True},
         "interpretation": (
-            "Gate 0 relies on a national land-cover map (minimum mapping unit applies) and a simplified province coastline. "
+            "Gate 0 relies on a national land-cover map (minimum mapping unit applies), Global Mangrove Watch v3 2020 where bundled, and a simplified province coastline. "
             "It does not measure river tidal reach or salinity. The block holds for mapped evidence only."
         ),
     }
@@ -248,6 +303,7 @@ def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web
             "landcover_by_class": landcover_by_class,
         }),
         assumptions=[
+            "NOTE (Gate 0 evidence): mangrove in KLHK 2024 land cover or in any independent map (Global Mangrove Watch v4.1.12 2025 polygons, Zenodo; GMW v3 2020, 30 m, GEE) opens the gate.",
             "NOTE (Gate 0 rule): the 0 ha mangrove/pond test and the minimum coast distance are playbook screening choices, not Verra text.",
             f"NOTE (Coastline): {coast_src}; distance accurate to about +/- {gate['coast_tolerance_km']:.0f} km.",
             "NOTE (CCB / SD VISta): village co-benefit screening for this AOI comes from Module 04 (BPS PODES 2024 villages), not from this gate.",
@@ -311,6 +367,19 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         wc = src.read(1)
         m2000 = src.read(2)
         gsw = src.read(3)
+        _names = list(src.descriptions)
+        has_gmw = "gmw_v3_1996" in _names and "gmw_v3_2020" in _names
+        gmw_idx = (_names.index("gmw_v3_1996") + 1, _names.index("gmw_v3_2020") + 1) if has_gmw else None
+        g96 = src.read(gmw_idx[0]) == 1 if has_gmw else None
+        g20 = src.read(gmw_idx[1]) == 1 if has_gmw else None
+        mw_transform, mw_crs, mw_shape = src.transform, src.crs, (src.height, src.width)
+        # GMW v4.1.12 (Zenodo, annual 1985-2025) replaces v3 as the loss mask when bundled: 1996 -> latest year.
+        gmw4 = _gmw_v4112_layers(catalog)
+        has_gmw4 = gmw4 is not None and {1996, 2020}.issubset(set(gmw4["year"].unique()))
+        gmw4_last = int(gmw4["year"].max()) if has_gmw4 else None
+        v4_96 = _rasterize_gmw_year(gmw4, 1996, mw_shape, mw_transform, mw_crs) if has_gmw4 else None
+        v4_20 = _rasterize_gmw_year(gmw4, 2020, mw_shape, mw_transform, mw_crs) if has_gmw4 else None
+        v4_last = _rasterize_gmw_year(gmw4, gmw4_last, mw_shape, mw_transform, mw_crs) if has_gmw4 else None
         px_ha = abs(src.res[0] * src.res[1]) / 10_000.0
         # Normalize 30 m pixel area to exact EPSG:6933 AOI area
         scale_ea = aoi_ea_ha / max(wc.size * px_ha, 1e-6)
@@ -320,14 +389,39 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         is_m00 = m2000 == 1
         is_water = (wc == 80) | (gsw >= 75)
         is_built = wc == 50
-        # Intertidal restorable zone: historical 2000 mangrove lost by 2021 OR herbaceous wetland (90) / bare mudflat (60) adjacent to tide
+        # Restorable intertidal zone: mangrove lost between two same-method epochs (GMW v3 1996 -> 2020, audit
+        # DP-16) and not mangrove or built-up in WorldCover 2021, OR WorldCover herbaceous wetland (90).
+        # The USGS 2000 (Landsat) vs WorldCover 2021 (Sentinel) difference is kept only as a cross-check: it mixes
+        # sensor and class-definition differences with real change.
         is_lost_00_21 = is_m00 & (~is_m21) & (~is_built)
+        is_lost_gmw3 = (g96 & (~g20) & (~is_m21) & (~is_built)) if has_gmw else None
+        if has_gmw4:
+            is_lost_gmw = v4_96 & (~v4_last) & (~is_m21) & (~is_built)
+        elif has_gmw:
+            is_lost_gmw = is_lost_gmw3
+        else:
+            is_lost_gmw = is_lost_00_21
         is_wetland_90 = wc == 90
 
         mangrove_2021_ha = float(is_m21.sum()) * px_ha_ea
         mangrove_2000_ha = float(is_m00.sum()) * px_ha_ea
         mangrove_lost_ha = float(is_lost_00_21.sum()) * px_ha_ea
-        wetland_restorable_ha = float((is_lost_00_21 | is_wetland_90).sum()) * px_ha_ea
+        gmw_1996_ha = float(g96.sum()) * px_ha_ea if has_gmw else None
+        gmw_2020_ha = float(g20.sum()) * px_ha_ea if has_gmw else None
+        gmw_lost_ha = float(is_lost_gmw.sum()) * px_ha_ea
+        gmw3_lost_ha = float(is_lost_gmw3.sum()) * px_ha_ea if has_gmw else None
+        gmw4_ha = (
+            {str(y): round(float(a.sum()) * px_ha_ea, 1) for y, a in ((1996, v4_96), (2020, v4_20), (gmw4_last, v4_last))}
+            if has_gmw4 else None
+        )
+        gmw4_lost_1996_2020_ha = float((v4_96 & (~v4_20) & (~is_m21) & (~is_built)).sum()) * px_ha_ea if has_gmw4 else None
+        wetland_restorable_ha = float((is_lost_gmw | is_wetland_90).sum()) * px_ha_ea
+        if has_gmw4:
+            loss_method = f"GMW v4.1.12 1996 -> {gmw4_last} (same method), minus WorldCover 2021 mangrove and built-up"
+        elif has_gmw:
+            loss_method = "GMW v3 1996 -> 2020 (same method), minus WorldCover 2021 mangrove and built-up"
+        else:
+            loss_method = "USGS 2000 vs WorldCover 2021 (cross-sensor fallback; GMW bands not staged)"
         built_up_ha = float(is_built.sum()) * px_ha_ea
 
     # 2. Build AOI-clipped 250 m coastal lattice (`EPSG:32737`, UTM 37S) for coastal squeeze, SLR & web X-Ray
@@ -360,8 +454,20 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     in_aoi = pts_wgs.geometry.within(aoi_wgs).values
 
     # Sample mangrove/water stack, GEM-15 DTM, HLS CMRI, Sentinel-1 VH, WorldPop Kenya
-    mw_vals, _ = _sample_raster_crs_safe(mw_path, pts, indexes=[1, 2, 3])
+    mw_idx = [1, 2, 3, *gmw_idx] if has_gmw else [1, 2, 3]
+    mw_vals, _ = _sample_raster_crs_safe(mw_path, pts, indexes=mw_idx)
     wc_c, m00_c, gsw_c = mw_vals[:, 0].astype(int), mw_vals[:, 1].astype(int), mw_vals[:, 2]
+    if has_gmw4:
+        pts_mw = pts.to_crs(mw_crs)
+        rr_c, cc_c = rasterio.transform.rowcol(mw_transform, pts_mw.geometry.x.to_numpy(), pts_mw.geometry.y.to_numpy())
+        rr_c, cc_c = np.asarray(rr_c), np.asarray(cc_c)
+        ok_c = (rr_c >= 0) & (rr_c < mw_shape[0]) & (cc_c >= 0) & (cc_c < mw_shape[1])
+        lost_ref_c = np.zeros(len(pts), dtype=bool)
+        lost_ref_c[ok_c] = v4_96[rr_c[ok_c], cc_c[ok_c]] & (~v4_last[rr_c[ok_c], cc_c[ok_c]])
+    elif has_gmw:
+        lost_ref_c = (mw_vals[:, 3] == 1) & (mw_vals[:, 4] != 1)
+    else:
+        lost_ref_c = m00_c == 1
 
     gem_vals, gem_nd = _sample_raster_crs_safe(gem15_path, pts, indexes=[1])
     elev_1d = np.where((gem_vals[:, 0] != gem_nd) & np.isfinite(gem_vals[:, 0]), gem_vals[:, 0] * 0.1, np.nan)
@@ -391,6 +497,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
     pts["wc_class"] = wc_c
     pts["mangrove_2000"] = m00_c == 1
+    pts["mangrove_lost_ref"] = lost_ref_c
     pts["gsw_pct"] = np.round(gsw_c, 0)
     pts["elev_m"] = np.round(elev_1d, 2)
     pts["slope_deg"] = np.round(slope_2d.ravel(), 2)
@@ -407,7 +514,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     zone = np.full(len(pts), "Upland_Inland", dtype=object)
     is_ocean = (pts["wc_class"].values == 80) | (pts["gsw_pct"].values >= 75)
     is_m21_c = pts["wc_class"].values == 95
-    is_m_lost = pts["mangrove_2000"].values & (~is_m21_c) & (~is_ocean)
+    is_m_lost = pts["mangrove_lost_ref"].values & (~is_m21_c) & (~is_ocean)
     near_m = (pts["dist_mangrove_m"].values > 0) & (pts["dist_mangrove_m"].values <= 500.0) & (~is_ocean) & (~is_m21_c)
     is_squeeze = near_m & ((pts["wc_class"].values == 50) | (pts["slope_deg"].values >= squeeze_slope) | (pts["elev_m"].values >= 5.0))
     is_accomm = near_m & (~is_squeeze) & (pts["elev_m"].values < 5.0)
@@ -483,6 +590,14 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "mangrove_2000_ha": round(mangrove_2000_ha, 1),
         "mangrove_2021_ha": round(mangrove_2021_ha, 1),
         "mangrove_2000_2021_lost_ha": round(mangrove_lost_ha, 1),
+        "mangrove_2000_2021_lost_ha_status": "cross-sensor cross-check only (USGS 2000 Landsat vs WorldCover 2021)",
+        "gmw_v3_1996_ha": round(gmw_1996_ha, 1) if gmw_1996_ha is not None else None,
+        "gmw_v3_2020_ha": round(gmw_2020_ha, 1) if gmw_2020_ha is not None else None,
+        "gmw_v3_lost_1996_2020_ha": round(gmw3_lost_ha, 1) if gmw3_lost_ha is not None else None,
+        "gmw_v4112_ha_by_year": gmw4_ha,
+        "gmw_v4112_lost_1996_2020_ha": round(gmw4_lost_1996_2020_ha, 1) if gmw4_lost_1996_2020_ha is not None else None,
+        "mangrove_lost_ha": round(gmw_lost_ha, 1),
+        "mangrove_loss_method": loss_method,
         "restorable_intertidal_ha": round(wetland_restorable_ha, 1),
         "built_up_ha": round(built_up_ha, 1),
         "accommodation_space_ha": accomm_ha,
@@ -490,6 +605,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "coastal_population_2024": round(aoi_pop, 0),
         "adapter_mode": "global_fallback_kenya_open_data",
     }
+    aoi_summary["firms_viirs_375m_active_fire"] = _firms_summary(catalog, hist)
 
     checks, flags = bc.evaluate_blue_carbon_stress_tests(
         aoi_summary=aoi_summary,
@@ -498,6 +614,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         cfg=cfg,
     )
     gate0, gate0_check, _ = bc.evaluate_vm0033_gate0(
+        independent_maps=_independent_mangrove_maps(catalog, box(*ctx.bbox_wgs84), ctx.local_metric_crs, ctx.equal_area_crs),
         mangrove_ha=mangrove_2021_ha,
         aquaculture_pond_ha=0.0,
         coast_distance_km=0.0 if bool(is_ocean.any()) else None,
@@ -548,7 +665,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         ),
         assumptions=[
             aoi_budget["note"],
-            f"NOTE (Cross-Sensor & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) is screened by differencing the USGS 2000 global mangrove map (Giri et al. 2011, 30 m Landsat; GEE LANDSAT/MANGROVE_FORESTS) against ESA WorldCover 2021 (10 m Sentinel-1/2) plus class 90 herbaceous wetlands: a pixel-counted cross-sensor proxy, NOT an Olofsson et al. (2014) sample-based area estimate. Field restoration feasibility & tide-level verification are mandatory.",
+            f"NOTE (Loss Mask & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) = mangrove lost by {loss_method} ({gmw_lost_ha:.1f} ha) plus WorldCover 2021 class 90 herbaceous wetland. GMW v3 maps both epochs with one method (Bunting et al. 2022); the older USGS 2000 vs WorldCover 2021 difference ({mangrove_lost_ha:.1f} ha) mixes sensors and class definitions and is kept as a cross-check only. GMW v4.1 (annual 1985-2025) was not used: it is not in the GEE catalog read here. All areas are pixel counts, NOT an Olofsson et al. (2014) sample-based estimate. Field restoration feasibility & tide-level verification are mandatory.",
             "NOTE (Cross-Continent GlobalFallback): No local Kenyan shapefiles were required to run the screening pipeline; ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA flags the national tenure (KFS CFA), benefit-sharing (Climate Change (Amendment) Act 2023 and Carbon Markets Regulations 2024 Reg. 29: at least 40% of previous-year aggregate earnings less cost of doing business, on public and community land only; private land exempt under Reg. 29(3)), CCB Gold biodiversity, and SD VISta household survey gaps.",
             "NOTE (Synthetic Analysis Units): The four KENYA-BC strata are hand-drawn rectangles. The Gazi Bay box is not the Mikoko Pamoja project boundary and no Mikoko Pamoja data are used.",
             "NOTE (Methodology Currency): VM0033 v2.1 (active since 2023-09-04) is the current version; a major revision (M0167) was in independent expert review as of December 2026 and may change defaults used here.",
@@ -629,6 +746,16 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "report_path": str(report_path),
     }
 
+
+
+def _firms_summary(catalog, hist_df):
+    """NASA FIRMS VIIRS 375 m annual detections vs MCD64A1 (shared with Module 03)."""
+    path = Path(__file__).resolve().parents[1] / "03_climate_risk" / "historical_forensics.py"
+    spec = importlib.util.spec_from_file_location("m03_hist_firms", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod.firms_summary_from_catalog(catalog, hist_df)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Module 08: Kwale / Gazi Bay, Kenya Blue Carbon (VM0033 v2.1 + CCB + SD VISta).")

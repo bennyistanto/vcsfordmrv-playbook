@@ -61,7 +61,11 @@ def test_vm0033_restoration_only_budget_unclamped_ch4_and_tas_warning() -> None:
     # Horizon average: factors 0,0,0,0.2,0.4,0.6,0.8 then 13 x 1.0 over 20 years = 15/20 = 0.75 of full cover
     full = 1.46 * 44 / 12 * 0.75
     assert budget["autochthonous_soil_horizon_avg_tco2_ha_yr"] == pytest.approx(0.75 * full, abs=0.001)
-    assert budget["annual_saline_tco2e_yr"] == pytest.approx(150.0 * (0.75 * full + 16.37 - 0.308), abs=0.2)
+    # M08-02: AGB phased by min(1, cover/50%): covers 5,10,15,22,29,36,43 then 13 x 50% -> (3.2 + 13) / 20 = 0.81
+    assert budget["agb_cover_phasing"]["horizon_avg_factor"] == pytest.approx(0.81, abs=0.001)
+    assert budget["agb_cover_phasing"]["by_year_factor"][0] == pytest.approx(0.1)
+    assert budget["annual_saline_tco2e_yr"] == pytest.approx(150.0 * (0.75 * full + 0.81 * 16.37 - 0.308), abs=0.2)
+    assert budget["full_cover_saline_tco2e_yr"] == pytest.approx(150.0 * (full + 16.37 - 0.308), abs=0.2)
     # The IPCC Table 4.12 comparison is larger and flagged as not usable under VM0033 for mangrove SOC
     assert budget["ipcc_t4_12_inventory_comparison"]["annual_saline_tco2e_yr_if_applied_from_year_one"] > budget["annual_saline_tco2e_yr"]
     assert "Eq. 60" in budget["saline_ch4_source"] and "Table 4.14" in budget["brackish_ch4_source"]
@@ -160,3 +164,28 @@ def test_jambi_gate0_run_blocks_vm0033_offline(tmp_path: Path) -> None:
     lc = rep["claim"]["metrics"]["landcover_by_class"]
     assert abs(sum(r["share_pct"] for r in lc) - 100.0) < 0.5  # land cover clipped to the AOI covers it
     assert {c["check_id"] for c in rep["stress_test"]["checks"]} == {"ST-08-GATE0-VM0033-APPLICABILITY", "ST-08-GATE0-EVIDENCE-LIMITS"}
+    maps = {m["map"]: m for m in rep["claim"]["metrics"]["vm0033_gate0"]["independent_mangrove_maps"]}
+    assert set(maps) == {"GMW v4.1.12 2025", "GMW v3 2020 (30 m raster)"}  # bundled GMW v4.1.12 and v3
+    assert all(m["mangrove_ha"] == 0.0 and m["nearest_mangrove_km"] > 20.0 for m in maps.values())
+
+
+def test_vm0033_gate0_independent_maps_open_the_gate_and_are_reported() -> None:
+    common = dict(coast_tolerance_km=5.0, min_coast_distance_km=10.0, land_cover_source="t", coastline_source="t")
+    # Mangrove in an independent map opens the gate even when the national land cover maps none.
+    gate, chk, _ = bc.evaluate_vm0033_gate0(
+        mangrove_ha=0.0, aquaculture_pond_ha=0.0, coast_distance_km=35.4,
+        independent_maps=[{"map": "GMW v4.1.12 2025", "mangrove_ha": 4.5, "nearest_mangrove_km": 0.0}], **common,
+    )
+    assert gate["outcome"] == "PROCEED_TO_VM0033_SCREENING" and chk["status"] == "PASS"
+    assert gate["independent_mangrove_maps"][0]["mangrove_ha"] == 4.5
+    # All maps empty: blocked, and the interpretation names each map and its distance.
+    maps = [
+        {"map": "GMW v4.1.12 2025", "mangrove_ha": 0.0, "nearest_mangrove_km": 27.01},
+        {"map": "GMW v3 2020 (30 m raster)", "mangrove_ha": 0.0, "nearest_mangrove_km": 27.97},
+    ]
+    gate, chk, flag = bc.evaluate_vm0033_gate0(
+        mangrove_ha=0.0, aquaculture_pond_ha=0.0, coast_distance_km=35.4, independent_maps=maps, **common
+    )
+    assert chk["status"] == "FAIL" and flag
+    assert "GMW v4.1.12 2025 0.0 ha (nearest 27.0 km)" in chk["interpretation"]
+    assert [m["nearest_mangrove_km"] for m in chk["observed_value"]["independent_mangrove_maps"]] == [27.01, 27.97]

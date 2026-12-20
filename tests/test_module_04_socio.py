@@ -67,7 +67,7 @@ def _write_synthetic_worldpop(
 
 
 def test_dissolved_overlap_and_sparse_constrained_worldpop_mass_conservation(tmp_path: Path) -> None:
-    """Overlapping polygons dissolve cleanly; sparse constrained WorldPop conserves exact total pop & density."""
+    """Overlapping polygons dissolve cleanly; sparse constrained WorldPop gives area-weighted totals and density."""
     unit = box(0.0, 0.0, 1000.0, 1000.0)
     ov = gpd.GeoDataFrame(
         {"id": [1, 2]},
@@ -108,6 +108,21 @@ def test_dissolved_overlap_and_sparse_constrained_worldpop_mass_conservation(tmp
     tiny_stat = zonal_population_stats(tiny, wp_path)[0]
     assert tiny_stat["population_density_km2"] == pytest.approx(500.0, rel=0.05)
     assert tiny_stat["estimated_population"] < 1.0
+
+    # M35-17: a polygon covering half of each of a row of pixels gets half their people, not 0 or all of them.
+    # Pixel centres sit 50 m in, so centre inclusion would return 0 for a strip 40 m deep.
+    strip = gpd.GeoDataFrame(
+        {"parcel_id": ["HALF"]},
+        geometry=[box(350_000.0, 9_839_950.0, 351_000.0, 9_840_000.0)],  # top 50 m of row 0
+        crs="EPSG:32748",
+    ).to_crs("EPSG:4326")
+    assert zonal_population_stats(strip, wp_path)[0]["estimated_population"] == pytest.approx(25.0, rel=0.03)
+    thin = gpd.GeoDataFrame(
+        {"parcel_id": ["THIN"]},
+        geometry=[box(350_000.0, 9_839_960.0, 351_000.0, 9_840_000.0)],  # top 40 m, misses every centre
+        crs="EPSG:32748",
+    ).to_crs("EPSG:4326")
+    assert zonal_population_stats(thin, wp_path)[0]["estimated_population"] == pytest.approx(20.0, rel=0.03)
 
     # Geographic WorldPop raster must raise ValueError
     wp_geo = _write_synthetic_worldpop(
@@ -386,7 +401,7 @@ def test_live_offline_jambi_module_04_end_to_end(tmp_path: Path) -> None:
     assert len(idn_json["records"]) == 4
     assert all(r["protected_area_overlap_pct"] is None for r in glob_json["records"])
 
-    # Verify mass-conserving WorldPop totals are physically realistic (< 250,000 in 10 km ring, never > 370k)
+    # Verify area-weighted WorldPop totals are physically realistic (< 250,000 in 10 km ring, never > 370k)
     summary = json.loads((tmp_path / "leakage_and_maup_summary.json").read_text(encoding="utf-8"))
     belt_10km = summary["surrounding_frontier_sensitivity"]["by_radius"][-1]
     assert belt_10km["estimated_population_exposed"] < 250_000.0
@@ -400,6 +415,10 @@ def test_live_offline_jambi_module_04_end_to_end(tmp_path: Path) -> None:
     assert "bps_podes_2024_village_level_only_requires_household_fpic_survey" in idn_json["coverage_gaps"]
     check_ids = {c["check_id"] for c in envelope["stress_test"]["checks"]}
     assert "ST-04-PODES-VILLAGE-SAFEGUARDS" in check_ids
+    live = next(c for c in envelope["stress_test"]["checks"] if c["check_id"] == "ST-04-PREPROJECT-LIVELIHOOD-DISPLACEMENT")
+    hist = live["observed_value"]["preproject_history_10yr"]
+    assert hist["evaluated"] is True and hist["window"] == "2014-2023" and hist["years_covered"] == 10
+    assert "heuristic" in live["threshold"]["basis"]
 
 
 def test_podes_2024_synthetic_village_flags_hutan_adat_and_updates_coverage_gaps(tmp_path: Path) -> None:
@@ -472,3 +491,41 @@ def test_podes_2024_synthetic_village_flags_hutan_adat_and_updates_coverage_gaps
     podes_chk = next(c for c in checks if c["check_id"] == "ST-04-PODES-VILLAGE-SAFEGUARDS")
     assert podes_chk["status"] == "FAIL"
     assert podes_chk["observed_value"]["max_hutan_adat_village_pct"] == 100.0
+
+
+def test_preproject_history_screen_synthetic_rasters(tmp_path: Path) -> None:
+    """M35-18: forest-then-cleared pixels, never-forest pixels and pre-start oil palm are counted per parcel."""
+    import geopandas as gpd
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from shapely.geometry import box
+
+    eng = _load_mod("m04_engine_hist", "modules/04_socioeconomic_safeguards/leakage_vmd0054.py")
+    tf = from_origin(100.0, 0.0, 0.001, 0.001)  # 10 x 10 pixels covering (100, -0.01)-(100.01, 0)
+    stack = np.ones((10, 10, 10), dtype=np.uint8)  # 10 years, all undisturbed forest
+    stack[5:, :, :2] = 3  # columns 0-1 cleared from 2019 onward (20% of the parcel)
+    stack[:, :, 9] = 6  # column 9 never forest (10%)
+    jrc = tmp_path / "jrc.tif"
+    with rasterio.open(jrc, "w", driver="GTiff", height=10, width=10, count=10, dtype="uint8", crs="EPSG:4326", transform=tf, nodata=0) as dst:
+        dst.write(stack)
+        dst.descriptions = tuple(f"Dec{y}" for y in range(2014, 2024))
+    palm = np.zeros((2, 10, 10), dtype=np.uint16)
+    palm[0, 0, :5] = 2
+    palm[1, 0, :3] = 2018  # 3 px planted before 2024
+    palm[1, 0, 3:5] = 2024  # 2 px planted in the start year (not counted)
+    op = tmp_path / "palm.tif"
+    with rasterio.open(op, "w", driver="GTiff", height=10, width=10, count=2, dtype="uint16", crs="EPSG:4326", transform=tf, nodata=0) as dst:
+        dst.write(palm)
+        dst.descriptions = ("oil_palm_class", "planting_year")
+    parcels = gpd.GeoDataFrame({"pid": ["P1"]}, geometry=[box(100.0, -0.01, 100.01, 0.0)], crs="EPSG:4326")
+    out = eng.screen_preproject_landuse_history(
+        parcels, parcel_id_col="pid", project_start_year=2024, jrc_tmf_path=jrc, oil_palm_path=op
+    )
+    row = out.iloc[0]
+    assert row["hist_years_covered"] == 10 and row["hist_window"] == "2014-2023"
+    assert row["hist_nonforest_any_pct"] == 30.0
+    assert row["hist_cleared_in_window_pct"] == 20.0
+    assert row["hist_oil_palm_pre_start_pct"] == 3.0
+    none = eng.screen_preproject_landuse_history(parcels, parcel_id_col="pid", project_start_year=2024, jrc_tmf_path=None)
+    assert none.iloc[0]["hist_years_covered"] == 0 and none.iloc[0]["hist_nonforest_any_pct"] is None

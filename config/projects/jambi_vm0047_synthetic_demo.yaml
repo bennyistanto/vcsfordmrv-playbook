@@ -1,0 +1,66 @@
+# SYNTHETIC DEMO - Jambi VM0047 with synthetic permanent field plots (evidence class: synthetic_demo).
+# Identical to config/projects/jambi_vm0047.yaml except: outputs go to outputs/synthetic_demo/, and
+# Module 02 reads synthetic_demo/jambi_vm0047_field_plots_synthetic.csv for VM0047 Eq. (28).
+# The plot values are seeded draws around ESA CCI Biomass v7.0 map values (scripts/build_synthetic_field_plots.py).
+# They are NOT field measurements. Results from this config demonstrate the Eq. (28) arithmetic only and must
+# never be quoted as the project's uncertainty, enter the Decision Brief headline, or count in check totals.
+
+
+project:
+  id: "IDN-JAMBI-ARR-PILOT-01"
+  name: "Muaro Jambi / Batanghari Mineral-Upland to Peat-Edge ARR dMRV Pilot"
+  methodology:
+    anchor: "VM0047"
+    approach: "area_based"
+    leakage_module: "VMD0054"
+    standard_version: "VCS_v5.0"
+    nprt_version: "NPRT_v5.0"
+    v2_expansion_target: "VM0048_VMD0055"
+  jurisdictional_context:
+    country_iso3: "IDN"
+    province: "Jambi"
+    regencies: ["Muaro Jambi", "Batanghari"]
+    jurisdictional_program: "World Bank BioCarbon Fund ISFL (J-SLMP)"
+    ecosystem_scope: "mineral_soil_upland_with_peatland_screening_gate"
+
+aoi:
+  name: "muaro_jambi_batanghari_londerang_edge"
+  bbox_wgs84: [103.68, -1.54, 103.90, -1.34]
+  submission_crs: "EPSG:4326"
+  equal_area_crs: "EPSG:6933"
+  local_metric_crs: "EPSG:32748"  # UTM Zone 48S (Jambi, Sumatra)
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
+  leakage_belt_buffer_m: 5000
+  control_pool_outer_buffer_m: 10000
+  peatland_edge_warn_buffer_m: 250
+
+time_windows:
+  eligibility_history_start: "2014-01-01"
+  eligibility_history_end: "2023-12-31"
+  project_start_date: "2024-01-01"
+  monitoring_period_start: "2024-01-01"
+  monitoring_period_end: "2025-12-31"
+  climate_historical_start: "2000-01-01"
+  climate_historical_end: "2025-12-31"
+  nprt_longevity_years: 40
+  nprt_future_horizon_end: 2065
+
+data_mode:
+  resolution_order: ["bundled", "local_env", "cloud"]
+  catalog_path: "config/catalog.yaml"
+  data_dir: "data"
+  outputs_dir: "outputs/synthetic_demo"
+
+stress_test:
+  enable_adversarial_twin_track: true
+  max_covariate_smd: 0.10
+  uncertainty_deduction_threshold_pct: 15.0
+  uncertainty_confidence_level: 0.90
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
+  ssp_scenarios: ["ssp245", "ssp585"]
+
+field_plots:
+  path: "synthetic_demo/jambi_vm0047_field_plots_synthetic.csv"
+  evidence_class: "synthetic_demo"
+  stock_t0_col: "stock_t0_tco2e_ha"
+  stock_t_col: "stock_t_tco2e_ha"

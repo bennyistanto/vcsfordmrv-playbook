@@ -17,12 +17,13 @@ plots = FileAttachment("data/matched_plots.csv").csv({typed: true})
 
 m02 = summary.modules["02_eo_biophysical"]
 m02m = m02.claim.metrics
+m02Bal = (m02.stress_test.checks.find(c => c.check_id === "ST-02-COVARIATE-BALANCE") || {}).observed_value || {}
 olo = summary.olofsson
 ```
 
 ::: {.story-hook}
 **The Scene:** Between the `2023` and `2024` annual composites, the optical satellites (**Harmonized Landsat Sentinel L30 + S30** [@claverie2018_hls]) show the Jambi demonstration plots getting greener than their matched controls. On an optical-only dashboard, you might celebrate early canopy growth.  
-**The Twist:** **Sentinel-1 C-band radar** (GRD backscatter, which sees through Sumatran clouds and responds to woody structure) moves the other way relative to the controls. And when the plots are run through the actual **VM0047 v1.1** [@verra_vm0047] performance-benchmark test (control and project SI slopes compared with a Z test), the difference is not significant, so the benchmark is set to `PB = 1` and no removals would be creditable. The bundled data also cannot meet two VM0047 data requirements at all: matching needs Stocking Index values from three pre-project years (the repository has one), and the uncertainty deduction needs field plots (the repository has none).
+**The Twist:** greener is not the same as more carbon. **Sentinel-1 C-band radar** (GRD backscatter, which sees through Sumatran clouds and responds to woody structure) is the cross-check on the optical signal, and the plots have to beat their matched controls, not just their own past. When the plots are run through the actual **VM0047 v1.1** [@verra_vm0047] performance-benchmark test (control and project SI slopes compared with a Z test), the difference is not significant, so the benchmark is set to `PB = 1` and no removals would be creditable. Matching carries the three pre-project Stocking Index years VM0047 Table A2 asks for (2015, 2018, 2023, staged from the HLS and Sentinel-1 archives) and draws controls from the full 100 km donor radius of Table A1, not just the square AOI. The uncertainty deduction still needs field plots (the repository has none).
 :::
 
 ```{ojs}
@@ -30,7 +31,7 @@ pb = m02m.performance_benchmark
 unc28 = m02m.vm0047_uncertainty_eq28
 html`<div class="kpi-row">
   <div class="kpi"><div class="v">${m02m.n_project_matched} × ${m02m.k_neighbors}</div><div class="l">project plots × controls each, matched without replacement (max reuse: ${m02m.max_control_reuse}×)</div></div>
-  <div class="kpi ${m02m.max_post_match_smd > 0.25 ? "kpi-fail" : ""}"><div class="v">${fmt.d2(m02m.max_post_match_smd)}</div><div class="l">max post-match |SDM| (VM0047 Eq. A2 limit ≤ 0.25)</div></div>
+  <div class="kpi ${m02Bal.si_max_post_smd > 0.25 ? "kpi-fail" : ""}"><div class="v">${fmt.d3(m02Bal.si_max_post_smd)}</div><div class="l">max post-match |SDM| on SI covariates (VM0047 Eq. A2 limit ≤ 0.25); elevation/slope (playbook covariates) up to ${fmt.d2(m02Bal.supplementary_max_post_smd)}</div></div>
   <div class="kpi kpi-warn"><div class="v">Z = ${fmt.d2(pb.z)}</div><div class="l">Eq. A7 slope test (significant only if |Z| ≥ 1.96)</div></div>
   <div class="kpi ${pb.pb_t >= 1 ? "kpi-fail" : ""}"><div class="v">PB = ${fmt.d2(pb.pb_t)}</div><div class="l">performance benchmark (Eq. A8; status: ${pb.status})</div></div>
   <div class="kpi kpi-fail"><div class="v">n/a</div><div class="l">VM0047 UNC (Eq. 28): ${unc28.status}</div></div>
@@ -50,7 +51,7 @@ html`<div class="kpi-row">
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Four red flags stop issuance cold: **(1) Optical vs. SAR Divergence**: the plots got greener in EVI relative to controls while radar woody structure (`ΔRVI`) fell, pointing to weeds, shrubs, or crops rather than trees; **(2) No Significant Benchmark Difference**: the project SI slope is not significantly different from the matched-control slope (`|Z| < 1.96`), so VM0047 sets `PB = 1` and Eq. (32) credits nothing; **(3) Matching Fails VM0047 Requirements**: one pre-project SI year where Table A2 needs three, and elevation imbalance far above the `SDM ≤ 0.25` limit; **(4) No Field Plots**: the VM0047 uncertainty deduction (Section 8.5.1, Eq. 28) comes from field-measured carbon stock change and cannot be computed at all."
+"Two red flags stop issuance cold: **(1) No Significant Benchmark Difference**: the project SI slope is not significantly different from the matched-control slope (`|Z| < 1.96`), so VM0047 sets `PB = 1` and Eq. (32) credits nothing; **(2) No Field Plots**: the VM0047 uncertainty deduction (Section 8.5.1, Eq. 28) comes from field-measured carbon stock change and cannot be computed at all. One earlier flag cleared once the donor pool reached the Table A1 default radius of 100 km instead of the square AOI: the SI covariates now pass VM0047's `SDM ≤ 0.25` test at the configured `k`. Elevation and slope (playbook covariates) remain above the `0.25` playbook target at `0.99` and `0.35`. With Sentinel-1 taken from a single orbit, optical and radar change no longer agree: relative to their controls, project plots gained EVI but not RVI, so that check warns. One warning stands: a few demonstration plots sit on smallholder oil palm in the Descals map, which KLHK files under mixed agriculture, so a real project would need to drop or field-check them."
 :::
 
 :::
@@ -61,17 +62,17 @@ html`<div class="kpi-row">
 [How the Four Sensors Keep Each Other Honest]{.track-pill .track-pill-plain}
 
 1. **HLS L30 + S30 Optical (`30 m`):** Measures leaf greenness (`EVI` / `NDVI`) every 2–3 days: great for detecting clearing, *bad* when clouds hide the ground or fast-growing grass/ferns look as green as young trees.
-2. **Sentinel-1 SAR Radar (GRD backscatter, `COPERNICUS/S1_GRD`, not terrain-corrected RTC; `10–30 m`):** Sends microwave pulses through clouds and measures physical woody structure (`VH`/`VV` backscatter, averaged strictly in **linear power** before converting to dB). If optical rises while radar falls, suspect herbaceous weeds or flooded crops!
-3. **Google GEM-15 (`15 m`) + COPDEM GLO-30:** Provides crisp elevation and slope for matching control plots on comparable terrain, plus a `DSM − DTM` structural canopy height proxy (`nDSM`) that independently cross-checks Meta/WRI Canopy Height (correlation reported in the Module 02 output).
-4. **KLHK 2024 Monoculture Mask:** Exposes where "high canopy" is actually commercial oil palm or *Acacia* pulpwood rather than native ARR restoration.
+2. **Sentinel-1 SAR Radar (GRD backscatter, `COPERNICUS/S1_GRD`, not terrain-flattened RTC; one orbit, ascending relative orbit `171`, for every year; `10–30 m`):** Sends microwave pulses through clouds and measures physical woody structure (`VH`/`VV` backscatter, averaged strictly in **linear power** before converting to dB). If optical rises while radar falls, suspect herbaceous weeds or flooded crops!
+3. **Google GEM-15 (`15 m`) + COPDEM GLO-30:** Provides crisp elevation and slope for matching control plots on comparable terrain, plus a `DSM − DTM` structural canopy height proxy (`nDSM`) that independently cross-checks Meta/WRI Canopy Height Maps v2 (CHMv2: 10 m mean height from Maxar imagery dated 2015-2019 over Jambi, averaged to 15 m) [@brandt2026_chmv2] (correlation reported in the Module 02 output).
+4. **Monoculture Masks (KLHK 2024 + Descals oil palm v1_2):** Expose where "high canopy" is actually commercial oil palm or *Acacia* pulpwood rather than native ARR restoration. The Descals et al. map [@descals2024] adds closed-canopy smallholder palm that KLHK files under mixed agriculture; oil palm is kept out of the control pool, and any project plot on it is counted.
 :::
 
 ::: {.callout-note}
 ## Compliance Scope (`screening_proxy`) and What Is Demonstration Data
 - **The `40` project plots and `200` candidate control plots are auto-generated demonstration points** placed on mineral soil inside the Jambi AOI (`modules/02_eo_biophysical/run.py`, `build_demo_mineral_plot_grid`). No planting has taken place there.
 - **The Olofsson confusion matrix is a synthetic demo** (`unverified_synthetic_demo`), not interpreted reference data.
-- The Stocking Index is an uncalibrated `0.5 EVI + 0.5 RVI` composite. VM0047 v1.1 uses SI only to derive the performance benchmark; credited removals come from field measurement, and the SI metric must have a published biomass correlation or local validation (Appendix 1, A1.5). Neither exists here.
-- VM0047 v1.1 Table A2 needs SI from at least three pre-project time points (one in `t = −10..−8`, one in `t = −8..−1`, and `t = 0`). The bundled data hold `2023` (`t = 0`) and `2024` (`t = 1`) only, so the matching is reported as `insufficient_data`.
+- The Stocking Index is an uncalibrated `0.5 EVI + 0.5 RVI` composite; RVI is no longer clipped at 1, so SI can exceed 1 (see the [Methods guide](guide/methods.qmd)). VM0047 v1.1 uses SI only to derive the performance benchmark; credited removals come from field measurement, and the SI metric must have a published biomass correlation or local validation (Appendix 1, A1.5). Neither exists here.
+- VM0047 v1.1 Table A2 needs SI from at least three pre-project time points (one in `t = −10..−8`, one in `t = −8..−1`, and `t = 0`). The bundled data now hold `2015` (`t = −8`), `2018` (`t = −5`) and `2023` (`t = 0`), each built with the same HLS May-Oct median EVI and Sentinel-1 linear-power recipe, so Table A2 is met (`data/eo/historic_si_components.tif`). `2015` is an El Niño haze year; its optical composite still covers `99.2%` of pixels with both sensors, and its AOI median EVI (`0.551`) is close to `2016` and `2018` (`0.535` each; GEE check at 90 m, 2026-12-19), but a VVB may still ask for a cross-check. `2013` and `2014` were not used: Sentinel-1 had `0` and `7` VV+VH scenes over the AOI, and HLS had Landsat only (median `1` to `2` clear looks). The historic epochs enter matching only; the benchmark slopes use `t ≥ 0`.
 :::
 
 ## Intermediate Stage A: `VM0047` Matched Control-Plot Diagnostics (`40` Matched Sets)
@@ -184,7 +185,7 @@ viewof eoLayer = Inputs.radio(
     ["Stocking Index Change (ΔSI 2023→2024)", "dsi"],
     ["Sentinel-1 VH Backscatter (2024, dB)", "vh"],
     ["GEM-15 nDSM Height Proxy (m)", "ndsm"],
-    ["Meta/WRI Canopy Height (m)", "meta"],
+    ["Meta/WRI CHMv2 Canopy Height (m)", "meta"],
     ["KLHK 2024 Monoculture Cover (%)", "mono"]
   ]),
   {value: "dsi", label: "EO Layer"}
@@ -259,9 +260,9 @@ withDownload(Plot.plot({
 }), "module02-optical-vs-sar-plots", "Quadrant IV (bottom-right): optical greening without radar woody gain; classic herbaceous regrowth or crop-cycle artifact.")
 ```
 
-## Structural Height Cross-Check: GEM-15 Stereo nDSM vs. Meta Canopy Height
+## Structural Height Cross-Check: GEM-15 Stereo nDSM vs. Meta CHMv2 Canopy Height
 
-Can we trust global machine-learning canopy-height maps without checking an independent physical stereo sensor? Every dot below is a `250 m` mineral-soil Jambi cell comparing **Google GEM-15 (`DSM − DTM`)** [@gem15] against **Meta/WRI Canopy Height**, colored by KLHK 2024 monoculture contamination (note how closely tall canopies align with orange/red oil palm & HTI blocks!):
+Can we trust global machine-learning canopy-height maps without checking an independent physical stereo sensor? Every dot below is a `250 m` mineral-soil Jambi cell comparing **Google GEM-15 (`DSM − DTM`)** [@gem15] against **Meta/WRI CHMv2 canopy height** (mean height, imagery 2015-2019) [@brandt2026_chmv2], colored by KLHK 2024 monoculture contamination (note how closely tall canopies align with orange/red oil palm & HTI blocks!):
 
 ```{ojs}
 heightScatter = {
@@ -276,7 +277,7 @@ heightScatter = {
   return withDownload(Plot.plot({
     width: Math.min(width, 720), height: 320, marginLeft: 55,
     x: {label: "Google GEM-15 nDSM Height Proxy (m)", domain: [0, 30], grid: true},
-    y: {label: "Meta/WRI Canopy Height Proxy (m)", domain: [0, 30], grid: true},
+    y: {label: "Meta/WRI CHMv2 Canopy Height (m)", domain: [0, 30], grid: true},
     color: {legend: true, domain: ["Mixed / Non-Monoculture", "Monoculture (≥50% Oil Palm/HTI)"], range: ["#2d6a4f", "#d97706"]},
     marks: [
       Plot.line([{x: 0, y: 0}, {x: 30, y: 30}], {x: "x", y: "y", stroke: "#64748b", strokeDasharray: "5,3"}),
@@ -326,6 +327,68 @@ html`<div class="kpi-row">
 ```{ojs}
 html`<div class="source-note">
   <strong>Reality Check:</strong> For the Jambi demonstration, Module 02 reports UNC as <code>${unc28.status}</code>: there is no field inventory, so no VM0047 uncertainty deduction can be stated. Olofsson area uncertainty (${fmt.pct1(m02m.eo_uncertainty_diagnostics_not_vm0047.olofsson_area_rel_uncertainty_pct)}, 95% CI, synthetic matrix) and SI slope noise are kept as separate diagnostics.
+</div>`
+```
+
+### Synthetic Demo: Eq. (28) Run on 40 Synthetic Permanent Plots
+
+::: {.callout-warning title="Synthetic data: not field measurements"}
+Everything in this subsection comes from a **separate synthetic run** (`config/projects/jambi_vm0047_synthetic_demo.yaml`, outputs in `outputs/synthetic_demo/`). It shows that the Eq. (28) step works once plot data exist. It is **not** this project's uncertainty, it is not in the check totals, and it is not in the Decision Brief.
+:::
+
+| Part | Real or synthetic | Source |
+|---|---|---|
+| Plot locations | Demo locations: Module 02's 40 project plots, a seeded random sample of mineral-soil cells | `outputs/02_eo_biophysical/plot_locations.parquet` |
+| Map biomass and its per-pixel SD at each plot, 2023 and 2024 | **Real** map values | ESA CCI Biomass v7.0, 100 m [@santoro_cartus_2026_cci_biomass_v7] |
+| Plot "measurements" | **Synthetic**: map AGB + z × map SD, one seeded z per plot (seed `20240101`), the same z at both dates | `scripts/build_synthetic_field_plots.py` |
+| Biomass to t CO2e | Carbon fraction `0.47` × 44/12, above-ground only (the table also lists `0.49` for wood; the Eq. 28 percentage does not change with this constant) | IPCC 2006 GL Vol. 4 Ch. 4 Table 4.3 [@ipcc2006_vol4_ch4] |
+
+Why these choices: VM0047 Eq. (28) needs plots that represent the project area, so the 30 VVB verification points are not used: 26 of them are purposive forensic picks and only 4 sit inside project parcels. The interval 2023 to 2024 is the same one the Stocking Index benchmark uses (`t = 0` to `t = 1`). Seed and years were fixed before the draw and not tuned.
+
+```{ojs}
+synthDemo = FileAttachment("data/jambi_vm0047_synthetic_demo/eq28_demo.json").json()
+synthPlots = FileAttachment("data/jambi_vm0047_synthetic_demo/field_plots_synthetic.csv").csv({typed: true})
+```
+
+```{ojs}
+sEq = synthDemo.eq28
+sIn = sEq.field_plot_inputs
+// Rough plot count for a given half-width, holding plot spread and mean change fixed (SE scales with 1/sqrt(n)).
+nFor = (targetPct) => Math.ceil(sIn.n_field_plots * Math.pow(sEq.half_width_90ci_pct_of_removals / targetPct, 2))
+// Independent-error sensitivity (separate z at t), recomputed here from the exported plot table.
+sIndep = {
+  const a = synthPlots.map(d => d.stock_t0_tco2e_ha), b = synthPlots.map(d => d.stock_t_indep_tco2e_ha), n = a.length;
+  const ma = d3.mean(a), mb = d3.mean(b), sa = d3.deviation(a), sb = d3.deviation(b);
+  const rho = d3.sum(a.map((v, i) => (v - ma) * (b[i] - mb))) / ((n - 1) * sa * sb);
+  const se0 = sa / Math.sqrt(n), se1 = sb / Math.sqrt(n);
+  const hw = 100 * sEq.t_critical * Math.sqrt(Math.max(0, se0 * se0 + se1 * se1 - 2 * rho * se0 * se1)) / (mb - ma);
+  return {rho, hw};
+}
+html`<div class="kpi-row">
+  <div class="kpi"><div class="v">${sIn.n_field_plots}</div><div class="l">synthetic permanent plots (ρ = ${fmt.d2(sIn.rho)})</div></div>
+  <div class="kpi"><div class="v">${fmt.d1(sIn.mean_stock_change)}</div><div class="l">mean stock change, t CO2e/ha (${fmt.d1(sIn.mean_stock_t0)} to ${fmt.d1(sIn.mean_stock_t)})</div></div>
+  <div class="kpi"><div class="v">${fmt.d1(sIn.se_stock_t0)} / ${fmt.d1(sIn.se_stock_t)}</div><div class="l">SE of mean stock at t = 0 / t (t CO2e/ha)</div></div>
+  <div class="kpi ${sEq.crediting_blocked_halfwidth_exceeds_100pct ? "kpi-fail" : "kpi-warn"}"><div class="v">${fmt.pct1(sEq.half_width_90ci_pct_of_removals)}</div><div class="l">90% CI half-width as % of removals (T = ${fmt.d3(sEq.t_critical)})</div></div>
+  <div class="kpi ${sEq.unc_t_pct > 0 ? "kpi-fail" : ""}"><div class="v">${fmt.pct1(sEq.unc_t_pct)}</div><div class="l">UNC (Eq. 28): ${sEq.crediting_blocked_halfwidth_exceeds_100pct ? "half-width above 100%, so 0 credits" : "deduction"}</div></div>
+</div>`
+```
+
+```{ojs}
+withDownload(Plot.plot({
+  width: 640, height: 360, grid: true, inset: 8,
+  x: {label: "Synthetic plot stock at t = 0, 2023 (t CO2e/ha)"},
+  y: {label: "Synthetic plot stock at t, 2024 (t CO2e/ha)"},
+  marks: [
+    Plot.line([[0, 0], [650, 650]], {stroke: "currentColor", strokeOpacity: 0.4, strokeDasharray: "4,3"}),
+    Plot.dot(synthPlots, {x: "stock_t0_tco2e_ha", y: "stock_t_tco2e_ha", fill: "#b45309", r: 4, tip: true,
+      channels: {plot: "plot_id", "map AGB 2023": "map_agb_2023_mg_ha", "map SD 2023": "map_sd_2023_mg_ha", z: "z_seeded"}})
+  ]
+}), synthPlots, "jambi_vm0047_field_plots_synthetic.csv")
+```
+
+```{ojs}
+html`<div class="source-note">
+  <strong>What the synthetic run shows:</strong> with ${sIn.n_field_plots} plots, one year of change (${fmt.d1(sIn.mean_stock_change)} t CO2e/ha) is small against the plot-to-plot spread, so the 90% half-width is ${fmt.pct1(sEq.half_width_90ci_pct_of_removals)} of the removals and VM0047 would credit nothing. Holding that spread and change fixed, about ${fmt.int(nFor(100))} plots would bring the half-width to 100% and about ${fmt.int(nFor(10))} to 10% (no deduction). A longer interval between measurements also helps, because the half-width shrinks as the change grows. An independent-error variant (a separate z at t) gives ρ = ${fmt.d2(sIndep.rho)} and a ${fmt.pct1(sIndep.hw)} half-width; both variants are in <code>synthetic_demo/</code>.
 </div>`
 ```
 

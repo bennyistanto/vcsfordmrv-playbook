@@ -15,7 +15,9 @@ Runs 100% offline against the bundled AOI data resolved via `config/projects/<ca
 NOTE (`screening_proxy` ONLY):
 - Under VM0048 v1.0 with VMD0055 (v1.2 active since 2026-12-09; v1.1 still active), Verra provides
   jurisdictional AD, the allocated risk map and the leakage belt. Degradation is not creditable under
-  VM0048 v1.0 and is reported only as a diagnostic. Emission factors are illustrative placeholders.
+  VM0048 v1.0 and is reported only as a diagnostic. Emission factors come from the config: East Kalimantan uses
+  the FCPF EK-JER ER-MR1 implied program averages; Jambi derives deforestation from its ISFL ER-PD stocks (degradation
+  stays a labelled placeholder).
 """
 
 from __future__ import annotations
@@ -406,8 +408,19 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
     pts["parcel_id"] = j_par.groupby(level=0)["parcel_id"].first().reindex(pts.index).fillna("")
 
     kh_ea = kh.to_crs(ctx.equal_area_crs).copy()
-    ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_defor_ef_tco2e_ha", 550.0))
-    deg_ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_degradation_ef_tco2e_ha", 110.0))
+    # Sourced factors (defor_ef_tco2e_ha + ef_basis + ef_source) win; otherwise the labelled placeholders.
+    if "defor_ef_tco2e_ha" in redd_params:
+        ef_tco2e_ha = float(redd_params["defor_ef_tco2e_ha"])
+        deg_ef_tco2e_ha = float(redd_params["degradation_ef_tco2e_ha"])
+        ef_basis = str(redd_params["ef_basis"])
+        ef_source_status = str(redd_params["ef_source"])
+        deg_ef_basis = str(redd_params.get("degradation_ef_basis", ef_basis))
+    else:
+        ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_defor_ef_tco2e_ha", 550.0))
+        deg_ef_tco2e_ha = float(redd_params.get("illustrative_placeholder_degradation_ef_tco2e_ha", 110.0))
+        ef_basis = "illustrative_placeholder"
+        ef_source_status = redd_params.get("ef_source")
+        deg_ef_basis = ef_basis
     belt_max_m = float(redd_params.get("leakage_belt_max_width_m", 10_000.0))
     belt_min_m = float(redd_params.get("leakage_belt_min_width_m", 2_000.0))
 
@@ -481,6 +494,9 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         aoi_degradation_diag_ad_ha_yr=aoi_degr_ad_ha_yr,
         ef_tco2e_ha=ef_tco2e_ha,
         degradation_ef_tco2e_ha=deg_ef_tco2e_ha,
+        ef_basis=ef_basis,
+        ef_source_status=ef_source_status,
+        degradation_ef_basis=deg_ef_basis,
         buffer_pct=float(redd_params.get("illustrative_buffer_pct", 20.0)),
         leakage_pct=float(redd_params.get("illustrative_leakage_assumption_pct", 15.0)),
         jurisdictional_contribution_pct=float(redd_params.get("illustrative_jurisdictional_contribution_pct", 20.0)),
@@ -525,6 +541,7 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "allocation_conservation_err_ha": alloc["allocation_conservation_err_ha"],
         "hansen_vs_jrc_2023_drift_pct": round(100.0 * float((pts["hansen_ge30"] & (~pts["forest_2023"])).mean()), 2),
     }
+    aoi_summary["firms_viirs_375m_active_fire"] = _firms_summary(catalog, hist)
 
     proj_name = cfg.get("project", {}).get("name", ctx.aoi_id)
     j_ctx = cfg.get("project", {}).get("jurisdictional_context", {})
@@ -548,7 +565,7 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             f"(benchmark MedAE fit/prediction {bench['benchmark_distance_to_edge']['fit_medae_ha']:.2f}/"
             f"{bench['benchmark_distance_to_edge']['prediction_medae_ha']:.2f} ha vs logistic "
             f"{bench['alternative_logistic']['fit_medae_ha']:.2f}/{bench['alternative_logistic']['prediction_medae_ha']:.2f} ha). "
-            f"Illustrative AOI AUD baseline = {nesting['aoi_aud_baseline_tco2e_yr']:,.0f} tCO2e/yr at a placeholder EF of {ef_tco2e_ha:.0f} tCO2e/ha. "
+            f"Illustrative AOI AUD baseline = {nesting['aoi_aud_baseline_tco2e_yr']:,.0f} tCO2e/yr at an EF of {ef_tco2e_ha:g} tCO2e/ha ({ef_basis}). "
             "Strictly screening_proxy pending Verra's jurisdictional AD and allocated risk map, field biomass plots, SRUK/Kemenhut approval "
             "and SRN-PPI registration."
         ),
@@ -622,6 +639,9 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             fire_season_unmapped=("fire_season_unmapped", "any"),
         ).reset_index()
         ann_fire["burned_ha"] = ann_fire["burned_ha"].fillna(0.0)
+        from vcsdmrv.enso import resolve_el_nino_years
+
+        el_nino_yrs, el_nino_src = resolve_el_nino_years(cfg.get("stress_test", {}).get("el_nino_replay_years"))
 
         web_summary = {
             "project_id": ctx.project_id,
@@ -637,9 +657,12 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                     "burned_ha": round(float(r["burned_ha"]), 1),
                     "mcd64a1_unmapped_months": int(r["unmapped_months"]),
                     "fire_season_unmapped_lower_bound": bool(r["fire_season_unmapped"]),
+                    "is_el_nino": int(r["year"]) in el_nino_yrs,
                 }
                 for _, r in ann_fire.iterrows()
             ],
+            "el_nino_years": el_nino_yrs,
+            "el_nino_years_source": el_nino_src,
             "cmip6_rows": cckp.to_dict(orient="records"),
         }
         (web_dir / "jnr_summary.json").write_text(
@@ -672,6 +695,16 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         "report_path": str(report_path),
     }
 
+
+
+def _firms_summary(catalog, hist_df):
+    """NASA FIRMS VIIRS 375 m annual detections vs MCD64A1 (shared with Module 03)."""
+    path = Path(__file__).resolve().parents[1] / "03_climate_risk" / "historical_forensics.py"
+    spec = importlib.util.spec_from_file_location("m03_hist_firms", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod.firms_summary_from_catalog(catalog, hist_df)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Module 07: VM0048 v1.0 + VMD0055 avoided unplanned deforestation screening.")

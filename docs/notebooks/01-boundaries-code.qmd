@@ -168,7 +168,7 @@ for idx, row in parcels.iterrows():
     with rasterio.open(jrc_path) as src:
         stack, _ = rio_mask(src, geom, crop=True, filled=True, nodata=0)
         valid = np.any(stack > 0, axis=0)
-        ever_tmf = np.any(np.isin(stack, [1, 2]), axis=0)  # 1=Undisturbed, 2=Degraded TMF
+        ever_tmf = np.any(np.isin(stack, [1, 2, 4]), axis=0)  # 1 undisturbed, 2 degraded, 4 regrowth (as Module 01)
         tmf_pct = 100.0 * float(ever_tmf[valid].mean()) if valid.any() else 0.0
 
     with rasterio.open(hansen_path) as src:
@@ -193,7 +193,7 @@ Let's visualize that **Forest-Definition Mirage** side-by-side: left panel shows
 ```{python}
 with rasterio.open(jrc_path) as src_j, rasterio.open(hansen_path) as src_h:
     j_stack = src_j.read()
-    j_ever = np.any(np.isin(j_stack, [1, 2]), axis=0)
+    j_ever = np.any(np.isin(j_stack, [1, 2, 4]), axis=0)  # same forest classes as Module 01 (1 undisturbed, 2 degraded, 4 regrowth)
     h_tc = src_h.read(1)
     h_tree = (h_tc != 255) & (h_tc >= 30)
     # 0=Both non-forest, 1=Both forest, 2=Hansen ONLY (monoculture mirage!), 3=JRC ONLY
@@ -260,7 +260,7 @@ hansen_nonfor_ha = [float(((h_tc < t) & valid_h).sum()) * pixel_ha for t in thre
 # 2. Equal-area KLHK 2024 land-cover breakdown across AOI
 lc_ea = klhk_lc.to_crs("EPSG:6933").copy()
 lc_ea["area_ha"] = lc_ea.geometry.area / 10_000.0
-lc_col = next((c for c in ["legenda", "kelas", "class_name", "lc_name", "pl2024_id", "lc_code"] if c in lc_ea.columns), [c for c in lc_ea.columns if c != "geometry"][0])
+lc_col = next((c for c in ["KELAS_PL", "legenda", "kelas", "class_name", "lc_name", "pl2024_id", "lc_code"] if c in lc_ea.columns), [c for c in lc_ea.columns if c != "geometry"][0])
 lc_top = lc_ea.groupby(lc_col)["area_ha"].sum().sort_values(ascending=False).head(8)
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.3))

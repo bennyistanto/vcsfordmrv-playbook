@@ -161,9 +161,21 @@ def draft_nprt_v5_natural_risk_profile(
     fire = hist_summary.fire_forensics
     en = hist_summary.el_nino_replay
 
-    # 1. Fire Risk Screening Tier
-    burn_freq = fire.get("fire_return_frequency_pct_years")
-    worst_pct = en.get("worst_historical_burn_pct_of_aoi")
+    # 1. Fire Risk Screening Tier: project parcels plus contagion buffer when staged (audit M35-05);
+    # the whole-AOI statistics remain as landscape context. Thresholds are playbook heuristics.
+    pff = getattr(hist_summary, "parcel_fire_frequency", None) or {}
+    pz = pff.get("project_zone") if isinstance(pff, dict) else None
+    if pz:
+        burn_freq = pz.get("fire_return_frequency_pct_years")
+        worst_pct = pz.get("max_annual_burned_pct_of_zone")
+        fire_basis = (
+            f"project parcels {pff.get('project_parcel_ids')} plus {pff.get('contagion_buffer_m'):.0f} m buffer "
+            f"({pz.get('zone_area_ha')} ha, {pz.get('first_year')}-{pz.get('last_year')})"
+        )
+    else:
+        burn_freq = fire.get("fire_return_frequency_pct_years")
+        worst_pct = en.get("worst_historical_burn_pct_of_aoi")
+        fire_basis = "whole AOI (no parcel burn stack or parcels available)"
     if burn_freq is None or worst_pct is None:
         fire_tier = "INSUFFICIENT_DATA"
     elif float(burn_freq) >= 50.0 or float(worst_pct) >= 5.0:
@@ -216,9 +228,16 @@ def draft_nprt_v5_natural_risk_profile(
         "natural_risk_tiers": {
             "fire_risk": {
                 "tier": fire_tier,
+                "basis": fire_basis,
+                "thresholds": "HIGH if burn-year frequency >= 50% or worst annual burned share >= 5%; MODERATE at 20% / 1% (playbook heuristics, not NPRT values)",
                 "evidence": {
                     "fire_return_frequency_pct_years": burn_freq,
-                    "worst_historical_burn_pct_of_aoi": worst_pct,
+                    "worst_annual_burned_pct_of_zone": worst_pct,
+                    "mean_return_interval_years": pz.get("mean_return_interval_years") if pz else None,
+                    "burn_years": pz.get("burn_years") if pz else None,
+                    "lower_bound_years_fire_season_unmapped": pz.get("lower_bound_years_fire_season_unmapped") if pz else None,
+                    "aoi_fire_return_frequency_pct_years": fire.get("fire_return_frequency_pct_years"),
+                    "aoi_worst_historical_burn_pct": en.get("worst_historical_burn_pct_of_aoi"),
                     "non_drought_burn_share_pct": fire.get("non_drought_burn_share_pct"),
                 },
             },
@@ -273,7 +292,8 @@ def run_climate_stress_tests(
     fire = hist_summary.fire_forensics
     sp_burn = hist_summary.spatial_burn_forensics
     pr_agr = hist_summary.precip_source_agreement
-    obs_base = hist_summary.observed_baseline_2000_2014
+    obs_base = hist_summary.observed_baseline_cmip6_window
+    obs_period = obs_base.get("period") or "n/a"
     hl = longevity_summary["headlines"]
 
     # 1. ST-03-EL-NINO-REPLAY (heuristic landscape burn-scale check; explicitly NOT a Verra compliance rule)
@@ -315,22 +335,20 @@ def run_climate_stress_tests(
 
     # 2. ST-03-MONITORING-PERIOD-BURN-GUARD (surfaces live monitoring-period burns immediately)
     mon_burn = mon.get("total_burned_ha")
-    mon_drought_m = int(mon.get("drought_months_spi3_le_neg1", 0))
+    # One drought rule everywhere: SPI-3 <= -1 OR VPD z >= 1 (the MECE partition's rule).
+    mon_drought_m = int(mon.get("drought_months_spi_or_vpd_rule", 0))
+    mon_drought_ha = mon.get("burned_ha_in_drought_rule_months") or 0.0
     if mon_burn is None:
         mon_status = "WARN"
         mon_interp = "Monitoring-period burned area unavailable; verify active fire records manually."
-    elif mon_burn > 0.0 and mon_drought_m == 0:
-        mon_status = "WARN"
-        mon_interp = (
-            f"Detected {mon_burn:.1f} ha burned inside AOI during monitoring period ({mon['window']}) "
-            f"with 0 SPI-3 drought months (min SPI-3={mon['min_spi_3']}); note that "
-            f"{mon.get('burned_ha_in_drought_rule_months')} ha fell in months meeting the module's own "
-            f"SPI-or-VPD drought rule ({mon.get('drought_months_spi_or_vpd_rule')} months). Cross-check against project parcels "
-            "in Module 05 for potential avoidable reversal or leakage-belt clearing."
-        )
     elif mon_burn > 0.0:
         mon_status = "WARN"
-        mon_interp = f"Detected {mon_burn:.1f} ha burned inside AOI during monitoring period ({mon['window']}); verify parcel overlap."
+        mon_interp = (
+            f"Detected {mon_burn:.1f} ha burned inside AOI during monitoring period ({mon['window']}); "
+            f"{mon_drought_ha:.1f} ha fell in the {mon_drought_m} drought month(s) (SPI-3 <= -1 OR VPD z >= 1) and "
+            f"{mon_burn - mon_drought_ha:.1f} ha outside them (min SPI-3={mon['min_spi_3']}). Cross-check against "
+            "project parcels in Module 05 for potential avoidable reversal or leakage-belt clearing."
+        )
     else:
         mon_status = "PASS"
         mon_interp = f"Zero MODIS MCD64A1 burned area detected during monitoring period ({mon['window']})."
@@ -343,7 +361,7 @@ def run_climate_stress_tests(
             "observed_value": {
                 "monitoring_window": mon["window"],
                 "monitoring_burned_ha": mon_burn,
-                "monitoring_drought_months_spi3": mon_drought_m,
+                "monitoring_drought_months_spi3_only": int(mon.get("drought_months_spi3_le_neg1", 0)),
                 "monitoring_drought_months_spi_or_vpd_rule": mon.get("drought_months_spi_or_vpd_rule"),
                 "monitoring_burned_ha_in_drought_rule_months": mon.get("burned_ha_in_drought_rule_months"),
                 "monitoring_min_spi3": mon["min_spi_3"],
@@ -457,7 +475,7 @@ def run_climate_stress_tests(
         }
     )
 
-    # 5. ST-03-CMIP6-BASELINE-BIAS (0.25 deg CCKP single-cell baseline vs local 2000-2014 ERA5/CHIRPS)
+    # 5. ST-03-CMIP6-BASELINE-BIAS (0.25 deg CCKP single-cell baseline vs local ERA5/CHIRPS, same window)
     cckp_tas = hl.get("baseline_tas_c")
     cckp_pr = hl.get("baseline_pr_mm")
     obs_tas = obs_base.get("era5_mean_temp_c")
@@ -477,24 +495,26 @@ def run_climate_stress_tests(
     elif (tas_bias is not None and abs(tas_bias) > 0.5) or (pr_bias_pct is not None and abs(pr_bias_pct) > 10.0):
         bias_status = "WARN"
         bias_interp = (
-            f"Moderate CCKP 0.25 deg baseline offset vs local 2000-2014 ERA5/CHIRPS (tas={tas_bias} C, "
+            f"Moderate CCKP 0.25 deg baseline offset vs local {obs_period} ERA5/CHIRPS (tas={tas_bias} C, "
             f"pr={pr_bias_pct}%); nonlinear absolute thresholds like hd35 are sensitive to single-cell bias."
         )
     else:
         bias_status = "PASS"
-        bias_interp = f"CCKP baseline agrees closely with local 2000-2014 ERA5/CHIRPS (tas={tas_bias} C, pr={pr_bias_pct}%)."
+        bias_interp = f"CCKP baseline agrees closely with local {obs_period} ERA5/CHIRPS (tas={tas_bias} C, pr={pr_bias_pct}%)."
 
     checks.append(
         {
             "check_id": "ST-03-CMIP6-BASELINE-BIAS",
-            "attack_vector": "0.25-deg CCKP single-cell baseline bias vs local 2000-2014 ERA5-Land & CHIRPS",
+            "attack_vector": f"0.25-deg CCKP single-cell baseline bias vs local {obs_period} ERA5-Land & CHIRPS",
             "status": bias_status,
             "observed_value": {
                 "cckp_baseline_tas_c": cckp_tas,
-                "obs_2000_2014_era5_tas_c": obs_tas,
+                "obs_period": obs_period,
+                "obs_matches_cmip6_window": obs_base.get("matches_cmip6_window"),
+                "obs_era5_tas_c": obs_tas,
                 "tas_bias_c": tas_bias,
                 "cckp_baseline_pr_mm": cckp_pr,
-                "obs_2000_2014_chirps_pr_mm": obs_pr,
+                "obs_chirps_pr_mm": obs_pr,
                 "pr_bias_pct": pr_bias_pct,
             },
             "threshold": {"warn_abs_tas_bias_c": 0.5, "fail_abs_tas_bias_c": 1.5, "warn_abs_pr_bias_pct": 10.0},
@@ -539,7 +559,28 @@ def run_climate_stress_tests(
     unmapped_m = int(getattr(hist_summary, "unmapped_burn_months", 0))
     unmapped_years = list(getattr(hist_summary, "fire_season_unmapped_years", []))
     prims_ratio = sp_burn.get("prims_to_mcd64a1_2015_2019_ratio") if sp_burn else None
-    fire_comp_status = "FAIL" if (prims_ratio is not None and prims_ratio >= 2.0) else "WARN"
+    viirs_x = getattr(hist_summary, "viirs_burned_area_crosscheck", None) or {}
+    viirs_note = (
+        f" VIIRS VNP64A1 burned area {viirs_x['years'][0]}-{viirs_x['years'][1]} totals {viirs_x['vnp64a1_total_ha']:,.0f} ha vs "
+        f"MCD64A1 {viirs_x['mcd64a1_total_ha']:,.0f} ha; years burned only in VIIRS: {viirs_x['years_burned_only_in_vnp64a1'] or 'none'}, "
+        f"only in MODIS: {viirs_x['years_burned_only_in_mcd64a1'] or 'none'}."
+        if viirs_x
+        else ""
+    )
+    firms = getattr(hist_summary, "firms_active_fire", None) or {}
+    firms_note = (
+        f" FIRMS VIIRS 375 m: {firms['detections_used']:,} detections {firms['years'][0]}-{firms['years'][1]} "
+        f"(peak {firms['peak_year']}: {firms['peak_year_detections']:,}); years with detections but no MCD64A1 burned area: "
+        f"{firms['years_with_detections_but_no_mcd64a1_burn'] or 'none'}; Spearman vs MCD64A1 = {firms['spearman_detections_vs_mcd64a1_ha']}."
+        if firms
+        else ""
+    )
+    if prims_ratio is not None and prims_ratio >= 2.0:
+        fire_comp_status = "FAIL"
+    elif firms and missing_m == 0 and unmapped_m == 0:
+        fire_comp_status = "PASS"
+    else:
+        fire_comp_status = "WARN"
     checks.append(
         {
             "check_id": "ST-03-FIRE-DATA-COMPLETENESS",
@@ -549,7 +590,12 @@ def run_climate_stress_tests(
                 "missing_mcd64a1_months": missing_m,
                 "unmapped_mcd64a1_months_low_valid_data": unmapped_m,
                 "years_with_unmapped_fire_season_month": unmapped_years,
-                "viirs_375m_active_fire_included": False,
+                "viirs_375m_active_fire_included": bool(firms),
+                "viirs_375m_detections_used": firms.get("detections_used"),
+                "years_with_viirs_375m_detections_but_no_mcd64a1_burn": firms.get("years_with_detections_but_no_mcd64a1_burn"),
+                "viirs_vnp64a1_burned_area_included": bool(viirs_x),
+                "vnp64a1_to_mcd64a1_ratio": viirs_x.get("vnp64a1_to_mcd64a1_ratio"),
+                "years_burned_only_in_vnp64a1": viirs_x.get("years_burned_only_in_vnp64a1"),
                 "prims_to_mcd64a1_2015_2019_ratio": prims_ratio,
             },
             "threshold": {
@@ -559,12 +605,12 @@ def run_climate_stress_tests(
             },
             "interpretation": (
                 f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s); fire-season "
-                f"months are unmapped in {unmapped_years or 'no'} year(s), so those annual totals are lower bounds. It lacks VIIRS 375 m ignitions, and AOI-clipped "
+                f"months are unmapped in {unmapped_years or 'no'} year(s), so those annual totals are lower bounds. {'VIIRS 375 m active fires are included; ' if firms else 'It lacks VIIRS 375 m ignitions, and '}AOI-clipped "
                 f"PRIMS 2015-2019 burn scars are {prims_ratio}x larger than MODIS MCD64A1 (indicating severe "
-                "500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification."
+                "500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification." + viirs_note + firms_note
                 if prims_ratio is not None
                 else f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s) and omits sub-25 ha agricultural ignitions; "
-                "supplement with VIIRS 375 m FIRMS active fires during formal reversal investigations."
+                + ("VIIRS 375 m FIRMS active fires are included below." if firms else "supplement with VIIRS 375 m FIRMS active fires during formal reversal investigations.") + viirs_note + firms_note
             ),
         }
     )

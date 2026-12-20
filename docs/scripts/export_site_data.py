@@ -97,6 +97,7 @@ def export_site_data() -> dict[str, Any]:
         "forest_def_drift_pct",
         "klhk_2024_code",
         "monoculture_pct",
+        "managed_forest_proxy_pct",
         "si_2023",
         "si_2024",
         "delta_si",
@@ -279,6 +280,17 @@ def export_site_data() -> dict[str, Any]:
                     clip_bbox=None,
                     simplify_tol_deg=0.012,
                 )
+            # Extension A locator: Central Kalimantan (BPS province code 62) regencies, same BIG source.
+            kalteng_kab = kab[kab["a1bps"].astype(str).str.strip() == "62"].copy()
+            if not kalteng_kab.empty:
+                kalteng_kab["name"] = kalteng_kab["a2name"].astype(str).str.replace(r"\s+", " ", regex=True).str.strip()
+                stats["kalteng_wrc_ccb/kalteng_kabkota.geojson"] = _simplify_to_geojson(
+                    kalteng_kab,
+                    DOCS_DATA_DIR / "kalteng_wrc_ccb" / "kalteng_kabkota.geojson",
+                    keep_cols=["name", "a2bps"],
+                    clip_bbox=None,
+                    simplify_tol_deg=0.012,
+                )
         if prov_files:
             prov = gpd.read_parquet(prov_files[0])
             sumatra_codes = {"11", "12", "13", "14", "15", "16", "17", "18", "19", "21"}
@@ -423,6 +435,28 @@ def export_site_data() -> dict[str, Any]:
     sum_path = DOCS_DATA_DIR / "summary.json"
     sum_path.write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     stats["summary.json"] = {"size_kb": round(sum_path.stat().st_size / 1024.0, 1)}
+
+    # 6. SYNTHETIC DEMO (evidence class `synthetic_demo`): kept in its own folder, never merged into summary.json,
+    # so it cannot enter check totals or Decision Brief headline numbers.
+    synth_report = REPO_ROOT / "outputs" / "synthetic_demo" / "02_eo_biophysical" / "twin_track_report.json"
+    synth_csv = REPO_ROOT / "synthetic_demo" / "jambi_vm0047_field_plots_synthetic.csv"
+    if synth_report.exists() and synth_csv.exists():
+        synth_dir = DOCS_DATA_DIR / "jambi_vm0047_synthetic_demo"
+        synth_dir.mkdir(parents=True, exist_ok=True)
+        rep = json.loads(synth_report.read_text(encoding="utf-8"))
+        eq28_check = next(c for c in rep["stress_test"]["checks"] if c["check_id"] == "ST-02-VM0047-UNCERTAINTY-EQ28")
+        meta = json.loads(synth_csv.with_suffix(".json").read_text(encoding="utf-8"))
+        meta.pop("generated_at_utc", None)
+        demo = {
+            "evidence_class": "synthetic_demo",
+            "warning": meta["warning"],
+            "eq28": rep["claim"]["metrics"]["vm0047_uncertainty_eq28"],
+            "eq28_check": eq28_check,
+            "generation": meta,
+        }
+        (synth_dir / "eq28_demo.json").write_text(json.dumps(demo, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        pd.read_csv(synth_csv).to_csv(synth_dir / "field_plots_synthetic.csv", index=False)
+        stats["jambi_vm0047_synthetic_demo"] = {"files": 2}
 
     total_kb = sum(p.stat().st_size for p in DOCS_DATA_DIR.glob("*") if p.is_file()) / 1024.0
     return {"exported": stats, "docs_data_total_mb": round(total_kb / 1024.0, 3)}

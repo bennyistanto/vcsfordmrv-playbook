@@ -101,7 +101,7 @@ def _dominant_forest_estate_class(
     unit_geom_ea: Any,
     kh_gdf_ea: gpd.GeoDataFrame | None,
 ) -> tuple[str | None, dict[str, float]]:
-    """Return dominant KLHK Kawasan Hutan class and full % area composition per class."""
+    """Return dominant Kemenhut (formerly KLHK) Kawasan Hutan class and full % area composition per class."""
     if unit_geom_ea is None or unit_geom_ea.is_empty or unit_geom_ea.area <= 0.0:
         return None, {}
     if kh_gdf_ea is None or kh_gdf_ea.empty or "kh_code" not in kh_gdf_ea.columns:

@@ -1,4 +1,4 @@
-# Declarative Dataset Catalog — Case Study 2: Central Kalimantan Peatland Rewetting (WRC + CCB)
+# Declarative Dataset Catalog - Case Study 2: Central Kalimantan Peatland Rewetting (WRC + CCB)
 # AOI: Pulang Pisau / Jabiren Raya (Ex-Mega Rice Project Block C, KHG Kahayan-Sebangau)
 # All relative `bundled_path` entries resolve from the repository root (`data/aois/kalteng_wrc_ccb/`).
 
@@ -14,9 +14,9 @@ datasets:
     cloud_fallback: "https://www.geoboundaries.org/api/current/gbOpen/IDN/ADM2/"
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2023-2026"
+    temporal_coverage: "BIG June 2026 edition (desa/kecamatan 20260601; BIG labels these boundaries indicative)"
     license: "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)"
-    compliance_level: "audit_ready"
+    compliance_level: "screening_proxy"
     note: "BIG administrative boundaries supply jurisdictional context only; VCS v5 submission requires parcel-level legal boundaries."
     modules: ["06_peatland_wrc_ccb"]
 
@@ -42,15 +42,15 @@ datasets:
     cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2017-2024"
+    temporal_coverage: "2019 (attribute tahun)"
     license: "Indonesian Government Public Spatial Data (BBSDLP Kementan / KLHK; accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    compliance_level: "screening_proxy"
     note: "Cross-checked against PRIMS BRGM via exact equal-area symmetric difference. Note: PRIMS BRGM and BBSDLP 1:50k share national peat-soil lineage in Central Kalimantan, so low drift (~0.04%) reflects shared mapping origin rather than independent field validation."
     modules: ["06_peatland_wrc_ccb"]
 
   peat_rewetting_infra:
     domain: "peatland"
-    description: "PRIMS BRGM 3R rewetting infrastructure (KSE canal blocks, SBO boreholes), GWL telemetry stations, KHG boundaries, hydrological block models, and DMPG peat-care villages"
+    description: "PRIMS BRGM 3R rewetting infrastructure (KSE canal blocks, SBO boreholes), GWL telemetry station locations (no readings bundled), KHG boundaries, hydrological block models, and DMPG peat-care villages"
     bundled_path: "data/aois/kalteng_wrc_ccb/peatland/peat_rewetting_infra.parquet"
     local_env_var: "VCS_LOCAL_PEAT_DIR"
     cloud_fallback: "https://prims.brgm.go.id/"
@@ -59,7 +59,7 @@ datasets:
     temporal_coverage: "2017-2025"
     license: "PRIMS BRGM Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
     compliance_level: "forensic_signal"
-    note: "Maps built BRGM 3R rewetting assets, telemetry locations, and DMPG community designations. Presence of a canal block symbol in PRIMS NEVER proves physical structural integrity or sustained water-table lift (-0.40 m PP 57/2016) without field inspections and continuous dipwell/piezometer time series."
+    note: "Maps built BRGM 3R rewetting assets, telemetry station locations (no readings), and DMPG community designations. Presence of a canal block symbol in PRIMS NEVER proves physical structural integrity or sustained water-table lift (-0.40 m PP 57/2016) without field inspections and continuous dipwell/piezometer time series."
     modules: ["06_peatland_wrc_ccb"]
 
   klhk_landcover_2024:
@@ -71,8 +71,8 @@ datasets:
     format: "geoparquet"
     crs: "EPSG:4326"
     temporal_coverage: "2024"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    license: "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)"
+    compliance_level: "screening_proxy"
     note: "National land-cover baseline separating peat swamp forest, swamp shrubland (semak belukar rawa), burned/open land, and smallholder agriculture."
     modules: ["06_peatland_wrc_ccb"]
 
@@ -96,22 +96,22 @@ datasets:
     description: "Sentinel-1 C-band SAR (VV, VH linear-power composites) for cloud-penetrating peat inundation and soil-moisture screening"
     bundled_path: "data/aois/kalteng_wrc_ccb/eo/sentinel1_rtc_composites.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc"
+    cloud_fallback: "gee:COPERNICUS/S1_GRD"  # MPC sentinel-1-rtc is gamma0 RTC, a different product: not a drop-in fallback
     format: "cog"
     crs: "EPSG:32750"
     resolution_m: 30
     temporal_coverage: "2023-2024"
     license: "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)"
     compliance_level: "screening_proxy"
-    note: "C-band SAR VV/VH backscatter responds to surface inundation and canopy moisture but saturates in dense peat-swamp forest; strictly screening_proxy until calibrated against local BRGM GWL piezometers."
+    note: "C-band SAR VV/VH backscatter responds to surface inundation and canopy moisture but saturates in dense peat-swamp forest; strictly screening_proxy until calibrated against local BRGM GWL piezometers. Staged from DESCENDING relative orbit 3 (4-6 scenes/yr; the only orbit covering the whole AOI) only (`aoi.s1_orbit` in the project config, audit DP-11), so every year shares one look direction and incidence angle."
     modules: ["06_peatland_wrc_ccb"]
 
   jrc_tmf:
     domain: "eo"
-    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023) for Pulang Pisau / Sebangau peatland"
+    description: "EC JRC Tropical Moist Forests annual change stack (2014-2023 bands of the v1_2025 release) for Pulang Pisau / Sebangau peatland"
     bundled_path: "data/aois/kalteng_wrc_ccb/eo/jrc_tmf_annual.tif"
     local_env_var: "VCS_LOCAL_EO_DIR"
-    cloud_fallback: "gee:projects/JRC/TMF/v1_2023/AnnualChanges"
+    cloud_fallback: "gee:projects/JRC/TMF/v1_2025/AnnualChanges"
     format: "cog"
     crs: "EPSG:4326"
     resolution_m: 30
@@ -140,19 +140,33 @@ datasets:
       copdem: "EGM2008"
     license: "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)"
     compliance_level: "screening_proxy"
-    note: "Empirically aligned to COPDEM EGM2008 (+1.9404 m median offset, 0.0 m residual median bias; overlap RMSE 5.79 m reflects COPDEM DSM canopy elevation vs. GEM-15 bare-earth DTM over dense peat-swamp forest). Airborne LiDAR or RTK-GNSS leveling is still required for millimeter-scale subsidence and canal-crest engineering."
+    note: "GEM-15 v1.1 and COPDEM GLO-30 are both on EGM2008, so no datum shift is applied; the COPDEM minus GEM-15 difference over land is canopy, not datum. Land voids use a delta surface fill (COPDEM plus the GEM-15 minus COPDEM offset interpolated from the void edge, floored at the AOI's 0.1th-percentile GEM-15 land height), so void pixels carry no canopy height; water takes COPDEM. Airborne LiDAR or RTK-GNSS leveling is still required for millimeter-scale subsidence and canal-crest engineering."
     modules: ["06_peatland_wrc_ccb"]
+
+  firms_viirs_snpp_375m:
+    domain: "climate"
+    description: "NASA FIRMS VIIRS S-NPP 375 m active-fire detections (one row per detection: latitude, longitude, acq_date, acq_time, confidence l/n/h, frp, daynight, type) inside the AOI box, 2012-01-20 to 2025-12-31"
+    bundled_path: "data/aois/kalteng_wrc_ccb/climate/firms_viirs_snpp_375m.parquet"
+    local_env_var: "VCS_LOCAL_FIRMS_DIR"
+    cloud_fallback: "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/"
+    format: "parquet"
+    crs: "EPSG:4326"
+    temporal_coverage: "2012-01-20 to 2025-12-31 (yearly country archive files)"
+    license: "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008"
+    compliance_level: "screening_proxy"
+    note: "Point detections of active fire at overpass time, not burned area. Counted per year against MODIS MCD64A1 in ST-03-FIRE-DATA-COMPLETENESS. Staged with --layers local_firms_viirs from viirs-snpp_<year>_<Country>.csv (no MAP_KEY needed for the yearly archives)."
+    modules: ["03_climate_risk"]
 
   climate_historical_fire:
     domain: "climate"
-    description: "Monthly ERA5-Land, CHIRPS rainfall, and MODIS MCD64A1 burned area (2000-2025) over Pulang Pisau Block C"
+    description: "Monthly ERA5-Land, CHIRPS v3 rainfall, and MODIS MCD64A1 burned area with VIIRS VNP64A1 (2012+) as a cross-check (2000-2025) over Pulang Pisau Block C"
     bundled_path: "data/aois/kalteng_wrc_ccb/climate/historical_climate_fire.parquet"
     local_env_var: "VCS_LOCAL_EO_DIR"
     cloud_fallback: "gee:ECMWF/ERA5_LAND/MONTHLY_AGGR"
     format: "parquet"
     crs: "EPSG:4326"
     temporal_coverage: "2000-2025"
-    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction"
+    license: "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse"
     compliance_level: "forensic_signal"
     note: "Captures 2002/2006/2015/2019/2023 El Nino peat-fire spikes to stress-test WRC permanence and NPRT fire-buffer assumptions."
     modules: ["06_peatland_wrc_ccb"]
@@ -193,9 +207,9 @@ datasets:
     cloud_fallback: "https://sigap.kehutanan.go.id/"  # geoportal.menlhk.go.id no longer resolves (checked 2026-12-19)
     format: "geoparquet"
     crs: "EPSG:4326"
-    temporal_coverage: "2025"
-    license: "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)"
-    compliance_level: "audit_ready"
+    temporal_coverage: "Kemenhut KWS_HUTAN_AR_250K_062025 (1:250,000, June 2025 release); feature remarks cite the 2020 Peta Perkembangan Pengukuhan Kawasan Hutan"
+    license: "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 529/Menhut-II/2012 (25 Sep 2012, Central Kalimantan). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)"
+    compliance_level: "screening_proxy"
     note: "Authoritative statutory forest-estate designations; critical for testing CCB biodiversity overlap (Taman Nasional), PP 57/2016 regulatory additionality (Hutan Lindung), and village land rights (APL)."
     modules: ["06_peatland_wrc_ccb"]
 
@@ -215,7 +229,7 @@ datasets:
 
   worldpop_population_2024:
     domain: "socio"
-    description: "WorldPop 100 m settlement-constrained population counts (2024, mass-conserving) clipped to Block C + 5 km buffer"
+    description: "WorldPop 100 m settlement-constrained population counts (2024, zero-filled) clipped to Block C + 5 km buffer"
     bundled_path: "data/aois/kalteng_wrc_ccb/socio/worldpop_2024.tif"
     local_env_var: "VCS_LOCAL_SOCIO_DIR"
     cloud_fallback: "gee:WorldPop/GP/100m/R2025A/v1/pop"

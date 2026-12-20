@@ -40,10 +40,12 @@ Geospatial carbon claims fail at validation for two surprisingly elementary reas
    A_p = \frac{1}{10{,}000} \iint_{\Omega_p^{\text{(6933)}}} dA, \qquad f_{\text{peat},p} = 100\% \times \frac{A\!\left(\Omega_p^{\text{(6933)}} \cap (\Omega_{\text{PRIMS}} \cup \Omega_{\text{KLHK}})\right)}{A_p}
    \]
 
-2. **Vertical Datum Check and DEM Void Fill (GEM-15 + COPDEM GLO-30):** GEM-15 v1.1 and Copernicus GLO-30 are both referenced to the `EGM2008` geoid (their Earth Engine catalog pages, checked 2026-12-19), so the datum shift is \(\Delta z_{\text{datum}} = 0\). Copernicus GLO-30 is a **surface** model (DSM) while the GEM-15 `dtm` band is bare earth, so their median difference measures canopy and buildings, not datum. COPDEM is used only to fill GEM-15 voids and water pixels:
+2. **Vertical Datum Check and DEM Void Fill (GEM-15 + COPDEM GLO-30):** GEM-15 v1.1 and Copernicus GLO-30 are both referenced to the `EGM2008` geoid (their Earth Engine catalog pages, checked 2026-12-19), so the datum shift is \(\Delta z_{\text{datum}} = 0\). Copernicus GLO-30 is a **surface** model (DSM) while the GEM-15 `dtm` band is bare earth, so their median difference measures canopy and buildings, not datum. COPDEM fills water pixels directly. A GEM-15 land void cannot take raw COPDEM, because that would put canopy-top heights into a bare-earth layer, so voids get a **delta surface fill** [@luedeling2007]: the bare-earth-minus-surface offset \(\delta = z_{\text{GEM15}} - z_{\text{COP}}\) is interpolated from the void edge (inverse-distance weights) and added back to COPDEM, floored at the AOI's 0.1th-percentile GEM-15 land height \(z_{\text{floor}}\) so river-bank voids cannot drop below the water:
    \[
-   z_{\text{fused}}(x) = \begin{cases} z_{\text{GEM15,DTM}}(x), & x \in \text{valid GEM-15, not water} \\ z_{\text{COP}}(x), & x \in \text{void / water} \end{cases}
+   z_{\text{fused}}(x) = \begin{cases} z_{\text{GEM15,DTM}}(x), & x \in \text{valid GEM-15, not water} \\ z_{\text{COP}}(x), & x \in \text{water} \\ \max\big(z_{\text{COP}}(x) + \hat{\delta}(x),\ \min(z_{\text{COP}}(x), z_{\text{floor}})\big), & x \in \text{land void} \end{cases}
    \]
+
+   *Why not raw COPDEM or a canopy cap? (measured at staging, `stage_gee_topography_gem15_copdem`):* land voids are 0.5-1.4% of each AOI. In a hold-out test, artificial voids punched into valid GEM-15 land and scored against the true GEM-15 heights give an RMSE of 0.8 m (Jambi), 0.8 m (Kalteng), 1.2 m (Kenya) and 3.8 m (Berau) for the delta fill, against 5.0 / 6.4 / 5.5 / 18.4 m for raw COPDEM, which sits +2.4 to +16.8 m above the ground. Capping the subtracted offset at today's Meta canopy height did worse in every canopy class, because COPDEM (TanDEM-X, 2011-2015) still carries canopy that has since been cleared. FABDEM, a machine-learned bare-earth COPDEM [@hawker2022_fabdem], is downloaded at staging only as a comparison: it is CC BY-NC-SA 4.0, so none of its pixels are bundled, and on the same hold-out it sits +1.2 to +1.4 m above the GEM-15 ground in the three lowland AOIs (RMSE 2.3-4.5 m; 7.3 m in Berau). The 100 km donor points are sampled in Earth Engine, where this fill is too slow over the whole region, so there land voids are left empty: each 30 m block averages only its valid GEM-15 ground pixels, and a point whose block is entirely void has no elevation and leaves the donor pool.
 
 ### How to Solve It (Step-by-Step)
 1. **Repair topology first:** Pass every candidate polygon through `shapely.validation.make_valid()`, drop degenerate lines/points (`area == 0`), and verify zero self-intersections before exporting submission boundaries in `EPSG:4326`.
@@ -57,7 +59,7 @@ Geospatial carbon claims fail at validation for two surprisingly elementary reas
 ## 2. Linear-Power Radar Fusion & `VM0047` Dynamic Control Matching (`Module 02`)
 
 ### Concept & Problem
-Humid tropical forests sit under persistent cloud cover, and optical greenness (`NDVI`/`EVI`) saturates over dense canopies and confuses lush weeds or oil palm with native woody regrowth. **Sentinel-1 C-band SAR** penetrates clouds and senses physical woody structure, *but* radar backscatter is stored in logarithmic decibels (`dB`). Averaging `dB` values directly computes a geometric mean instead of an arithmetic power mean (Jensen's inequality), systematically underestimating biomass in mixed forest/water pixels by up to **`-3.6 dB`**.
+Humid tropical forests sit under persistent cloud cover, and optical greenness (`NDVI`/`EVI`) saturates over dense canopies and confuses lush weeds or oil palm with native woody regrowth. **Sentinel-1 C-band SAR** penetrates clouds and senses physical woody structure, *but* radar backscatter is stored in logarithmic decibels (`dB`). Averaging `dB` values directly computes a geometric mean instead of an arithmetic power mean (Jensen's inequality), systematically underestimating backscatter (not biomass directly) in mixed forest/water pixels by up to **`3.8 dB`** (the worst case in the chart below, at about `30%` forest).
 
 ### Governing Equations
 
@@ -65,6 +67,11 @@ Humid tropical forests sit under persistent cloud cover, and optical greenness (
    \[
    \bar{\sigma}_{\text{dB}} = 10 \log_{10}\!\left(\frac{1}{n}\sum_{i=1}^{n} 10^{\sigma_{\text{dB},i}/10}\right), \qquad \text{RVI} = \frac{4\,\gamma_{\text{VH}}}{\gamma_{\text{VV}} + \gamma_{\text{VH}}}
    \]
+   `RVI` is kept unclipped. With \(q = \gamma_{\text{VH}}/\gamma_{\text{VV}}\), \(\text{RVI} = 4q/(1+q)\) equals `1` at \(q = 1/3\) and `2` at \(q = 1\); 11.3% (2023) and 9.0% (2024) of valid Jambi pixels lie above `1`. The Stocking Index uses it as is:
+   \[
+   \text{SI} = 0.5\,\operatorname{clip}(\text{EVI}, 0, 1) + 0.5\,\text{RVI}
+   \]
+   so `SI` can exceed `1` where `RVI` does. An earlier version clipped `RVI` at `1`, which erased any change in those pixels (audit MA-20). Rescaling to `RVI / 2` would keep `SI` within `[0, 1]`, but it halves the radar weight: on Jambi the standard deviation of the 2023-2024 change is `0.076` for `EVI`, `0.098` for `RVI` and `0.049` for `RVI / 2`. The playbook keeps the original 50/50 weighting.
 
 2. **VM0047 k-NN Optimal Matching Without Replacement & Covariate Balance (`SMD`):** Each project plot \(i\) with covariate vector \(\mathbf{x}_i\) is matched to \(k\) control plots by minimizing total Mahalanobis distance under the constraint that **no control plot is used more than once** (VM0047 v1.1 A1.4 Step 2(3)); the playbook solves this as an assignment problem with each project plot replicated \(k\) times. Within a matched set, control weights follow Eq. A1 as printed, \(W_{ij} = e^{-d_{ij}} / \sum_j e^{-d_{ij}}\):
    \[
@@ -85,7 +92,7 @@ sarBiasData = d3.range(0, 105, 5).map(fForest => {
   const trueDb = 10 * Math.log10(linAvg);
   return [
     {fForest, method: "Exact Linear-Power Average (Used Here)", db: trueDb},
-    {fForest, method: "Biased Naive dB Average (Error up to -3.6 dB)", db: naiveDb}
+    {fForest, method: "Biased Naive dB Average (Error up to 3.8 dB)", db: naiveDb}
   ];
 }).flat()
 
@@ -93,27 +100,27 @@ withDownload(Plot.plot({
   width: Math.min(width, 760), height: 255, marginLeft: 55,
   x: {label: "Forest Fraction Inside Mixed 250 m Cell (%)", grid: true},
   y: {label: "Aggregated Sentinel-1 VH Backscatter (dB)", grid: true},
-  color: {legend: true, domain: ["Exact Linear-Power Average (Used Here)", "Biased Naive dB Average (Error up to -3.6 dB)"], range: ["#2d6a4f", "#b91c1c"]},
+  color: {legend: true, domain: ["Exact Linear-Power Average (Used Here)", "Biased Naive dB Average (Error up to 3.8 dB)"], range: ["#2d6a4f", "#b91c1c"]},
   marks: [
     Plot.lineY(sarBiasData, {x: "fForest", y: "db", stroke: "method", strokeWidth: 2.5, tip: true})
   ]
-}), "methods-sar-linear-vs-db-bias", "Mixing open water (-22 dB) and woody forest (-10 dB): naive dB averaging systematically underestimates woody backscatter by up to -3.6 dB.")
+}), "methods-sar-linear-vs-db-bias", "Mixing open water (-22 dB) and woody forest (-10 dB): naive dB averaging underestimates the mixed-pixel backscatter by up to 3.8 dB (at about 30% forest).")
 ```
 
 ### How to Solve It (Step-by-Step)
 1. Decode integer COGs (`0.0001` optical reflectance, `0.01 dB` SAR) and mask clouds/nodata (`-9999`) before any arithmetic.
 2. Transform SAR bands into linear power, aggregate or reproject with bilinear/average resampling, compute `RVI`, and convert back to `dB` only for storage/plotting.
-3. Exclude peatland, project buffer zones, and monocultures from the control pool; standardize covariates; solve the \(k = 3\) optimal assignment without replacement; verify \(|\text{SMD}_m| \le 0.25\) on every covariate (target \(\le 0.10\)).
+3. Exclude peatland, project buffer zones, and oil palm (Descals et al. 2024 v1_2 [@descals2024]) from the control pool; standardize covariates; solve the \(k = 3\) optimal assignment without replacement; verify \(|\text{SMD}_m| \le 0.25\) on every covariate (target \(\le 0.10\)).
 4. Fit the project and control SI slopes, apply the Z test and Eq. A8, and report whether Table A2's historic SI covariates are available.
 
-**Worked Jambi Result:** `40` auto-generated demonstration plots are matched to `120` distinct controls (`k = 3`, maximum reuse `1`), but post-match \(|\text{SMD}|\) on elevation is still `2.23`. The project SI slope is `+0.0064` (SE `0.0150`), the control slope `-0.0072` (\(p = 0.34\), so set to zero), \(Z = 0.81 < 1.96\), so \(PB_t = 1\) and nothing is creditable. With only the 2023 and 2024 composites, Table A2's historic SI covariates are missing, so the benchmark status is `insufficient_data` [@verra_vm0047]. (Outputs of `modules/02_eo_biophysical/run.py`.)
+**Worked Jambi Result:** the donor pool spans the Table A1 default radius of 100 km: `995` candidate units inside the AOI, sampled from the bundled rasters, plus `2,251` points of a 1.5 km grid beyond it (in Jambi province, off mapped peat, in the same land-cover classes as the project plots), sampled in Earth Engine with the same recipes (at `300` check points inside the AOI the two sources agree on SI to within rounding and on slope to a median `0.016°`; points whose 30 m block lies wholly in a GEM-15 land void have no elevation and are left out, see the DEM void fill above). The playbook first removes `225` candidates on Descals oil palm (`42` industrial, `183` smallholder) [@descals2024]. The Table A1 factors (province jurisdiction, biome, government tree-planting programmes, land tenure, 100 km) then keep `2,501` of the remaining `3,021`: tenure removes `497` units in the forest estate (the project plots are all APL), biome removes `10`, distance removes `13`; the policy filter is partial because RHL and social-forestry maps are not public. Table A2's historic SI covariates are present (`si_2015` at \(t=-8\), `si_2018` at \(t=-5\), `si_2023` at \(t=0\), all from the same HLS and Sentinel-1 recipe). With `k = 3`, `40` demonstration plots match `120` distinct controls (`28` from beyond the AOI) with SI \(|\text{SMD}| \le 0.034\), a valid VM0047 match without lowering `k`. Elevation and slope, playbook covariates outside that test, sit at \(|\text{SMD}|\) `0.99` and `0.35`, above the `0.25` playbook target. Elevation was `2.15` with the AOI-only pool, `0.25` while donor points still took canopy-top COPDEM heights in GEM-15 voids, and `0.34` before Sentinel-1 was restricted to one orbit; elevation is a matching covariate, and the single-orbit radar values changed the optimal assignment. Pre-project slopes pass the equivalence test (TOST \(p < 0.001\)). The project SI slope is `-0.0022` (SE `0.0163`), the control slope `-0.0235` (\(p = 0.011\); negative, so set to zero in Eq. A8), \(Z = 1.14 < 1.96\), so \(PB_t = 1\) and nothing is creditable [@verra_vm0047]. Three of the `40` project plots (`7.5%`) sit on smallholder oil palm in the Descals map, which KLHK does not map as plantation, so the monoculture check warns. (Outputs of `modules/02_eo_biophysical/run.py`.)
 
 ---
 
 ## 3. Olofsson et al. (2014) Area Estimation & `VM0047` Sec 8.5.1 Uncertainty (`Modules 02 & 05`)
 
 ### Concept & Problem
-Every satellite land-cover map contains commission and omission errors. Reporting raw pixel counts treats a biased map as ground truth, which Verra VCS v5 explicitly rejects. **Olofsson et al. (2014)** [@olofsson2014] turns a stratified random reference sample into an unbiased estimator of true class area, complete with standard errors and `95%` confidence intervals (the paper's convention). In VM0047 v1.1 these map-accuracy figures are **diagnostics only**: Sec 8.5.1 sets area uncertainty to zero for the area-based approach.
+Every satellite land-cover map contains commission and omission errors. Reporting raw pixel counts treats a biased map as ground truth. **Olofsson et al. (2014)** [@olofsson2014] turns a stratified random reference sample into an unbiased estimator of true class area, complete with standard errors and `95%` confidence intervals (the paper's convention). In VM0047 v1.1 these map-accuracy figures are **diagnostics only**: Sec 8.5.1 sets area uncertainty to zero for the area-based approach.
 
 ### Governing Equations
 
@@ -158,12 +165,15 @@ Under the Verra **AFOLU Non-Permanence Risk Tool** (Procedure v5.0, 2025) [@verr
    e_s(T) = 0.6108 \exp\!\left(\frac{17.27\,T}{T + 237.3}\right), \qquad \text{VPD} = \max\!\left(0,\; e_s(T) - e_s(T_d)\right)
    \]
 
-2. **Pre-Monitoring Gamma-MLE Standardized Precipitation Index (`SPI-k`):** For each calendar month \(m \in \{1,\dots,12\}\), aggregate rolling \(k\)-month CHIRPS rainfall \(X_{t,k} = \sum_{s=0}^{k-1} P_{t-s}\) and fit shape \(\hat{\alpha}_m\) and scale \(\hat{\beta}_m\) via Maximum Likelihood **strictly on pre-monitoring reference years** (`2000–2023`, never including `2024–2025`). Apply **Stagge et al. (2015)** [@stagge2015] zero-precipitation adjustment \(q_{0,m} = P(X = 0)\) and transform via the standard normal quantile \(\Phi^{-1}\):
+2. **Pre-Monitoring Gamma-MLE Standardized Precipitation Index (`SPI-k`) [@mckee1993_spi]:** For each calendar month \(m \in \{1,\dots,12\}\), aggregate rolling \(k\)-month CHIRPS v3 rainfall [@funk2026_chirps3] \(X_{t,k} = \sum_{s=0}^{k-1} P_{t-s}\) and fit shape \(\hat{\alpha}_m\) and scale \(\hat{\beta}_m\) via Maximum Likelihood **strictly on pre-monitoring reference years** (`1981–2023`, never including `2024–2025`). The fit runs on a separate 1981-2025 CHIRPS and ERA5-Land reference series (`data/climate/climate_reference_1981.parquet`), because the MODIS fire table starts in 2000; the VPD z-score climatology uses the same years. Each calendar month needs at least `30` baseline values (a playbook choice) or the code stops with an error instead of quietly fitting on monitoring years. Zero rainfall follows the SCI package `fitSCI` [@sci_package; @stagge2015], with \(n_{p,m}\) zero values among \(n_m\) baseline values:
    \[
-   H_m(x) = q_{0,m} + (1 - q_{0,m})\,G(x;\,\hat{\alpha}_m, \hat{\beta}_m), \qquad \text{SPI}_{k,t} = \Phi^{-1}\!\left(\operatorname{clip}(H_m(X_{t,k}),\,10^{-4},\,1 - 10^{-4})\right)
+   p_{0,m} = \frac{n_{p,m}}{n_m + 1}, \qquad
+   H_m(x) = \begin{cases} \dfrac{n_{p,m} + 1}{2\,(n_m + 1)} & x = 0 \\[4pt] p_{0,m} + (1 - p_{0,m})\,G(x;\,\hat{\alpha}_m, \hat{\beta}_m) & x > 0 \end{cases}, \qquad
+   \text{SPI}_{k,t} = \Phi^{-1}\!\left(\operatorname{clip}(H_m(X_{t,k}),\,10^{-4},\,1 - 10^{-4})\right)
    \]
+   The clip (\(|\text{SPI}| \le 3.72\)) is a playbook choice; SCI does not truncate by default (`sci.limit = Inf`). In humid Jambi no 3-month CHIRPS total is zero, so the zero branch is never used there.
 
-3. **MECE 4-Way Fire Conservation Identity:** Partition every month's MODIS `MCD64A1` burned hectares \(B_t\) into four **Mutually Exclusive, Collectively Exhaustive** climate buckets so zero burned area is dropped or double-counted:
+3. **MECE 4-Way Fire Conservation Identity:** Partition every month's MODIS `MCD64A1` burned hectares \(B_t\) into four **Mutually Exclusive, Collectively Exhaustive** climate buckets so zero burned area is dropped or double-counted. One drought rule is used in the code, the stress tests and the Chapter 03 charts: **drought** if SPI-3 \(\le -1\) or VPD z \(\ge 1\); **transitional** if not drought and SPI-3 \(\le -0.5\); **non-drought** if SPI-3 \(> -0.5\); **indeterminate** if SPI-3 is missing:
    \[
    B_{\text{drought}} + B_{\text{transitional}} + B_{\text{non\_drought}} + B_{\text{indeterminate}} \equiv \sum_{t} B_t
    \]
@@ -195,16 +205,16 @@ withDownload(Plot.plot({
 
 ---
 
-## 5. Mass-Conserving Demographics, `MAUP`, & Three-Ledger Accounting (`Modules 04 & 05`)
+## 5. Zero-Filled, Area-Weighted Demographics, `MAUP`, & Three-Ledger Accounting (`Modules 04 & 05`)
 
 ### Concept & Problem
 Settlement-constrained global population rasters (`WorldPop R2025A`) mask uninhabited forest pixels as `NoData`. If a naive script averages only populated pixels, forest population density inflates by **`5×` to `69×`**. Separately, reporting socio-economic risks at coarse district (*Kabupaten*) averages hides intense parcel-level conflicts (**Modifiable Areal Unit Problem, `MAUP`** [@openshaw1984_maup]).
 
 ### Governing Equations
 
-1. **Mass-Conserving Population Density:** Unmask uninhabited land pixels inside the AOI to `0.0` (never dropping them as `NoData`), sum exact pixel headcounts \(P_k\) inside polygon \(\Omega\), and divide by exact `EPSG:6933` area in \(\text{km}^2\):
+1. **Area-Weighted Population Density:** Unmask uninhabited land pixels inside the AOI to `0.0` (never dropping them as `NoData`), weight each pixel headcount \(P_k\) by the fraction \(f_k\) of the pixel inside polygon \(\Omega\) (estimated on a grid supersampled up to `10×` per side), and divide by the `EPSG:6933` area in \(\text{km}^2\). Against an exact pixel-by-polygon intersection on `150` irregular polygons of `5` to `202` ha, the median error is `0.3%` and the largest `2.3%`; counting whole pixels by their centres gave `3.2%` and `73%`. The bundled raster itself is a density averaged onto the UTM grid, so its total matches the WorldPop source only approximately:
    \[
-   \rho_{\Omega} = \frac{\sum_{k \in \Omega} P_k}{A_{\Omega}^{\text{(6933)}} / 10^6} \quad \left[\text{persons km}^{-2}\right]
+   \rho_{\Omega} = \frac{\sum_{k} f_k P_k}{A_{\Omega}^{\text{(6933)}} / 10^6} \quad \left[\text{persons km}^{-2}\right]
    \]
 
 2. **MAUP Peak-Attenuation Metric:** Compare the maximum native parcel intensity against the maximum value assigned after aggregating to coarse administrative polygons \(g\) (*Kecamatan* or *Kabupaten*):
@@ -234,6 +244,7 @@ When an auditor has budget for `30` field plots across `54,143 ha`, simple rando
    \[
    S_c = w_1 s_{\text{EO},c} + w_2 s_{\text{Clim},c} + w_3 s_{\text{Soc},c}
    \]
+   The domain weights, the sub-score weights inside each domain (for example `0.45` / `0.30` / `0.25` for burn scars, canal drainage and peat-edge contagion in \(s_{\text{Clim}}\)) and the priority-tier thresholds are playbook heuristics for this demonstration. No published source or calibration sets them, which is why Chapter 05 lets you move the domain weights.
    \[
    \text{Tier}_c = \begin{cases}
    \text{EXCLUDED\_PEAT}, & f_{\text{peat},c} > 0 \\
@@ -245,7 +256,7 @@ When an auditor has budget for `30` field plots across `54,143 ha`, simple rando
 
 3. **Weight-Perturbation Stability (`ST-05-WEIGHT-SENSITIVITY`):** Perturb equal weights (`33/33/34`) against EO-heavy, Climate-heavy, and Socio-heavy schemes (`60/20/20`) and measure both Spearman rank correlation \(\rho_s\) and Top-10% hotspot Jaccard overlap \(J_{10} = |T_A \cap T_B| / |T_A \cup T_B|\).
 
-**Worked Jambi Result:** Zero red-line cells leak into `P3_ROUTINE`, and the `30`-plot spaced (`>= 500 m`) VVB plan captures `P1_CRITICAL` hotspots **`1.97×` faster** than simple random sampling Routine (`P3`) plots carry only a nominal \(\pi_c\) that ignores the spacing rule, so the plan is purposive and supports no design-based estimate.
+**Worked Jambi Result:** Zero red-line cells leak into `P3_ROUTINE`, and the `30`-plot spaced (`>= 500 m`) VVB plan puts `18` plots in `P1_CRITICAL` cells, `1.97×` the `9.1` a simple random draw would expect (P1 is `30.45%` of mineral cells). That ratio is by construction, since the allocation targets P1; it is not a measure of sampling efficiency. Routine (`P3`) plots carry only a nominal \(\pi_c\) that ignores the spacing rule, so the plan is purposive and supports no design-based estimate.
 
 ---
 
@@ -265,7 +276,7 @@ Drained tropical peat domes oxidize continuously into atmospheric \(\text{CO}_2\
    \[
    E_{\text{net}}^{\text{IPCC}} = A_{\text{rewet}} \cdot \left(\text{EF}_{\text{CO}_2}(\text{class}) + \Delta\text{DOC} + \Delta E_{\text{CH}_4}\right)
    \]
-   The Hooijer [@hooijer2010] linear slope (`91 tCO₂/ha/yr per m WTD`) was fitted on agricultural land on peat (oil palm, acacia, cropland) with water tables deeper than `0.30 m`. The playbook applies it only to those classes and only for the part of a lift that keeps the water table below `0.30 m`; it is never extrapolated.
+   The Hooijer [@hooijer2010] linear slope (`91 tCO₂/ha/yr per m WTD`) was fitted on agricultural land on peat (oil palm, acacia, cropland) with water tables deeper than `0.30 m`. The playbook applies it only to those classes and only for the part of a lift that keeps the water table below `0.30 m`; it is never extrapolated. Measured subsidence rates for Sumatran Acacia plantation and forest landscapes are in Evans et al. (2019) [@evans2019].
 
 3. **Single-Fire Carbon Reversal Payback:** Fuel consumption from IPCC Table `2.6` (tropical drained peat wildfire, `353` t d.m./ha, 95% CI `170` to `536`) times the Table `2.7` emission factors (CO₂-C `464`, CH₄ `21` g/kg d.m., GWP CH₄ = 28) gives \(E_{\text{fire}} \approx 808\,\text{tCO}_2\text{e/ha}\) (CI `389` to `1,227`). The years of rewetting erased by one fire are:
    \[
@@ -287,10 +298,10 @@ withDownload(Plot.plot({
   marks: [
     Plot.lineY(wrcCurves, {x: "lift", y: "rate", stroke: "model", strokeWidth: 2.4, tip: true})
   ]
-}), "methods-peat-hooijer-vs-ipcc", "IPCC Tier-1 net rates by land-cover class versus the Hooijer slope, which is valid only on agricultural peat with WTD deeper than 0.30 m. Shrubland (the Pulang Pisau baseline) is outside Hooijer's fitted domain.")
+}), "methods-peat-hooijer-vs-ipcc", "IPCC Tier-1 net rates by land-cover class versus the Hooijer slope, which is valid only on agricultural peat with WTD deeper than 0.30 m. Shrubland (41% of the Pulang Pisau rewetted peat) is outside Hooijer's fitted domain; its cropland and estate-crop hectares are inside.")
 ```
 
-**Worked Pulang Pisau & Jambi Result:** Excluding `1,025` `SBO` fire boreholes leaves `4,269 ha` (`24.1%` of drained peat) near built `KSE` blocks in Pulang Pisau. With an assumed shrubland baseline, the IPCC screen gives `20.45 tCO₂e/ha/yr`, or `87,294 tCO₂e/yr` (Table 2.1 95% CI on the CO₂ term: `-6,616` to `153,030`); Hooijer is not applied because shrubland is outside its domain. One fire (`808 tCO₂e/ha`) erases `39.5` years of that rate (`19` to `60`). Jambi's Londerang dome has `0` built `KSE` blocks. (Outputs of `modules/06_peatland_wrc_ccb/run.py`.)
+**Worked Pulang Pisau & Jambi Result:** Excluding `1,025` `SBO` fire boreholes leaves `4,269 ha` (`24.1%` of drained peat) near built `KSE` blocks in Pulang Pisau. KLHK 2024 land cover on that rewetted peat is `44.8%` cropland, `41.4%` shrubland and `13.7%` estate crops (taken as oil palm), so the area-weighted IPCC screen gives `37.62 tCO₂e/ha/yr`, or `160,597 tCO₂e/yr` (Table 2.1 95% CI on the shrubland CO₂ term: `121,695` to `187,828`); shrubland alone would give `20.45` with a CI reaching below zero. Hooijer applies only to the `58.6%` in its fitted domain and, with Hooijer's shrubland water table of `0.33 m` left unrevised, adds little (`6,519 tCO₂e/yr` at a `0.35 m` lift). One fire (`808 tCO₂e/ha`) erases `21.5` years of the mixed rate (`10.3` to `32.6`). In Jambi the rewetted peat is `86.3%` estate crops, giving `38.61 tCO₂e/ha/yr` and a `20.9`-year fire payback. In Jambi, PRIMS maps `44` built `KSE` blocks on the Londerang dome; `11` failed their field checks and are excluded, leaving `33`. (Outputs of `modules/06_peatland_wrc_ccb/run.py`.)
 
 ---
 
@@ -315,9 +326,9 @@ Legacy REDD+ projects picked their own reference regions and inflated baselines.
 
 4. **Leakage Belt (VMD0055 v1.2 Appendix 1, A1.2.2):** Start from a `10 km` buffer and reduce its width until belt forest area equals project forest area, never below `2 km`.
 
-The `550` and `110 tCO₂e/ha` emission factors in the configs are **illustrative placeholders** without a primary source; VMD0055 requires stratum-specific carbon stocks. Indonesian projects also need SRUK recording and Kemenhut approval under Perpres No. 110/2025, SRN-PPI registration before VCS registration (Verra-Indonesia MRA, 2025-10-02), and compliance with Permenhut No. 6/2026 [@goi_perpres110_2025; @goi_permenhut6_2026].
+Emission factors come from the configs. East Kalimantan uses `321.3` (deforestation) and `169.7 tCO₂e/ha` (degradation diagnostic), the living-biomass averages implied by the FCPF EK-JER ER Monitoring Report 1 reference level (emissions in Table 4-1 divided by adjusted areas in Table A4.1) [@fcpf_ekjer_ermr1]. Jambi uses `279.2 tCO₂e/ha` for deforestation, derived by the Jambi ISFL ER-PD's own stock-difference rule from its Table A6-6 stocks, weighted by the AOI's KLHK 2024 land cover [@isfl_jambi_erpd2023]; its degradation factor (`110`) stays an **illustrative placeholder**, because the ER-PD's degradation (primary to secondary forest) does not occur in the AOI. Either way, VMD0055 requires stratum-specific carbon stocks for the project area. Indonesian projects also need SRUK recording of units and trades, SRN PPI recording of the action, a Kemenhut recording and completeness check of the project document, and Forestry Minister approval before an international standard issues units (Perpres No. 110/2025 Pasal 59, 65, 87; Permenhut No. 6/2026 Pasal 20-24) [@goi_perpres110_2025; @goi_permenhut6_2026]. Verra's agreement with Indonesia (2025-10-02) also requires SRN PPI registration to be finalised before VCS registration completes [@verra_indonesia_mra_2025]; neither regulation mentions it.
 
-**Worked Berau vs. Jambi Contrast:** Berau shows only `3.98 ha/yr` JRC TMF deforestation (`55.46 ha/yr` degradation reported separately); the logistic diagnostic reaches OOS AUC `0.522`, so the VT0007 benchmark is retained. Jambi shows `369.44 ha/yr` deforestation and OOS AUC `0.662` (`1.19×` top-20% lift). (Outputs of `modules/07_redd_jnr_vm0048/run.py`.)
+**Worked Berau vs. Jambi Contrast:** Berau shows only `3.55 ha/yr` JRC TMF deforestation (`55.51 ha/yr` degradation reported separately); the logistic diagnostic reaches OOS AUC `0.559`, so the VT0007 benchmark is retained. Jambi shows `368.31 ha/yr` deforestation and OOS AUC `0.648` (`1.09×` top-20% lift); there the logistic diagnostic beats the benchmark on both emulated MedAE tests (prediction `5.81` vs `6.03 ha`), so in this AOI-scale emulation it would qualify as an alternative. Both use JRC TMF v1_2025. (Outputs of `modules/07_redd_jnr_vm0048/run.py`.)
 
 ---
 
@@ -344,7 +355,7 @@ The `550` and `110 tCO₂e/ha` emission factors in the configs are **illustrativ
    \text{Squeeze \%} = 100\% \times \frac{A\!\left(\Omega_{\text{landward\_buf}} \cap (\{\theta \ge 5^\circ\} \cup \Omega_{\text{built}})\right)}{A(\Omega_{\text{landward\_buf}})}
    \]
 
-**Worked Kwale, Kenya Result:** Over `398 ha` restorable intertidal flats (`1,730 ha` existing mangroves not credited), Tropical Wet saline removals average `7,583 tCO₂e/yr` over 20 years (`6,386` in year 1, `7,983` at full cover), drop **`-26.8%`** under brackish salinity (`5,551 tCO₂e/yr`) and fall to `1,213 tCO₂e/yr` under Tropical Dry brackish conditions, while **`42.2%`** of the landward margin faces coastal squeeze by `2065`. (Outputs of `modules/08_blue_carbon_vm0033/run.py`.)
+**Worked Kwale, Kenya Result:** Over `206 ha` restorable intertidal flats (GMW v4.1.12 1996-2025 loss plus herbaceous wetland) (`1,730 ha` existing mangroves not credited), Tropical Wet saline removals average `3,283 tCO₂e/yr` over 20 years (`273` in year 1, `4,129` at full cover, with soil and biomass both phased by the assumed cover), drop **`-32.0%`** under brackish salinity (`2,232 tCO₂e/yr`) and fall to `414 tCO₂e/yr` under Tropical Dry brackish conditions, while **`42.2%`** of the landward margin faces coastal squeeze by `2065`. (Outputs of `modules/08_blue_carbon_vm0033/run.py`.)
 
 ---
 

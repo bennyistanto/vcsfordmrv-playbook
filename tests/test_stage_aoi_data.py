@@ -114,6 +114,42 @@ def test_fuse_gem15_with_copdem_requires_datum_offset_and_reports_overlap_bias()
     assert abs(stats["overlap_rmse_m"]) < 1e-4
 
 
+def test_land_voids_get_delta_surface_fill_not_canopy_top_heights() -> None:
+    """COPDEM is a surface model: inside a GEM-15 land void, raw COPDEM would add the canopy.
+
+    The delta surface fill adds back the GEM-15 minus COPDEM difference from the void edge, so a
+    uniform 15 m canopy over a sloping plane is removed exactly; water still takes COPDEM.
+    """
+    stage = _load_stage_module()
+    yy, xx = np.mgrid[0:80, 0:80].astype(np.float32)
+    ground = 5.0 + 0.2 * xx + 0.1 * yy
+    copdem = ground + 15.0  # canopy-top surface
+    gem15 = ground.copy()
+    gem15[30:40, 30:40] = -9999.0  # land void
+    water = np.zeros_like(gem15, dtype=bool)
+    water[0:5, :] = True
+    copdem_water = copdem.copy()
+    copdem_water[0:5, :] = 3.0
+
+    fused, stats = stage.fuse_gem15_with_copdem_arrays(
+        gem15, copdem_water, water_mask=water, datum_offset_m=0.0
+    )
+    assert np.allclose(fused[30:40, 30:40], ground[30:40, 30:40], atol=1e-3)
+    assert np.allclose(fused[0:5, :], 3.0)
+    assert stats["land_void_pixels"] == 100
+    ho = stats["land_void_fill"]["holdout"]
+    assert ho["delta_surface_fill"]["rmse_m"] < 0.01 and abs(ho["raw_copdem"]["bias_m"] - 15.0) < 1e-3
+
+    raw, _ = stage.fuse_gem15_with_copdem_arrays(
+        gem15, copdem_water, water_mask=water, datum_offset_m=0.0, land_void_fill="copdem"
+    )
+    assert np.allclose(raw[30:40, 30:40] - ground[30:40, 30:40], 15.0)
+    none, _ = stage.fuse_gem15_with_copdem_arrays(
+        gem15, copdem_water, water_mask=water, datum_offset_m=0.0, land_void_fill="none"
+    )
+    assert np.isnan(none[30:40, 30:40]).all()
+
+
 def test_build_manifest_enforces_budget_ignores_raw_and_rejects_unregistered(tmp_path: Path) -> None:
     stage = _load_stage_module()
     data_dir = tmp_path / "data"

@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 
 DEFAULT_RESOLUTION_ORDER: tuple[str, ...] = ("bundled", "local_env", "cloud")
 RESTRICTED_LICENSE_MARKERS: tuple[str, ...] = ("BY-NC", "NON-COMMERCIAL", "NONCOMMERCIAL", "WDPA")
-MANIFEST_IGNORED_NAMES: frozenset[str] = frozenset({"readme.md", "manifest.json"})
+MANIFEST_IGNORED_NAMES: frozenset[str] = frozenset({"readme.md", "manifest.json", "licenses.md"})
 MANIFEST_IGNORED_DIRS: frozenset[str] = frozenset({"raw", "staging", "aois"})
 
 
@@ -51,7 +51,7 @@ def verify_manifest(manifest_path: Path, repo_root: Path) -> list[str]:
     Checks:
     1. Every manifest entry stays within `data/` (no path traversal), exists, matches SHA-256,
        and carries an open redistribution license (blocks BY-NC / raw WDPA in tracked `data/`).
-    2. No unregistered files were silently dropped into tracked `data/` (ignoring `README.md`,
+    2. No unregistered files were silently dropped into tracked `data/` (ignoring `README.md`, `LICENSES.md`,
        `manifest.json`, dotfiles like `.gitkeep`, and git-ignored `data/raw/` / `data/staging/`).
     3. Total staged size obeys `size_budget_mb`.
     """

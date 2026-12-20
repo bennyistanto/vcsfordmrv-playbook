@@ -1,10 +1,11 @@
 # Same-AOI Modularity Proof: Module 06 (VM0007 v1.8 WRC-RWE + CCB) on Jambi Flagship AOI
-# Flips Jambi's 56.2% excluded KHG Batanghari-Mendahara / Londerang peat dome into a
-# Peatland Rewetting & Conservation (WRC) screening run using ZERO extra datasets!
+# Flips Jambi's 56.2% excluded KHG Sungai Batanghari - Sungai Kampeh / Sungai Mendahara - Sungai Batanghari peat into a
+# Peatland Rewetting & Conservation (WRC) screening run; the only extra dataset is the PRIMS rewetting
+# infrastructure layer (data/peatland/peat_rewetting_infra.parquet, staged 2026-12-19).
 
 project:
   id: "IDN-JAMBI-WRC-PILOT-01B"
-  name: "Jambi KHG Batanghari-Mendahara / Londerang - Peatland Rewetting (VM0007 v1.8 WRC + CCB)"
+  name: "Jambi KHG Batanghari-Kampeh / Mendahara-Batanghari - Peatland Rewetting (VM0007 v1.8 WRC + CCB)"
   methodology:
     anchor: "VM0007_WRC_RWE_CCB"
     approach: "tropical_peatland_rewetting_and_ccb_v3_1"
@@ -23,6 +24,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32748"
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 171}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering 99.5% of the 100 km donor area; 15-31 scenes/yr 2015-2024
 
 data_mode:
   resolution_order: ["bundled", "local_env", "cloud"]
@@ -35,7 +37,8 @@ wrc_parameters:
   # Keys below are the ones modules/06_peatland_wrc_ccb/hydrology_wrc.py reads (see kalteng_wrc_ccb.yaml for sources).
   canal_drainage_radius_m: 500.0
   canal_block_influence_radius_m: 750.0
-  # ASSUMPTION (not mapped per stratum): degraded / cleared forest shrubland on the Londerang dome.
+  # FALLBACK only: the budget uses the KLHK 2024 land-cover mix on the rewetted peat; this class covers
+  # rewetted area without a mapped class.
   baseline_land_use_class: "shrubland"
   # Hooijer et al. (2010): applied only for cropland / plantation baselines (fitted domain); shrubland => not applied.
   hooijer_co2_slope_tco2_per_ha_yr_per_m: 91.0
@@ -48,14 +51,13 @@ wrc_parameters:
   fire_fuel_consumed_ci95_t_dm_ha: [170.0, 536.0]
   fire_ef_co2_c_g_per_kg_dm: 464.0
   fire_ef_ch4_g_per_kg_dm: 21.0
-  # GoI PP 57/2016 Pasal 23(3)a (0.4 m at compliance points, Fungsi Budidaya); documentation only, not read by code.
-  pp57_2016_statutory_wtd_m: -0.40
-  pp57_2016_deep_peat_threshold_cm: 300.0
+  # GoI PP 57/2016 Pasal 23(3)a sets 0.4 m at compliance points (Fungsi Budidaya). No water-table readings are
+  # bundled, so it cannot be tested; the 3 m deep-peat designation ground is fixed in hydrology_wrc.py (audit M06-07).
 
 diagnostic_strata:
   - parcel_id: "JAMBI-WRC-01"
     stratum_name: "Londerang_North_Drained_Peat"
-    diagnostic_role: "Synthetic box: northern KHG Batanghari-Mendahara drained peat dome along canal network."
+    diagnostic_role: "Synthetic box: northern KHG Sungai Mendahara - Sungai Batanghari drained peat along canal network."
     bbox_wgs84: [103.75, -1.40, 103.79, -1.36]
   - parcel_id: "JAMBI-WRC-02"
     stratum_name: "Londerang_NE_Deep_Peat_HP"
@@ -71,8 +73,11 @@ diagnostic_strata:
     bbox_wgs84: [103.70, -1.51, 103.74, -1.47]
 
 stress_test:
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
   max_peat_source_drift_pct: 10.0
   min_kse_coverage_of_drained_pct: 50.0
+  # Playbook rule (not Verra): max share of mapped PRIMS KSE blocks that SISFO field checks found
+  # missing or not holding water before ST-06-CANAL-BLOCK-COVERAGE-GAP fails.
+  max_kse_field_failed_share_pct: 10.0
   cmip6_hd35_fail_delta_days: 40.0
   cmip6_cdd_warn_delta_days: 10.0

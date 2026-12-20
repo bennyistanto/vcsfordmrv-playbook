@@ -124,6 +124,60 @@ def test_exact_peat_canal_kse_intersection_prevents_mineral_overcounting() -> No
     assert res["sbo_boreholes_count"] == 1
 
 
+
+def test_kse_field_status_classifier_handles_prims_typos() -> None:
+    import importlib.util as _iu
+
+    spec = _iu.spec_from_file_location("stage_aoi_data_test", REPO_ROOT / "scripts" / "stage_aoi_data.py")
+    stage = _iu.module_from_spec(spec)
+    spec.loader.exec_module(stage)
+    f = stage.classify_kse_field_status
+    # Negative SISFO notes override a BAIK condition (as found in the Jambi PRIMS records).
+    assert f("BAIK", "Belum ada sekat kanal") == "no_block_found"
+    assert f("BAIK", "Belum ada sekt kanal") == "no_block_found"
+    assert f("BAIK", "Belumada sekat (kanal PU)") == "no_block_found"
+    assert f("BAIK", "Tidak menahan air") == "not_holding_water"
+    assert f("BAIK", None) == "checked_good"
+    assert f(None, None) == "unchecked"
+    assert f(float("nan"), "") == "unchecked"
+
+
+def test_failed_field_check_kse_excluded_and_planned_blocks_scenario_only() -> None:
+    # Whole parcel is peat, drained by a central canal. One mapped KSE failed its field check,
+    # one planned block sits on the canal: coverage must stay 0, the scenario must not.
+    parcel = box(114.10, -2.54, 114.14, -2.50)
+    peat = gpd.GeoDataFrame({"kelas_gbt": ["300-<500 cm"]}, geometry=[parcel], crs="EPSG:4326")
+    peat_ea = hydro.dissolve_valid(peat, "EPSG:6933")
+    canals = gpd.GeoDataFrame({"layer_type": ["canal_network"]}, geometry=[LineString([(114.12, -2.54), (114.12, -2.50)])], crs="EPSG:4326")
+    infra = gpd.GeoDataFrame(
+        {
+            "layer_type": ["rewet_infra_3r", "planned_canal_block"],
+            "category": ["R1.2 KSE", "Sekat Primer"],
+            "field_status": ["no_block_found", ""],
+        },
+        geometry=[Point(114.12, -2.52), Point(114.12, -2.515)],
+        crs="EPSG:4326",
+    )
+    res = hydro.compute_drainage_and_rewetting_metrics(
+        parcel, canals, infra, peat_union_ea=peat_ea, metric_crs="EPSG:32750", equal_area_crs="EPSG:6933"
+    )
+    assert res["drained_peat_ha"] > 0.0
+    assert res["kse_mapped_count"] == 1
+    assert res["kse_field_failed_count"] == 1
+    assert res["kse_canal_blocks_count"] == 0
+    assert res["rewetted_screened_ha"] == 0.0
+    assert res["planned_canal_blocks_count"] == 1
+    assert res["rewetted_with_planned_scenario_ha"] > 0.0
+
+    # Without SISFO attributes (e.g. the Kalteng bundle) field counts are None, not 0.
+    res2 = hydro.compute_drainage_and_rewetting_metrics(
+        parcel, canals, infra.drop(columns="field_status"), peat_union_ea=peat_ea,
+        metric_crs="EPSG:32750", equal_area_crs="EPSG:6933",
+    )
+    assert res2["kse_field_failed_count"] is None
+    assert res2["kse_canal_blocks_count"] == 1
+    assert res2["rewetted_screened_ha"] > 0.0
+
 def _kalteng_wrc_params() -> dict:
     import yaml
 
@@ -338,3 +392,43 @@ def test_module_06_jambi_flagship_config_and_strata_transferability() -> None:
     peat_res = hydro.compute_peat_depth_and_drift(box(*ctx.bbox_wgs84), prims, klhk, equal_area_crs=ctx.equal_area_crs)
     assert 50.0 < peat_res["peat_union_pct"] < 65.0
     assert peat_res["weighted_mean_depth_cm"] > 150.0
+
+
+def test_baseline_mix_from_klhk_landcover_and_frac_ditch() -> None:
+    """M06-06: the baseline is the area-weighted IPCC mix of mapped land cover; wet classes avoid nothing."""
+    wrc_params = {**_kalteng_wrc_params(), "hooijer_assumed_baseline_wtd_m": 0.6}
+    lc = {"Semak/Belukar Rawa": 150.0, "Pertanian Lahan Kering": 90.0, "Tubuh Air": 60.0}
+    b = hydro.compute_wrc_screening_carbon_budget(
+        drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params, rewetted_ha_by_landcover=lc
+    )
+    ipcc = b["ipcc_tier1_screening"]
+    sens = ipcc["land_cover_ef_sensitivity"]
+    expected = 0.5 * sens["shrubland"]["net_tco2e_per_ha_yr"] + 0.3 * sens["cropland"]["net_tco2e_per_ha_yr"]
+    assert ipcc["net_tco2e_per_ha_yr"] == pytest.approx(expected, abs=0.02)
+    assert b["baseline_class_mix_pct"] == {"shrubland": 50.0, "cropland": 30.0, hydro.NO_IPCC_CLASS: 20.0}
+    assert b["baseline_land_use_class"] == "shrubland"  # dominant class
+    # Hooijer applies only to the 30% cropland share, but not as the dominant class here
+    assert b["hooijer_domain"]["rewetted_share_in_fitted_domain_pct"] == pytest.approx(30.0)
+    assert b["hooijer_domain"]["applicable"] is False
+    crop_led = hydro.compute_wrc_screening_carbon_budget(
+        drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params,
+        rewetted_ha_by_landcover={"Pertanian Lahan Kering": 200.0, "Semak/Belukar Rawa": 100.0},
+    )
+    assert crop_led["hooijer_domain"]["applicable"] is True
+    assert crop_led["hooijer_scenarios"]["lift_20cm"]["applied_to_ha"] == pytest.approx(200.0)
+    # Frac_ditch: land-surface CH4 0.14 applies to (1 - 0.02) of the area
+    assert ipcc["drained_ch4_total_tco2e_ha_yr"] == pytest.approx(1.27 + 0.14 * 0.98, abs=0.005)
+    # No land cover -> configured class for the whole area, as before
+    plain = hydro.compute_wrc_screening_carbon_budget(drained_peat_ha=600.0, rewetted_screened_ha=300.0, wrc_params=wrc_params)
+    assert plain["baseline_class_mix_pct"] == {"shrubland": 100.0}
+
+
+def test_vm0007_v1_8_rwe_applicability_screen() -> None:
+    """SC-16: forest on the rewetted peat and active land use each need evidence; burning is not screenable."""
+    scr = hydro.screen_vm0007_v1_8_rwe_applicability({"Hutan Rawa Sekunder": 10.0, "Perkebunan": 30.0, "Semak/Belukar Rawa": 60.0})
+    assert scr["evaluated"] is True
+    assert scr["forest_cover_pct"] == 10.0 and scr["active_land_use_pct"] == 30.0
+    assert [c["status"] for c in scr["conditions"]] == ["needs_evidence", "needs_evidence", "not_screened"]
+    clean = hydro.screen_vm0007_v1_8_rwe_applicability({"Semak/Belukar Rawa": 50.0})
+    assert [c["status"] for c in clean["conditions"]][:2] == ["consistent_with_map", "consistent_with_map"]
+    assert hydro.screen_vm0007_v1_8_rwe_applicability(None)["evaluated"] is False

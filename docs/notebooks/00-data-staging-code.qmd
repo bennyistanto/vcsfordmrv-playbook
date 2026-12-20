@@ -1,6 +1,6 @@
 ---
 title: "Notebook 00: Data Acquisition, Earth Engine & Bundled Staging"
-subtitle: "How all 17 Jambi datasets are fetched from Google Earth Engine, Overpass OSM, and national Indonesian archives: clipped, datum-aligned, SHA-256 verified, and previewed live"
+subtitle: "How all 28 Jambi datasets are fetched from Google Earth Engine, Overpass OSM, and national Indonesian archives: clipped, datum-aligned, SHA-256 verified, and previewed live"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -10,7 +10,7 @@ execute:
 
 ::: {.story-hook}
 **Why this notebook exists:** Most dMRV tutorials hand you a mystery `data/` folder and skip the hardest 60% of real geospatial engineering, **where every layer came from, how cloud pixels were masked, how SAR power and vertical datums were handled, and how licensing + SHA-256 integrity are enforced**.  
-This notebook documents **every acquisition recipe** from `scripts/stage_aoi_data.py` alongside **live executable cells** that inspect, verify, and visualize all **17 bundled layers** right here!
+This notebook documents **every acquisition recipe** from `scripts/stage_aoi_data.py` alongside **live executable cells** that inspect, verify, and visualize all **28 bundled layers** right here!
 :::
 
 ## 1. Live Audit of the Bundled `data/` Archive & `manifest.json`
@@ -61,7 +61,7 @@ df_manifest = pd.DataFrame(rows).sort_values(["domain", "size_mb"], ascending=[T
 df_manifest
 ```
 
-Let's visualize how our **24.99 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
+Let's visualize how our **33.69 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
 
 ```{python}
 import matplotlib.pyplot as plt
@@ -96,7 +96,7 @@ bars = ax1.barh(
 for bar, val in zip(bars, df_plot["size_mb"]):
     ax1.text(val + 0.12, bar.get_y() + bar.get_height() / 2, f"{val:.2f} MB", va="center", fontsize=8)
 ax1.set_xlabel("Compressed Size on Disk (MB)")
-ax1.set_title("17 Bundled Jambi Layers (24.99 MB Total)", fontweight="bold")
+ax1.set_title(f"{len(df_manifest)} Bundled Jambi Layers ({df_manifest['size_mb'].sum():.2f} MB Total)", fontweight="bold")
 ax1.set_xlim(0, df_plot["size_mb"].max() * 1.24)
 ax1.grid(axis="x", linestyle="--", alpha=0.35)
 
@@ -221,9 +221,9 @@ topo_stack = ee.Image.cat([
 ]).unmask(-9999)
 ```
 
-### Recipe C - Forest Eligibility Stacks (JRC TMF, Hansen Drift, Meta Canopy Height), Climate/Fire & Mass-Conserving WorldPop
+### Recipe C - Forest Eligibility Stacks (JRC TMF, Hansen Drift, Meta Canopy Height), Climate/Fire & Zero-Filled WorldPop
 
-Notice the **WorldPop R2025A settlement-masking fix** below: WorldPop masks uninhabited cells to `NoData`, so naively averaging valid pixels inflates rural population density by `5×–69×`. We explicitly unmask interior land pixels to `0.0` and divide by `ee.Image.pixelArea()` before multiplying by `10,000 m²` so every `100 m` cell in `EPSG:32748` is strictly **mass-conserving**:
+Notice the **WorldPop R2025A settlement-masking fix** below: WorldPop masks uninhabited cells to `NoData`, so naively averaging valid pixels inflates rural population density by `5×–69×`. We explicitly unmask interior land pixels to `0.0` and divide by `ee.Image.pixelArea()` before multiplying by `10,000 m²` so every `100 m` cell in `EPSG:32748` holds persons per hectare with uninhabited land at `0`, not `NoData` (averaging onto the UTM grid keeps totals close to, not exactly equal to, the source):
 
 ```{python}
 #| eval: false
@@ -240,13 +240,13 @@ tc_2014_adj = hansen.select("treecover2000").where(
 # 3. Meta/WRI 1 m Canopy Height resampled to 15 m (screening_proxy only!)
 meta_ch = ee.ImageCollection("projects/meta-forest-monitoring-okw37/assets/CanopyHeight").mosaic().toUint8()
 
-# 4. WorldPop 2024 mass-conserving persons per 100 m cell (1 ha)
+# 4. WorldPop 2024 zero-filled persons per 100 m cell (1 ha)
 wp_raw = (ee.ImageCollection("WorldPop/GP/100m/R2025A/v1/pop")
           .filter(ee.Filter.eq("country", "IDN")).filter(ee.Filter.eq("year", 2024))
           .first().select(["population"]))
 wp_mass_conserved = wp_raw.unmask(0.0).divide(ee.Image.pixelArea()).multiply(10_000.0).toFloat()
 
-# 5. Historical Monthly Climate & Fire (2000-2025): ERA5-Land + CHIRPS + MODIS MCD64A1
+# 5. Historical Monthly Climate & Fire (2000-2025): ERA5-Land + CHIRPS v3 + MODIS MCD64A1 + VIIRS VNP64A1
 # Reduced spatially over AOI month-by-month into `data/climate/historical_climate_fire.parquet` (312 rows).
 ```
 
@@ -336,7 +336,7 @@ with rasterio.open(REPO_ROOT / "data/topography/gem15_copdem_fused.tif") as src:
     fig.colorbar(im, ax=axes[1, 0], fraction=0.046, pad=0.04, label="Elevation (m, EGM2008)")
     axes[1, 0].set_title("Google GEM-15 + COPDEM Fused DTM (15 m)", fontweight="bold")
 
-# Panel 4: WorldPop 2024 Mass-Conserved Density (clipped visually to AOI UTM bounds)
+# Panel 4: WorldPop 2024 Zero-Filled Density (clipped visually to AOI UTM bounds)
 with rasterio.open(REPO_ROOT / "data/topography/gem15_copdem_fused.tif") as ref:
     aoi_ext = _extent(ref)
 with rasterio.open(REPO_ROOT / "data/socio/worldpop_2024.tif") as src:
@@ -346,7 +346,7 @@ with rasterio.open(REPO_ROOT / "data/socio/worldpop_2024.tif") as src:
     axes[1, 1].set_xlim(aoi_ext[0], aoi_ext[1])
     axes[1, 1].set_ylim(aoi_ext[2], aoi_ext[3])
     fig.colorbar(im, ax=axes[1, 1], fraction=0.046, pad=0.04, label="log10(persons/ha + 0.01)")
-    axes[1, 1].set_title("WorldPop 2024 Mass-Conserved Density (100 m)", fontweight="bold")
+    axes[1, 1].set_title("WorldPop 2024 Zero-Filled Density (100 m)", fontweight="bold")
 
 for ax in axes.ravel():
     parcels_utm.boundary.plot(ax=ax, color="black", linewidth=1.6)
@@ -368,7 +368,7 @@ plt.show()
 
 ## 4. Live Preview of Staged National & Open Vector Layers
 
-Finally, let's inspect every staged GeoParquet/Parquet layer (`PRIMS BRGM`, `KLHK Kawasan Hutan 2025`, `BPS PODES 2024`, `OSM Roads/Rivers`, `World Bank CCKP`) and plot a **2-panel Governance & Peatland Vector Context Map** over our Jambi AOI:
+Finally, let's inspect every staged GeoParquet/Parquet layer (`PRIMS BRGM`, `Kemenhut Kawasan Hutan 2025`, `BPS PODES 2024`, `OSM Roads/Rivers`, `World Bank CCKP`) and plot a **2-panel Governance & Peatland Vector Context Map** over our Jambi AOI:
 
 ```{python}
 vec_rows = []
@@ -414,7 +414,7 @@ prims_clip = gpd.clip(prims, aoi_box)
 prims_clip.plot(ax=ax1, facecolor="none", edgecolor="#78350f", hatch="///", linewidth=1.1, label="PRIMS Peatland")
 parcels_wgs.boundary.plot(ax=ax1, color="#b91c1c", linewidth=2.0)
 ax1.set_xlim(minx, maxx); ax1.set_ylim(miny, maxy)
-ax1.set_title("KLHK Kawasan Hutan 2025 + PRIMS Peatland", fontweight="bold")
+ax1.set_title("Kemenhut Kawasan Hutan 2025 + PRIMS Peatland", fontweight="bold")
 ax1.legend(loc="lower right", fontsize=7.5, framealpha=0.9)
 
 # Right panel: BPS PODES 2024 Villages + OSM Roads/Rivers + Parcels
@@ -445,7 +445,7 @@ plt.show()
 
 ## Re-Staging for Your Own AOI
 
-Want to clip all 17 layers for a completely different project geography? Copy `.env.example` to git-ignored `.env`, set `aoi.bbox_wgs84` and `aoi.local_metric_crs` in `config/project_template.yaml`, and run:
+Want to clip all 28 layers for a completely different project geography? Copy `.env.example` to git-ignored `.env`, set `aoi.bbox_wgs84` and `aoi.local_metric_crs` in `config/project_template.yaml`, and run:
 
 ```bash
 # Stage local national layers (requires .env local dirs)

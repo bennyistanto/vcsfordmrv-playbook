@@ -17,6 +17,9 @@ peatland = FileAttachment("data/peatland_union.geojson").json()
 
 m01 = summary.modules["01_boundaries_eligibility"]
 m01m = m01.claim.metrics
+// Module 01 rule (VM0047 v1.1 Sec 4.4.1(1)): exclude managed-forest proxy overlap; JRC forest presence above
+// this threshold is flagged for management records, not excluded (ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT).
+m01ForestThr = (m01.stress_test.checks.find(c => c.check_id === "ST-01-FOREST-PRESENT-VERIFY-MANAGEMENT") || {}).threshold ?? 10
 ```
 
 ::: {.callout-warning title="Synthetic analysis units"}
@@ -25,7 +28,7 @@ The four `JAMBI-ARR-*` parcels are **hand-drawn demonstration rectangles**, not 
 
 ::: {.story-hook}
 **The Scene:** Imagine a carbon project developer proposing **four restoration parcels (`1,107.5 ha` total)** along the Batanghari River corridor in **Muaro Jambi, Sumatra** under Verra **VM0047 (Area-based ARR)** [@verra_vm0047]: a methodology built strictly for **mineral soils**. On a standard Google Satellite basemap, the land looks like degraded scrub, smallholder plots, and open riverine flats.  
-**The Twist:** Half of this landscape sits on top of the **KHG Batanghari–Mendahara / Londerang** tropical peat dome [@brgm_prims; @klhk_kh2025], where a single misclassified parcel releases orders of magnitude more belowground carbon than planted trees could ever absorb. And on the mineral half, two famous global forest maps (**Hansen GFC** [@hansen2013] vs. **JRC Tropical Moist Forests** [@vancutsem2021_tmf]) wildly disagree on what counts as "forest" vs. "oil palm / rubber."
+**The Twist:** Half of this landscape sits on top of the **KHG Sungai Batanghari - Sungai Kampeh (`KHG.15.05.01`) and KHG Sungai Mendahara - Sungai Batanghari (`KHG.15.05-07-10.01`)** peat (PRIMS KHG boundaries: 64.5% and 33.1% of the AOI box) [@brgm_prims; @klhk_kh2025], where a single misclassified parcel releases orders of magnitude more belowground carbon than planted trees could ever absorb. And on the mineral half, two famous global forest maps (**Hansen GFC** [@hansen2013] vs. **JRC Tropical Moist Forests** [@vancutsem2021_tmf]) wildly disagree on what counts as "forest" vs. "oil palm / rubber."
 :::
 
 ```{ojs}
@@ -51,7 +54,7 @@ html`<div class="kpi-row">
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Not so fast. First, **PRIMS BRGM ∪ KLHK SIMONTANA** shows **`JAMBI-ARR-04` sits 100% on tropical peatland**: it is immediately disqualified from mineral-soil VM0047 (`CAR`). `JAMBI-ARR-03` is peat-excluded too. Second, `JAMBI-ARR-01` is `61.7%` JRC TMF forest: VM0047 v1.1 admits unmanaged forest, so you must prove it was not managed for wood products in the last 10 years before its hectares count. Third, if you had used **Hansen GFC** alone, nearly half the mineral landscape flips depending on your canopy cutoff because Hansen mistakes oil palm and rubber for forest!"
+"Not so fast. First, **PRIMS BRGM ∪ KLHK SIMONTANA** shows **`JAMBI-ARR-04` sits 100% on tropical peatland**: the playbook routes it out of mineral-soil VM0047 (`CAR`). That is the playbook's conservative rule: VM0047 itself excludes water-table manipulation on organic soils unless combined with a WRC methodology, not all peat. `JAMBI-ARR-03` is peat-excluded too. Second, `JAMBI-ARR-01` is `61.7%` JRC TMF forest: VM0047 v1.1 admits unmanaged forest, so you must prove it was not managed for wood products in the last 10 years before its hectares count. Third, if you had used **Hansen GFC** alone, nearly half the mineral landscape flips depending on your canopy cutoff, because Hansen's tree cover is canopy closure of all vegetation taller than 5 m, so mature oil palm and rubber count as tree cover. And the KLHK national land-cover map maps at a 6.25 ha minimum unit, so it cannot test Indonesia's 0.25 ha forest threshold on its own [@idn_frl2_2022]."
 :::
 
 :::
@@ -63,7 +66,7 @@ Why did our four realistic test parcels hit such dramatic gates? Because we desi
 1. **Mistake #1 - Measuring in Degrees (`EPSG:4326`) or Skipping Topology Repair:**  
    VCS v5 requires submission files in `EPSG:4326` (latitude/longitude), *but* measuring hectares or 250 m buffers in degrees is mathematically invalid. Module 01 repairs self-intersections and slivers automatically, computes all legal hectares in equal-area **`EPSG:6933`**, and exports clean `EPSG:4326` GeoJSON.
 2. **Mistake #2 - Silently Planting Mineral-Soil ARR on Tropical Peat:**  
-   Drained Indonesian peatlands oxidize continuously and burn deep underground during El Niño droughts. Module 01 runs a non-negotiable **Peatland Screening Gate** combining **PRIMS BRGM** and **KLHK KHG** polygons. Any parcel overlapping mapped peat (`JAMBI-ARR-04` = `100%` overlap) is loudly excluded, and any mineral land within **`250 m`** of the peat boundary is flagged for mandatory **field soil-auger verification** (checking whether organic soil depth exceeds Indonesia's `50 cm` peat threshold).
+   Drained Indonesian peatlands oxidize continuously and burn deep underground during El Niño droughts. Module 01 runs a non-negotiable **Peatland Screening Gate** combining **PRIMS BRGM** peat and **Kemenhut SIMONTANA** peat-depth polygons. Any parcel overlapping mapped peat (`JAMBI-ARR-04` = `100%` overlap) is loudly excluded, and any mineral land within **`250 m`** of the peat boundary is flagged for mandatory **field soil-auger verification** (checking whether organic soil depth exceeds Indonesia's `50 cm` peat threshold).
 3. **Mistake #3 - Falling Into the Hansen Oil-Palm / Rubber Mirage:**  
    Under VM0047 v1.1 (Sec 4.4.1(1)), area-based project land is excluded if it was **managed forest** (managed for wood products) at any point in the 10 years before the project start date; unmanaged existing forest can enter as enhancement. (The "<10% woody cover" test applies to the census-based approach.) The playbook screens management with a KLHK `Hutan Tanaman` proxy and flags any JRC TMF forest presence for management-record verification. Global **Hansen Tree Cover** counts tall monoculture oil palm, rubber, and *Acacia* pulpwood as "tree cover": creating massive artificial disagreement with **JRC Tropical Moist Forests (TMF)** and **KLHK 2024** national land cover.
 
@@ -86,16 +89,18 @@ m01Funnel = {
   const cellHa = 6.25;
   const minCells = grid.filter(r => r.peat_union_pct <= 0);
   const out250 = minCells.filter(r => r.dist_to_peat_m > 250);
-  const jrcNonFor = out250.filter(r => r.jrc_forest_pct < 50);
-  const nonMono = jrcNonFor.filter(r => r.monoculture_pct < 50);
+  const notManaged = out250.filter(r => !(r.managed_forest_proxy_pct > 0));
+  const nonMono = notManaged.filter(r => r.monoculture_pct < 50);
   return [
     {step: "1. Full AOI Grid", ha: Math.round(grid.length * cellHa), fill: "#64748b"},
     {step: "2. Mineral Soil Only", ha: Math.round(minCells.length * cellHa), fill: "#2d6a4f"},
     {step: "3. Outside 250 m Buffer", ha: Math.round(out250.length * cellHa), fill: "#0284c7"},
-    {step: "4. JRC TMF Non-Forest (classes 1/2/4 absent)", ha: Math.round(jrcNonFor.length * cellHa), fill: "#15803d"},
-    {step: "5. Non-Monoculture (<50%)", ha: Math.round(nonMono.length * cellHa), fill: "#65a30d"}
+    {step: "4. Not Managed Forest (KLHK proxy)", ha: Math.round(notManaged.length * cellHa), fill: "#15803d"},
+    {step: "5. Playbook: Monoculture <50%", ha: Math.round(nonMono.length * cellHa), fill: "#65a30d"}
   ];
 }
+
+m01FunnelFlag = grid.filter(r => r.peat_union_pct <= 0 && r.dist_to_peat_m > 250 && !(r.managed_forest_proxy_pct > 0) && r.jrc_forest_pct > m01ForestThr).length * 6.25
 
 m01DistBins = {
   const cellHa = 6.25;
@@ -118,7 +123,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(m01Funnel, {x: "ha", y: "step", fill: "fill", rx: 4, tip: true}),
       Plot.text(m01Funnel, {x: "ha", y: "step", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 9.5})
     ]
-  }), "module01-eligibility-funnel", "Stage A1: Sequential landscape attrition from full AOI down to mineral, buffered, JRC non-forest, non-monoculture candidates.")}</div>
+  }), "module01-eligibility-funnel", `Stage A1: Steps 2 to 4 apply the Module 01 rules (peat, 250 m edge buffer, KLHK Hutan Tanaman managed-forest proxy). Step 5 is a playbook screen, not a Module 01 gate. Of the step 4 area, ${fmt.int(m01FunnelFlag)} ha has JRC TMF forest presence above ${m01ForestThr}%: kept, but VM0047 v1.1 needs records showing it was not managed for wood products.`)}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 245, marginLeft: 132, marginRight: 62,
     x: {label: "Mineral-Soil Area (ha)", grid: true},
@@ -188,7 +193,7 @@ m01LiveStats = {
     } else {
       if (r.dist_to_peat_m <= peatBufM) edgeHa += cellHa;
       else cleanMinHa += cellHa;
-      const isJrcFor = r.jrc_forest_pct >= 50;
+      const isJrcFor = r.jrc_forest_pct > m01ForestThr;
       const isHanFor = isFinite(r.hansen_tc_pct) && r.hansen_tc_pct >= hansenCutoff;
       if (!isJrcFor) jrcNonForHa += cellHa;
       if (!isHanFor) hansenNonForHa += cellHa;
@@ -202,7 +207,7 @@ m01LiveStats = {
 html`<div class="kpi-row">
   <div class="kpi"><div class="v">${fmt.int(m01LiveStats.peatHa)} ha</div><div class="l">excluded peatland cells (PRIMS ∪ KLHK)</div></div>
   <div class="kpi kpi-warn"><div class="v">${fmt.int(m01LiveStats.edgeHa)} ha</div><div class="l">mineral–peat auger buffer (≤ ${peatBufM} m)</div></div>
-  <div class="kpi"><div class="v">${fmt.int(m01LiveStats.jrcNonForHa)} ha</div><div class="l">mineral non-forest under JRC TMF</div></div>
+  <div class="kpi"><div class="v">${fmt.int(m01LiveStats.jrcNonForHa)} ha</div><div class="l">mineral area with JRC TMF forest presence ≤ ${m01ForestThr}% (Module 01 screen)</div></div>
   <div class="kpi"><div class="v">${fmt.int(m01LiveStats.hansenNonForHa)} ha</div><div class="l">mineral non-forest under Hansen (&lt; ${hansenCutoff}%)</div></div>
   <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m01LiveStats.driftPct)}</div><div class="l">mineral cells where Hansen (${hansenCutoff}%) disagrees with JRC</div></div>
 </div>`
@@ -218,7 +223,7 @@ m01Map = {
     }
     if (m01View === "drift") {
       if (r.peat_union_pct > 0) return "#6b4f3b";
-      const j = r.jrc_forest_pct >= 50;
+      const j = r.jrc_forest_pct > m01ForestThr;
       const h = isFinite(r.hansen_tc_pct) && r.hansen_tc_pct >= hansenCutoff;
       if (j && h) return "#1b4332";
       if (!j && !h) return "#d8f3dc";
@@ -240,7 +245,7 @@ m01Map = {
     ],
     drift: [
       {color: "#d97706", label: `Hansen ≥${hansenCutoff}% ONLY (Oil Palm / Rubber Trap)`},
-      {color: "#2563eb", label: "JRC Forest ONLY"},
+      {color: "#2563eb", label: `JRC Forest (> ${m01ForestThr}%) ONLY`},
       {color: "#1b4332", label: "Both Forest"},
       {color: "#d8f3dc", label: "Both Non-Forest (Candidate ARR)"},
       {color: "#6b4f3b", label: "Excluded Peat"}
@@ -255,7 +260,7 @@ m01Map = {
     rows: grid,
     colorOf,
     describe: (r) =>
-      `${r.desa_name || "AOI"} • ${r.cell_id} | Peat: ${r.peat_union_pct}% (dist=${r.dist_to_peat_m}m) | JRC 10-yr Forest: ${r.jrc_forest_pct}% | Hansen TC: ${r.hansen_tc_pct}% | Monoculture: ${r.monoculture_pct}% | KLHK: ${r.klhk_2024_code}`,
+      `${r.desa_name || "AOI"} • ${r.cell_id} | Peat: ${r.peat_union_pct}% (dist=${r.dist_to_peat_m}m) | JRC 10-yr Forest: ${r.jrc_forest_pct}% | Managed-forest proxy: ${r.managed_forest_proxy_pct}% | Hansen TC: ${r.hansen_tc_pct}% | Monoculture: ${r.monoculture_pct}% | KLHK: ${r.klhk_2024_code}`,
     overlays: [
       {data: kecamatan, stroke: "#475569", strokeWidth: 0.7, strokeOpacity: 0.6},
       {data: peatland, stroke: "#3e2723", strokeWidth: 1.5, dash: "4,2"},
@@ -275,7 +280,7 @@ Watch how steeply apparent "eligible mineral non-forest area" swings across Hans
 ```{ojs}
 m01Curve = {
   const minCells = grid.filter(r => r.peat_union_pct <= 0);
-  const jrcHa = minCells.filter(r => r.jrc_forest_pct < 50).length * 6.25;
+  const jrcHa = minCells.filter(r => r.jrc_forest_pct <= m01ForestThr).length * 6.25;
   const pts = d3.range(10, 75, 5).map(t => ({
     threshold: t,
     ha: minCells.filter(r => !(isFinite(r.hansen_tc_pct) && r.hansen_tc_pct >= t)).length * 6.25
@@ -286,7 +291,7 @@ m01Curve = {
     y: {label: "Apparent mineral non-forest area (ha)", grid: true},
     marks: [
       Plot.ruleY([jrcHa], {stroke: "#2d6a4f", strokeWidth: 2, strokeDasharray: "6,4"}),
-      Plot.text([{x: 12, y: jrcHa}], {x: "x", y: "y", text: () => `JRC TMF 10-yr benchmark (${fmt.int(jrcHa)} ha)`, dy: -8, textAnchor: "start", fill: "#2d6a4f", fontWeight: 600}),
+      Plot.text([{x: 12, y: jrcHa}], {x: "x", y: "y", text: () => `JRC TMF forest presence ≤ ${m01ForestThr}% (${fmt.int(jrcHa)} ha)`, dy: -8, textAnchor: "start", fill: "#2d6a4f", fontWeight: 600}),
       Plot.lineY(pts, {x: "threshold", y: "ha", stroke: "#d97706", strokeWidth: 2.5}),
       Plot.dot(pts, {x: "threshold", y: "ha", fill: d => d.threshold === hansenCutoff ? "#b91c1c" : "#d97706", r: d => d.threshold === hansenCutoff ? 6 : 3.5, tip: true})
     ]

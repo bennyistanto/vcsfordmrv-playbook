@@ -14,6 +14,13 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/quarto-publish.yml"
+      # Prose and sources of record checked by the numbers-drift step below
+      - "README.md"
+      - "METHODOLOGY_TRADEOFFS.md"
+      - "AGENTS.md"
+      - "data/README.md"
+      - "data/**/manifest.json"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
@@ -63,6 +70,27 @@ jobs:
               print("\n".join(missing))
               sys.exit(1)
           print(f"Verified committed frozen output for {checked} Python pages.")
+          EOF
+
+      - name: Verify numbers in prose match the data
+        # Bundle sizes, layer counts, test counts and check counts are typed into the pages by hand.
+        # tests/test_docs_numbers_match_data.py rederives each from the manifests, tests/ and the
+        # committed docs/data envelopes. It needs only the standard library, so no pytest here.
+        run: |
+          python3 - <<'EOF'
+          import importlib.util, sys
+          spec = importlib.util.spec_from_file_location("drift", "tests/test_docs_numbers_match_data.py")
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          failed = 0
+          for name in sorted(n for n in dir(mod) if n.startswith("test_")):
+              try:
+                  getattr(mod, name)()
+                  print(f"PASS {name}")
+              except AssertionError as exc:
+                  failed += 1
+                  print(f"FAIL {name}\n{exc}")
+          sys.exit(1 if failed else 0)
           EOF
 
       - name: Render Quarto site (reuse committed _freeze, zero Python in CI)

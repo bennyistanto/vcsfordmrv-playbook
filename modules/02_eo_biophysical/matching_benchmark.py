@@ -60,6 +60,7 @@ TABLE_A2_SI_WINDOWS: dict[str, tuple[float, float]] = {
 PLAYBOOK_SUPPLEMENTARY_COVARIATES: tuple[str, ...] = ("elevation_m", "slope_deg", "vh_lin_2023")
 DEFAULT_MATCHING_COVARIATES: tuple[str, ...] = ("si_2023", *PLAYBOOK_SUPPLEMENTARY_COVARIATES)
 VM0047_SDM_LIMIT = 0.25  # Eq. (A2) / Step 3
+SOURCE_BIAS_SD_LIMIT = 0.10  # playbook: donor-source bias tolerated, in SD units (same scale as max_covariate_smd)
 VM0047_Z_CRITICAL = 1.96  # Step 5, Eq. (A7)
 VM0047_CONTROL_SLOPE_ALPHA = 0.05  # Step 6, below Eq. (A8)
 VM0047_MIN_PROJECT_PLOTS = 30  # Step 1(2) and Step 5
@@ -603,6 +604,143 @@ def evaluate_performance_benchmark_check(pb: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+TABLE_A1_REQUIRED_FILTERS: tuple[str, ...] = (
+    "jurisdictional_boundary",
+    "ecoregion_biome",
+    "policy_environment",
+    "land_tenure",
+    "distance_100km",
+)
+
+
+def _tag_points(
+    points: gpd.GeoDataFrame,
+    polygons: gpd.GeoDataFrame | None,
+    value_col: str,
+    *,
+    default: Any = None,
+    pretag_col: str | None = None,
+) -> pd.Series:
+    """First intersecting polygon value per point (``default`` where no polygon covers the point).
+
+    Points that already carry a value in ``pretag_col`` (donor candidates beyond the AOI, tagged at
+    staging from the national source layer) keep it; the bundled AOI clip cannot cover them.
+    """
+    if polygons is None or value_col not in polygons.columns:
+        return pd.Series([None] * len(points), index=points.index, dtype=object)
+    if polygons.empty:
+        out = pd.Series([None] * len(points), index=points.index, dtype=object)
+    else:
+        polys = polygons[[value_col, "geometry"]].to_crs(points.crs)
+        joined = gpd.sjoin(points[["geometry"]], polys, how="left", predicate="intersects")
+        out = joined[~joined.index.duplicated(keep="first")][value_col].reindex(points.index).astype(object)
+    if pretag_col and pretag_col in points.columns:
+        pre = points[pretag_col].astype(object)
+        out = pre.where(pre.notna(), out)
+    if default is not None:
+        out = out.where(out.notna(), default)
+    return out.astype(object)
+
+
+def delineate_table_a1_donor_pool(
+    project_gdf: gpd.GeoDataFrame,
+    candidate_gdf: gpd.GeoDataFrame,
+    *,
+    metric_crs: Any,
+    jurisdiction_gdf: gpd.GeoDataFrame | None = None,
+    jurisdiction_col: str = "WADMPR",
+    ecoregion_gdf: gpd.GeoDataFrame | None = None,
+    biome_col: str = "BIOME_NUM",
+    tenure_gdf: gpd.GeoDataFrame | None = None,
+    tenure_col: str = "kh_code",
+    tenure_outside_label: str = "APL",
+    policy_gdf: gpd.GeoDataFrame | None = None,
+    policy_sources: tuple[str, ...] = (),
+    policy_sources_unavailable: tuple[str, ...] = (),
+    max_distance_m: float = 100_000.0,
+) -> tuple[gpd.GeoDataFrame, dict[str, Any]]:
+    """Apply the VM0047 v1.1 Table A1 donor-pool factors to candidate control units.
+
+    Factors, in Table A1 order: jurisdictional boundary, ecoregion at biome level, policy environment
+    (presence/absence of a government-funded tree-planting incentive must match the project area),
+    land tenure (only classes present in the project area; every project class must be represented),
+    and a 100 km radius of a project plot. A candidate that cannot be tagged for a factor whose layer
+    was supplied is excluded, because its conformance cannot be shown. A factor whose layer is missing
+    is reported as not evaluated rather than assumed satisfied.
+    """
+    proj = project_gdf.to_crs(metric_crs).copy()
+    cand = candidate_gdf.to_crs(metric_crs).copy()
+    report: dict[str, Any] = {"n_candidates_in": int(len(cand)), "steps": [], "not_evaluated": [], "partial": []}
+
+    def _step(name: str, keep: pd.Series, detail: dict[str, Any]) -> None:
+        nonlocal cand
+        before = len(cand)
+        cand = cand.loc[keep.reindex(cand.index).fillna(False).astype(bool)].copy()
+        report["steps"].append({"filter": name, "n_before": int(before), "n_after": int(len(cand)), **detail})
+
+    # 1. Jurisdictional boundary
+    if jurisdiction_gdf is not None and not jurisdiction_gdf.empty:
+        pj = _tag_points(proj, jurisdiction_gdf, jurisdiction_col)
+        cj = _tag_points(cand, jurisdiction_gdf, jurisdiction_col, pretag_col=jurisdiction_col)
+        proj_set = sorted({str(v) for v in pj.dropna()})
+        _step("jurisdictional_boundary", cj.isin(proj_set) & cj.notna(),
+              {"project_classes": proj_set, "project_untagged": int(pj.isna().sum())})
+    else:
+        report["not_evaluated"].append("jurisdictional_boundary")
+
+    # 2. Ecoregion at biome level
+    if ecoregion_gdf is not None and not ecoregion_gdf.empty:
+        pb_ = _tag_points(proj, ecoregion_gdf, biome_col)
+        cb = _tag_points(cand, ecoregion_gdf, biome_col, pretag_col=biome_col)
+        proj_set = sorted({int(v) for v in pb_.dropna()})
+        _step("ecoregion_biome", pd.to_numeric(cb, errors="coerce").isin(proj_set) & cb.notna(),
+              {"project_classes": proj_set, "project_untagged": int(pb_.isna().sum())})
+        if "ECO_NAME" in ecoregion_gdf.columns:
+            pe = _tag_points(proj, ecoregion_gdf, "ECO_NAME")
+            ce = _tag_points(cand, ecoregion_gdf, "ECO_NAME", pretag_col="ECO_NAME")
+            report["ecoregion_names_project"] = {str(k): int(v) for k, v in pe.value_counts().items()}
+            report["ecoregion_names_donor_pool"] = {str(k): int(v) for k, v in ce.value_counts().items()}
+    else:
+        report["not_evaluated"].append("ecoregion_biome")
+
+    # 3. Policy environment: presence/absence of a government-funded tree-planting programme
+    if policy_gdf is not None:
+        flag = policy_gdf.assign(_policy=True)
+        pp = _tag_points(proj, flag, "_policy", default=False).astype(bool)
+        cp = _tag_points(cand, flag, "_policy", default=False, pretag_col="policy_programme").astype(bool)
+        proj_set = sorted({bool(v) for v in pp})
+        _step("policy_environment", cp.isin(proj_set),
+              {"project_classes": ["programme_present" if v else "programme_absent" for v in proj_set],
+               "sources": list(policy_sources), "sources_unavailable": list(policy_sources_unavailable)})
+        if policy_sources_unavailable:
+            report["partial"].append("policy_environment")
+    else:
+        report["not_evaluated"].append("policy_environment")
+
+    # 4. Land tenure: classes present in the project area only; each must be represented
+    if tenure_gdf is not None:
+        pt = _tag_points(proj, tenure_gdf, tenure_col, default=tenure_outside_label)
+        ct = _tag_points(cand, tenure_gdf, tenure_col, default=tenure_outside_label, pretag_col=tenure_col)
+        proj_set = sorted({str(v) for v in pt})
+        proj_counts = {str(k): int(v) for k, v in pt.value_counts().items()}
+        _step("land_tenure", ct.astype(str).isin(proj_set), {"project_classes": proj_set, "project_counts": proj_counts})
+        donor_t = _tag_points(cand, tenure_gdf, tenure_col, default=tenure_outside_label, pretag_col=tenure_col).astype(str)
+        donor_counts = {str(k): int(v) for k, v in donor_t.value_counts().items()}
+        report["tenure_donor_counts"] = donor_counts
+        report["tenure_unrepresented"] = sorted(c for c in proj_set if donor_counts.get(c, 0) == 0)
+    else:
+        report["not_evaluated"].append("land_tenure")
+
+    # 5. Within 100 km of a project plot centroid
+    if len(cand) and len(proj):
+        proj_union = proj.geometry.centroid.union_all()
+        d = cand.geometry.centroid.distance(proj_union)
+        _step("distance_100km", d <= max_distance_m, {"max_distance_m": max_distance_m})
+
+    report["n_donor_pool"] = int(len(cand))
+    return cand.to_crs(candidate_gdf.crs), report
+
+
 def evaluate_donor_pool_table_a1_check(
     primary_match: MatchingResult,
     project_geometries_gdf: gpd.GeoDataFrame | None,
@@ -610,12 +748,15 @@ def evaluate_donor_pool_table_a1_check(
     *,
     metric_crs: Any,
     max_distance_m: float = 100_000.0,
+    donor_pool_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """`ST-02-DONOR-POOL-TABLE-A1`: which VM0047 v1.1 Table A1 donor-pool filters were applied.
+    """`ST-02-DONOR-POOL-TABLE-A1`: were the VM0047 v1.1 Table A1 donor-pool factors applied?
 
-    Only the 100 km distance criterion is measured here (matched control to its project plot). The
-    jurisdiction, ecoregion, policy-environment, land-tenure and registered-AFOLU-project filters are
-    not implemented in this playbook and are reported as unverified rather than assumed satisfied.
+    FAIL when a matched control lies beyond 100 km, a project land-tenure class has no donor, or a
+    required factor could not be evaluated. WARN when a factor was applied with known missing sources
+    (e.g. policy programmes whose maps are not public), or when donors from staged points beyond the
+    AOI disagree with the bundled rasters by more than 0.10 SD on a matching covariate (a source bias
+    of that size could pass for an imbalance of the same size). PASS only when every factor was applied in full.
     """
     max_dist_m = None
     n_beyond = None
@@ -638,16 +779,44 @@ def evaluate_donor_pool_table_a1_check(
             max_dist_m = float(max(dists))
             n_beyond = int(sum(d > max_distance_m for d in dists))
 
-    unverified = [
-        "jurisdictional_boundary",
-        "ecoregion_biome",
-        "policy_environment",
-        "land_tenure",
-    ]
-    if n_beyond:
+    rep = donor_pool_report or {}
+    applied = [s["filter"] for s in rep.get("steps", [])]
+    not_evaluated = [f for f in TABLE_A1_REQUIRED_FILTERS if f not in applied]
+    partial = list(rep.get("partial", []))
+    unrepresented = list(rep.get("tenure_unrepresented", []))
+
+    agreement = rep.get("external_source_agreement") or {}
+    source_biased = sorted(
+        k for k, v in agreement.items()
+        if isinstance(v, dict) and v.get("bias_in_sd") is not None and abs(v["bias_in_sd"]) > SOURCE_BIAS_SD_LIMIT
+    )
+    if n_beyond or unrepresented or not_evaluated:
         status = "FAIL"
-    else:
+    elif partial or source_biased:
         status = "WARN"
+    else:
+        status = "PASS"
+
+    parts = [f"Max matched-control distance {None if max_dist_m is None else round(max_dist_m)} m (limit {max_distance_m:.0f} m)."]
+    if applied:
+        parts.append(
+            "Table A1 factors applied to the donor pool: "
+            + "; ".join(f"{s['filter']} {s['n_before']}->{s['n_after']}" for s in rep["steps"]) + "."
+        )
+    if not_evaluated:
+        parts.append(f"Not evaluated (layer missing): {not_evaluated}, so conformance is unverified.")
+    if unrepresented:
+        parts.append(f"Project land-tenure class(es) {unrepresented} have no donor-pool unit (Table A1 requires every class represented).")
+    if partial:
+        unavailable = next((s.get("sources_unavailable") for s in rep.get("steps", []) if s["filter"] == "policy_environment"), [])
+        parts.append(f"Applied with missing sources: {partial} (not public: {unavailable}).")
+    if rep.get("matched_by_source"):
+        parts.append(f"Matched controls by source: {rep['matched_by_source']}.")
+    if source_biased:
+        parts.append(
+            f"Point samples beyond the AOI differ from the bundled rasters by more than {SOURCE_BIAS_SD_LIMIT} SD on "
+            f"{source_biased} (measured at in-AOI check points)."
+        )
     return {
         "check_id": "ST-02-DONOR-POOL-TABLE-A1",
         "attack_vector": "VM0047 v1.1 Table A1 donor-pool delineation (jurisdiction, ecoregion, policy, tenure, <= 100 km)",
@@ -655,14 +824,21 @@ def evaluate_donor_pool_table_a1_check(
         "observed_value": {
             "distance_criterion_max_m": _r(max_dist_m, 1),
             "matched_controls_beyond_100km": n_beyond,
-            "required_filters_not_implemented": unverified,
+            "filters_applied": rep.get("steps", []),
+            "filters_not_evaluated": not_evaluated,
+            "filters_partial": partial,
+            "tenure_unrepresented": unrepresented,
+            "ecoregion_names_project": rep.get("ecoregion_names_project"),
+            "ecoregion_names_donor_pool": rep.get("ecoregion_names_donor_pool"),
             "optional_filters_not_implemented": ["registered_afolu_projects"],
+            "external_points": rep.get("external_points"),
+            "donor_pool_by_source": rep.get("donor_pool_by_source"),
+            "matched_by_source": rep.get("matched_by_source"),
+            "external_source_agreement": agreement or None,
+            "source_biased_covariates": source_biased,
         },
-        "threshold": {"max_distance_m": max_distance_m},
-        "interpretation": (
-            f"Distance criterion measured (max matched-control distance {max_dist_m if max_dist_m is None else round(max_dist_m)} m). "
-            f"Required Table A1 filters {unverified} are not applied by this playbook, so donor-pool conformance is unverified."
-        ),
+        "threshold": {"max_distance_m": max_distance_m, "required_filters": list(TABLE_A1_REQUIRED_FILTERS)},
+        "interpretation": " ".join(parts),
     }
 
 
@@ -790,6 +966,7 @@ def run_matching_stress_tests(
     project_geometries_gdf: gpd.GeoDataFrame | None = None,
     control_geometries_gdf: gpd.GeoDataFrame | None = None,
     gem15_vs_meta_canopy_corr: float | None = None,
+    match_remedy: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Run Module 02 red-team checks on the VM0047 v1.1 matching and performance benchmark."""
     covs = list(covariates or primary_match.covariates)
@@ -844,29 +1021,55 @@ def run_matching_stress_tests(
         }
     )
 
-    # 3. ST-02-COVARIATE-BALANCE (Eq. A2: SDM <= 0.25; playbook strict bar <= 0.10)
-    bal_status = (
-        "PASS"
-        if primary_match.max_post_match_smd <= max_covariate_smd
-        else ("WARN" if primary_match.max_post_match_smd <= VM0047_SDM_LIMIT else "FAIL")
-    )
+    # 3. ST-02-COVARIATE-BALANCE. VM0047 v1.1 A1.4 Step 3 judges validity on the stocking-index
+    # covariates (Eq. A2, SDM <= 0.25 each). Playbook supplementary covariates (topography, VH) are not
+    # part of that test; their imbalance is reported as a playbook diagnostic (WARN), never hidden.
+    post = primary_match.post_match_smd
+    si_smd = {c: v for c, v in post.items() if c.startswith("si_") and v is not None}
+    supp_smd = {c: v for c, v in post.items() if not c.startswith("si_") and v is not None}
+    si_max = max((abs(v) for v in si_smd.values()), default=0.0)
+    supp_max = max((abs(v) for v in supp_smd.values()), default=0.0)
+    supp_bad = sorted(c for c, v in supp_smd.items() if abs(v) > VM0047_SDM_LIMIT)
+    if si_max > VM0047_SDM_LIMIT:
+        bal_status = "FAIL"
+    elif si_max > max_covariate_smd or supp_bad:
+        bal_status = "WARN"
+    else:
+        bal_status = "PASS"
+    remedy = match_remedy or {}
+    if bal_status == "FAIL":
+        interp = (
+            f"SI covariate imbalance max |SDM|={si_max:.3f} exceeds the VM0047 0.25 limit: the match is not valid "
+            f"after the Step 3 remedies tried ({remedy.get('summary', 'none recorded')})."
+        )
+    else:
+        interp = f"VM0047 Step 3 match valid: SI covariate max |SDM|={si_max:.3f} (<= 0.25)."
+        if remedy.get("k_selected") is not None and remedy.get("k_selected") != remedy.get("k_configured"):
+            interp += f" Reached by lowering k from {remedy['k_configured']} to {remedy['k_selected']} (Step 3 remedy 2)."
+        if si_max > max_covariate_smd:
+            interp += f" Above the playbook's stricter 0.10 bar."
+        if supp_bad:
+            interp += (
+                f" Playbook supplementary covariate(s) {supp_bad} remain imbalanced (max |SDM|={supp_max:.3f}): "
+                "not part of the VM0047 validity test, but a VVB may question comparability (e.g. upland project "
+                "vs lowland controls). Widening the donor radius (Step 3 remedy 1) needs covariates staged beyond the AOI."
+            )
     checks.append(
         {
             "check_id": "ST-02-COVARIATE-BALANCE",
-            "attack_vector": f"Eq. (A2) standardized difference of means (VM0047 valid <= 0.25; playbook PASS <= {max_covariate_smd:.2f})",
+            "attack_vector": f"Eq. (A2) standardized difference of means on SI covariates (VM0047 valid <= 0.25; playbook PASS <= {max_covariate_smd:.2f}); supplementary covariates diagnostic",
             "status": bal_status,
             "observed_value": {
+                "si_max_post_smd": round(si_max, 4),
+                "supplementary_max_post_smd": round(supp_max, 4),
+                "supplementary_imbalanced": supp_bad,
                 "max_post_smd": primary_match.max_post_match_smd,
-                "post_match_smd": primary_match.post_match_smd,
+                "post_match_smd": post,
                 "pre_match_smd": primary_match.pre_match_smd,
+                "step3_remedy": remedy,
             },
             "threshold": {"playbook_strict": max_covariate_smd, "vm0047_formal": VM0047_SDM_LIMIT},
-            "interpretation": (
-                f"Post-match balance max |SDM|={primary_match.max_post_match_smd:.3f}."
-                if bal_status == "PASS"
-                else f"Post-match imbalance max |SDM|={primary_match.max_post_match_smd:.3f}"
-                + ("" if bal_status == "WARN" else " exceeds the VM0047 0.25 limit (match not valid; Step 3 remedy: widen donor pool or lower k).")
-            ),
+            "interpretation": interp,
         }
     )
 
@@ -994,22 +1197,44 @@ def run_matching_stress_tests(
         mono_polys = lc.loc[mono_mask]
         mosaic_polys = lc.loc[mosaic_mask]
 
-        def _rate(gdf_pts: gpd.GeoDataFrame | None, target_polys: gpd.GeoDataFrame) -> float:
+        def _hits(gdf_pts: gpd.GeoDataFrame | None, target_polys: gpd.GeoDataFrame) -> set[str]:
             if gdf_pts is None or gdf_pts.empty or target_polys.empty:
-                return 0.0
+                return set()
             pts_wgs = gdf_pts.to_crs("EPSG:4326")[["plot_id", "geometry"]]
             joined = gpd.sjoin(pts_wgs, target_polys[["geometry"]], how="left", predicate="intersects")
-            hit_ids = joined.loc[joined["index_right"].notna(), "plot_id"].nunique()
-            return round(100.0 * hit_ids / len(pts_wgs), 2)
+            return set(joined.loc[joined["index_right"].notna(), "plot_id"].astype(str))
 
-        proj_mono_pct = _rate(project_geometries_gdf, mono_polys)
-        proj_mosaic_pct = _rate(project_geometries_gdf, mosaic_polys)
+        def _palm_hits(gdf_pts: gpd.GeoDataFrame | None, cls: tuple[int, ...] = (1, 2)) -> set[str] | None:
+            # Descals et al. (2024) oil palm v1_2 class sampled at each plot (1 industrial, 2 smallholder).
+            if gdf_pts is None or gdf_pts.empty or "oil_palm_class" not in gdf_pts.columns:
+                return None
+            return set(gdf_pts.loc[gdf_pts["oil_palm_class"].isin(cls), "plot_id"].astype(str))
+
+        def _pct(ids: set[str] | None, gdf_pts: gpd.GeoDataFrame | None) -> float | None:
+            if ids is None or gdf_pts is None or gdf_pts.empty:
+                return None
+            return round(100.0 * len(ids) / len(gdf_pts), 2)
+
         matched_ctrl_geoms = None
         if control_geometries_gdf is not None and not control_geometries_gdf.empty:
             matched_ctrl_geoms = control_geometries_gdf[
                 control_geometries_gdf["plot_id"].astype(str).isin(primary_match.matched_control_plot_ids)
             ]
-        ctrl_mono_pct = _rate(matched_ctrl_geoms, mono_polys) if matched_ctrl_geoms is not None else 0.0
+        proj_klhk = _hits(project_geometries_gdf, mono_polys)
+        ctrl_klhk = _hits(matched_ctrl_geoms, mono_polys)
+        proj_palm = _palm_hits(project_geometries_gdf)
+        ctrl_palm = _palm_hits(matched_ctrl_geoms)
+        proj_klhk_pct = _pct(proj_klhk, project_geometries_gdf) or 0.0
+        ctrl_klhk_pct = _pct(ctrl_klhk, matched_ctrl_geoms) or 0.0
+        proj_mono_pct = _pct(proj_klhk | (proj_palm or set()), project_geometries_gdf) or 0.0
+        ctrl_mono_pct = _pct(ctrl_klhk | (ctrl_palm or set()), matched_ctrl_geoms) or 0.0
+        proj_mosaic_pct = _pct(_hits(project_geometries_gdf, mosaic_polys), project_geometries_gdf) or 0.0
+        palm_split = None
+        if proj_palm is not None:
+            palm_split = {
+                "industrial": _pct(_palm_hits(project_geometries_gdf, (1,)), project_geometries_gdf),
+                "smallholder": _pct(_palm_hits(project_geometries_gdf, (2,)), project_geometries_gdf),
+            }
         worst_mono_pct = max(proj_mono_pct, ctrl_mono_pct)
         canopy_corr_low = gem15_vs_meta_canopy_corr is not None and gem15_vs_meta_canopy_corr < 0.50
 
@@ -1023,19 +1248,25 @@ def run_matching_stress_tests(
         checks.append(
             {
                 "check_id": "ST-02-MONOCULTURE-CONTAMINATION",
-                "attack_vector": "Oil palm / rubber / pulpwood plantation contamination (KLHK 2024 + smallholder mosaic + GEM-15/Meta canopy check)",
+                "attack_vector": "Oil palm / rubber / pulpwood plantation contamination (KLHK 2024 + Descals 2024 oil palm v1_2 + smallholder mosaic + GEM-15/Meta canopy check)",
                 "status": mono_status,
                 "observed_value": {
                     "project_plantation_pct": proj_mono_pct,
                     "matched_control_plantation_pct": ctrl_mono_pct,
+                    "project_klhk_plantation_pct": proj_klhk_pct,
+                    "matched_control_klhk_plantation_pct": ctrl_klhk_pct,
+                    "project_oil_palm_descals_pct": _pct(proj_palm, project_geometries_gdf),
+                    "project_oil_palm_descals_by_type_pct": palm_split,
+                    "matched_control_oil_palm_descals_pct": _pct(ctrl_palm, matched_ctrl_geoms),
                     "project_smallholder_mosaic_20091_20092_pct": proj_mosaic_pct,
                     "gem15_vs_meta_canopy_corr": gem15_vs_meta_canopy_corr,
                 },
-                "threshold": {"plantation_pct": 0.0, "smallholder_mosaic_warn_pct": 10.0, "min_canopy_corr": 0.50},
+                "threshold": {"plantation_pct": 0.0, "smallholder_mosaic_warn_pct": 10.0, "min_canopy_corr": 0.50, "basis": "playbook heuristic thresholds (no published source)"},
                 "interpretation": (
-                    "Zero plots intersect KLHK 2024 plantations, smallholder mosaic exposure <= 10%, and structural height agrees."
+                    "Zero plots intersect KLHK 2024 plantations or Descals oil palm, smallholder mosaic exposure <= 10%, and structural height agrees."
                     if mono_status == "PASS"
-                    else f"Plantation overlap (project={proj_mono_pct:.1f}%, matched controls={ctrl_mono_pct:.1f}%), "
+                    else f"Plantation overlap, KLHK 2024 or Descals oil palm (project={proj_mono_pct:.1f}%, "
+                    f"matched controls={ctrl_mono_pct:.1f}%; Descals oil palm alone: project={_pct(proj_palm, project_geometries_gdf)}%), "
                     f"KLHK smallholder mosaic 20091/20092 exposure={proj_mosaic_pct:.1f}%, "
                     f"GEM-15 vs Meta canopy corr={gem15_vs_meta_canopy_corr}; verify against an oil palm mask / high-res imagery."
                 ),

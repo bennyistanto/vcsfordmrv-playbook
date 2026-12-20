@@ -300,9 +300,47 @@ def compute_vm0047_unc_eq28(
     }
 
 
-def evaluate_vm0047_uncertainty_check(unc: dict[str, Any]) -> dict[str, Any]:
-    """`ST-02-VM0047-UNCERTAINTY-EQ28`: report whether UNC_t could be computed from field data."""
-    if unc.get("status") != "computed":
+def field_plot_stock_inputs_from_table(
+    plots: Any,
+    *,
+    stock_t0_col: str = "stock_t0_tco2e_ha",
+    stock_t_col: str = "stock_t_tco2e_ha",
+) -> dict[str, Any]:
+    """Eq. (28) inputs from a permanent-plot table (one row per plot, stocks at t=0 and t, t CO2e/ha).
+
+    SE of each mean stock = sample SD / sqrt(n); `rho` = Pearson correlation of the plot stocks at t=0
+    and t (equal to the correlation of the two means for re-measured permanent plots, simple random
+    sampling assumed); mean stock change = mean(t) - mean(t=0).
+    """
+    a = np.asarray(plots[stock_t0_col], dtype=float)
+    b = np.asarray(plots[stock_t_col], dtype=float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    a, b = a[ok], b[ok]
+    n = int(a.size)
+    if n < 2:
+        raise ValueError("At least 2 field plots with both stock values are required.")
+    rho = float(np.corrcoef(a, b)[0, 1]) if np.std(a) > 0 and np.std(b) > 0 else 0.0
+    return {
+        "n_field_plots": n,
+        "mean_stock_t0": float(a.mean()),
+        "mean_stock_t": float(b.mean()),
+        "se_stock_t0": float(a.std(ddof=1) / np.sqrt(n)),
+        "se_stock_t": float(b.std(ddof=1) / np.sqrt(n)),
+        "mean_stock_change": float(b.mean() - a.mean()),
+        "rho": rho,
+    }
+
+
+def evaluate_vm0047_uncertainty_check(unc: dict[str, Any], evidence_class: str | None = None) -> dict[str, Any]:
+    """`ST-02-VM0047-UNCERTAINTY-EQ28`: report whether UNC_t could be computed from field data.
+
+    With `evidence_class="synthetic_demo"` the computation is shown but the check can never PASS:
+    synthetic plot values demonstrate the arithmetic, not the project's uncertainty.
+    """
+    if unc.get("status") == "not_computable_nonpositive_stock_change":
+        status = "FAIL"
+        interp = "Mean field-plot stock change <= 0: no removals to credit, so UNC_t is undefined."
+    elif unc.get("status") != "computed":
         status = "FAIL"
         interp = (
             f"UNC_t (Eq. 28) not computable ({unc.get('status')}): VM0047 uncertainty comes from field-plot "
@@ -315,6 +353,15 @@ def evaluate_vm0047_uncertainty_check(unc: dict[str, Any]) -> dict[str, Any]:
     else:
         status = "PASS" if unc["unc_t_pct"] == 0.0 else "WARN"
         interp = f"UNC_t = {unc['unc_t_pct']:.2f}% (90% CI half-width {unc['half_width_90ci_pct_of_removals']:.2f}% minus 10%)."
+    if evidence_class == "synthetic_demo":
+        if status == "PASS":
+            status = "WARN"
+        if unc.get("status") == "computed" or unc.get("status") == "not_computable_nonpositive_stock_change":
+            interp = (
+                "SYNTHETIC DEMO INPUTS (seeded draws around ESA CCI Biomass map values, not field measurements): "
+                + interp
+                + " This shows the Eq. (28) arithmetic only; it says nothing about this project's real uncertainty."
+            )
     return {
         "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",
         "attack_vector": "VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty deduction from field-plot stock change",
@@ -323,6 +370,7 @@ def evaluate_vm0047_uncertainty_check(unc: dict[str, Any]) -> dict[str, Any]:
             "vm0047_status": unc.get("status"),
             "unc_t_pct": unc.get("unc_t_pct"),
             "half_width_90ci_pct_of_removals": unc.get("half_width_90ci_pct_of_removals"),
+            "field_plot_evidence_class": evidence_class,
         },
         "threshold": {"allowance_pct": 10.0, "zero_credit_if_halfwidth_pct_exceeds": 100.0},
         "interpretation": interp,

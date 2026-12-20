@@ -31,6 +31,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32750"  # UTM Zone 50S (Central Kalimantan)
+  s1_orbit: {pass: "DESCENDING", relative_orbit: 3}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): only orbit covering the whole AOI (orbit 105 covers 9%); just 4-6 scenes/yr
   leakage_belt_buffer_m: 5000
   control_pool_outer_buffer_m: 5000
   peatland_edge_warn_buffer_m: 250
@@ -55,14 +56,15 @@ data_mode:
 wrc_parameters:
   # GoI PP 57/2016: Pasal 9(4)a lists peat >= 3 m as a ground for DESIGNATING Fungsi Lindung; Pasal 23(2)a makes
   # artificial drainage a damage criterion in designated Fungsi Lindung; Pasal 23(3)a sets a 0.4 m maximum
-  # water-table depth at compliance points (titik penaatan) in Fungsi Budidaya. Not read by the code (documentation only).
-  pp57_budidaya_wtd_threshold_m: -0.40
+  # water-table depth at compliance points (titik penaatan) in Fungsi Budidaya. No water-table readings are bundled,
+  # so the 0.4 m criterion cannot be tested here and no threshold key is kept (audit M06-07).
   # Canal hydrological drainage influence radius (m) for screening drainage intensity
   canal_drainage_radius_m: 500.0
   # Effective hydraulic rewetting radius around a single canal block (sekat kanal, R1.2 KSE) for screening only
   canal_block_influence_radius_m: 750.0
   # Baseline land use for IPCC Table 2.1 (one of: shrubland, grassland, cropland, oil_palm_plantation,
-  # acacia_plantation). ASSUMPTION for the whole AOI, not mapped per stratum: degraded / cleared forest shrubland.
+  # acacia_plantation). FALLBACK only: the budget uses the KLHK 2024 land-cover mix on the rewetted peat
+  # (hydrology_wrc.KLHK_TO_IPCC_T2_1) and this class only for rewetted area without a mapped class.
   baseline_land_use_class: "shrubland"
   # Hooijer et al. (2010) slope: 91 tCO2/ha/yr per m groundwater depth (R2 = 0.71, n = 8), fitted ONLY on
   # agricultural sites on peat (incl. oil palm) deeper than 0.3 m (Fig. 4 caption). Applied only when
@@ -79,6 +81,8 @@ wrc_parameters:
   ipcc_drained_ch4_ditch_tco2e_ha_yr: 1.27
   # Table 2.3 drained tropical forest/shrubland land-surface CH4: 4.9 kg CH4/ha/yr * 28 / 1000 = 0.14 tCO2e/ha/yr
   ipcc_drained_ch4_land_tco2e_ha_yr: 0.14
+  # Table 2.4 tropical Frac_ditch 0.02 ("indicative"): land-surface CH4 applies to (1 - Frac_ditch) of the area (Eq. 2.6)
+  ipcc_frac_ditch: 0.02
   # Table 3.3 rewetted tropical organic soil CH4: 41 kg CH4-C/ha/yr * (16/12) * 28 / 1000 = 1.53 tCO2e/ha/yr
   ipcc_rewetted_ch4_tco2e_ha_yr: 1.53
   # DOC: Table 2.2 drained 0.82 and Table 3.2 rewetted (EF_DOC_REWETTED) 0.51 t CO2-C/ha/yr; delta 0.31 * 44/12 = 1.14 tCO2/ha/yr
@@ -95,7 +99,7 @@ wrc_parameters:
 
 stress_test:
   enable_adversarial_twin_track: true
-  el_nino_replay_years: [2015, 2019, 2023]
+  el_nino_replay_years: "noaa_cpc_roni"  # NOAA CPC RONI episodes, see config/reference/README.md; a list of years overrides
   ssp_scenarios: ["ssp245", "ssp585"]
   max_unblocked_canal_share_pct: 50.0
   min_gwl_stations_per_10k_ha: 1.0

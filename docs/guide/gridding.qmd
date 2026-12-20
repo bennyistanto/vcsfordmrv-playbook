@@ -30,7 +30,7 @@ flowchart TD
     V["<b>Exact Vectors</b><br/>EPSG:6933 Equal-Area<br/>Boundaries, Peat, KH, PODES"]
     R15["<b>15 m Stereo DEM</b><br/>GEM-15 + COPDEM"]
     R30["<b>30 m EO Stack</b><br/>HLS + S1 SAR + TMF"]
-    R100["<b>100 m Demographics</b><br/>WorldPop Mass-Conserved"]
+    R100["<b>100 m Demographics</b><br/>WorldPop zero-filled"]
   end
 
   subgraph T2["Tier 2 - 250 m Grid"]
@@ -56,21 +56,21 @@ flowchart TD
 
 ## Visual Comparison: Multi-Resolution Data Spectrum vs. the `250 m` Bridge
 
-Our 17 bundled Jambi datasets span **three orders of magnitude** in native spatial scale, from `15 m` GEM-15 stereo topography [@gem15] and `30 m` HLS/TMF [@claverie2018_hls; @vancutsem2021_tmf] up to `~27,800 m` (`0.25°`) World Bank CCKP CMIP6 projections [@cckp_cmip6]. The log-scale chart below shows why Modules 01–04 keep native scales while Module 05 bridges them cleanly onto `250 m` (`50 m` sub-grid):
+Our 28 bundled Jambi datasets span **three orders of magnitude** in native spatial scale, from `15 m` GEM-15 stereo topography [@gem15] and `30 m` HLS/TMF [@claverie2018_hls; @vancutsem2021_tmf] up to `~27,800 m` (`0.25°`) World Bank CCKP CMIP6 projections [@cckp_cmip6]. The log-scale chart below shows why Modules 01–04 keep native scales while Module 05 bridges them cleanly onto `250 m` (`50 m` sub-grid):
 
 ```{ojs}
 import {withDownload} from "../assets/js/dl.js"
 
 resRows = [
   {layer: "Google GEM-15 Stereo DEM", res_m: 15, domain: "Topography"},
-  {layer: "Sentinel-1 SAR RTC (resampled)", res_m: 30, domain: "Earth Observation"},
+  {layer: "Sentinel-1 GRD sigma0 (resampled)", res_m: 30, domain: "Earth Observation"},
   {layer: "HLS L30+S30 Optical & JRC TMF", res_m: 30, domain: "Earth Observation"},
-  {layer: "COPDEM GLO-30 Water Fill", res_m: 30, domain: "Topography"},
+  {layer: "COPDEM GLO-30 Water & Void-Delta Fill", res_m: 30, domain: "Topography"},
   {layer: "Module 05 Internal Sub-Grid", res_m: 50, domain: "Triangulation Bridge"},
-  {layer: "WorldPop 2024 Mass-Conserved", res_m: 100, domain: "Socio-Economic"},
+  {layer: "WorldPop 2024 zero-filled", res_m: 100, domain: "Socio-Economic"},
   {layer: "Canonical 250 m Audit Grid", res_m: 250, domain: "Triangulation Bridge"},
   {layer: "MODIS MCD64A1 Burned Area", res_m: 500, domain: "Climate & Fire"},
-  {layer: "CHIRPS Monthly Rainfall (~0.05°)", res_m: 5500, domain: "Climate & Fire"},
+  {layer: "CHIRPS v3 Monthly Rainfall (~0.05°)", res_m: 5500, domain: "Climate & Fire"},
   {layer: "ERA5-Land Reanalysis (~0.1°)", res_m: 11000, domain: "Climate & Fire"},
   {layer: "World Bank CCKP CMIP6 (0.25°)", res_m: 27800, domain: "Climate & Fire"}
 ]
@@ -98,7 +98,7 @@ We never do sloppy nearest-neighbor downsampling into `250 m`. Instead, Module 0
 | **HLS Optical & JRC TMF / Hansen** (`30 m`) | Native `30 m` eligibility masks, Stocking Index trajectories, and Olofsson error matrix. | Mean Stocking Index (`si_2023`, `si_2024`, `delta_si`) + fractional `%` of forest & Hansen–TMF disagreement (`forest_def_drift_pct`). | Keeps pixel-level forest disagreement visible inside every `6.25 ha` cell. |
 | **Sentinel-1 SAR** (`10–30 m`, stored as `db100`) | Converted `0.01 dB → linear power 10^(dB/10)` before warping, then back to `dB`. | Exact same **linear-power averaging** (`s1_vh_db`, `s1_vh_delta_db`) so logarithmic bias never creeps in. | Averaging SAR directly in decibels systematically underestimates woody biomass backscatter. |
 | **GEM-15 + COPDEM** (`15 m`, stored as `0.1 m` decimeters) | EGM2008 terrain covariates for control matching (both sources on EGM2008; no datum shift). | Scaled by `0.1` to meters; mean elevation (`gem15_elev_m`) and canopy height proxy (`gem15_ndsm_m`). | Preserves floodplain-to-ridge gradient (`2 m` to `>32 m`) cleanly. |
-| **WorldPop 2024** (`100 m` settlement-constrained) | Unmasked to `0.0`, mass-conserved persons/km² over exact polygon-raster overlap. | Area-averaged density (`pop_dens_km2`) keeping uninhabited forest at `0.0`. | Prevents 5×–69× settlement-only density inflation. |
+| **WorldPop 2024** (`100 m` settlement-constrained) | Unmasked to `0.0`; persons summed with each pixel weighted by the share of it inside the polygon, divided by the polygon's equal-area km². | Area-averaged density (`pop_dens_km2`) keeping uninhabited forest at `0.0`. | Prevents 5×–69× settlement-only density inflation. |
 | **BPS PODES 2024 Villages** (BIG `desa` Polygons) | Exact parcel overlap (`>= 1%` materiality floor prevents sliver distortion). | **50 m area-majority village assignment** (`desa_name`, `podes_matched`) + **any-overlap** binary triggers for high-sensitivity flags (`podes_hutan_adat`, `podes_mass_conflict`, `podes_karhutla_2023_24`). | Cells sitting right on a village border never drop out or miss an adjacent *Hutan Adat* / conflict border. |
 
 ::: {.plain-box}

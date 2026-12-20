@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-19T08:48:36.119812+00:00",
-  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
+  "generated_at_utc": "2026-12-20T12:07:06.642369+00:00",
+  "git_commit_sha": "f268b3e444ddd3e0a5473f76aee1c667b9b8ae8e",
   "aoi_id": "muaro_jambi_batanghari_londerang_edge",
   "bbox_wgs84": [
     103.68,
@@ -10,7 +10,7 @@
     -1.34
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 24.9897,
+  "total_size_mb": 33.6909,
   "status": "staged_ready",
   "files": [
     {
@@ -19,9 +19,29 @@
       "size_mb": 0.0709,
       "sha256": "5c737869b5508d18689476d0243f38d494f663d19d410789513e5c868c392402",
       "license": "Indonesian Government Open Data (BIG) / CC BY 3.0 IGO fallback (geoBoundaries gbOpen IDN, source BPS/OCHA 2020)",
-      "compliance_level": "audit_ready",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_IDN_BND_DIR/bataswilayah_kecamatan_20260601_std.parquet"
+    },
+    {
+      "dataset_id": "resolve_ecoregions_2017",
+      "path": "data/boundaries/resolve_ecoregions_2017.parquet",
+      "size_mb": 0.0106,
+      "sha256": "4476841021a35db8b896941204504a49d59c5579aec46e41ac5c59bb0f2a97f3",
+      "license": "CC-BY 4.0 (asset LICENSE property); cite Dinerstein et al. (2017) BioScience 67(6):534-545",
+      "compliance_level": "audit_ready",
+      "vertical_datum": null,
+      "source_provenance": "GEE:RESOLVE/ECOREGIONS/2017(clip to AOI bbox)"
+    },
+    {
+      "dataset_id": "climate_reference_1981",
+      "path": "data/climate/climate_reference_1981.parquet",
+      "size_mb": 0.038,
+      "sha256": "408cf4b1e081838618767a58a8f46ea2a54ccbaf94646dfdb5c6936ab8a4cbca",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P)",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL(1981-2025)"
     },
     {
       "dataset_id": "climate_cmip6_cckp",
@@ -34,24 +54,84 @@
       "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25:cdd,spei12,hd35,txx,rx5day,pr,tas,tasmax)"
     },
     {
+      "dataset_id": "firms_viirs_snpp_375m",
+      "path": "data/climate/firms_viirs_snpp_375m.parquet",
+      "size_mb": 0.0678,
+      "sha256": "347c8cd999ff22506608a9c4540cf63d522e5364b086466c293ea76c24416a83",
+      "license": "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_Indonesia.csv (2012-2025; AOI bbox)"
+    },
+    {
       "dataset_id": "climate_historical_fire",
       "path": "data/climate/historical_climate_fire.parquet",
-      "size_mb": 0.0287,
-      "sha256": "8a48e568ef8826afae0c2367a4d788f1d55af9e6b6aa22199d371cff248378bb",
-      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC) and MODIS MCD64A1 (NASA): open, no restriction",
+      "size_mb": 0.0303,
+      "sha256": "d5c405601a7d9ca8c70fedd5e01db6641e7d31bdc1f549d38b7c2695a539bb16",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P) / MODIS MCD64A1 and VIIRS VNP64A1 (NASA LP DAAC): no restriction on reuse",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
-      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+      "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL+MCD64A1+NASA/VIIRS/002/VNP64A1(2000-2025)"
+    },
+    {
+      "dataset_id": "mcd64a1_annual_burn_stack",
+      "path": "data/climate/mcd64a1_annual_burn_stack.tif",
+      "size_mb": 0.0188,
+      "sha256": "8354ce3e96316eb5ad46864df3f2e442101c81511a8f0db64545d59f54515437",
+      "license": "MODIS MCD64A1 (NASA): open, no restriction",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "gee:MODIS/061/MCD64A1"
     },
     {
       "dataset_id": "canopy_height_proxy",
       "path": "data/eo/canopy_height_proxy.tif",
-      "size_mb": 0.9782,
-      "sha256": "9ca74b6dc91daf6e2fca15ccef43c66c2abc8862dc313bdf4d0d69ef02071449",
-      "license": "CC BY 4.0",
+      "size_mb": 0.8719,
+      "sha256": "2a41397c615fce18da6fc2b9bc44119431be08d776d94fcff058337b1a663cbe",
+      "license": "CC BY 4.0 (Zenodo doi:10.5281/zenodo.20628959; AWS Open Data registry entry). Cite Brandt et al. (2026) CHMv2; source imagery Maxar",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:projects/meta-forest-monitoring-okw37/assets/CanopyHeight"
+      "source_provenance": "AWS Open Data s3://dataforgood-fb-data/forests/v2/global/dinov3_global_chm_v2_ml3_10m_mean (Meta CHMv2, 10 m mean; imagery 2015-03-23 to 2019-09-20)"
+    },
+    {
+      "dataset_id": "eo_donor_pool_100km",
+      "path": "data/eo/donor_pool_100km_points.parquet",
+      "size_mb": 0.707,
+      "sha256": "af2a792a1d1724a1473d507ad48bdf1c680941c6f7a4cbbd1ebde90b8f2b4167",
+      "license": "Covariates: HLS NASA open data, Sentinel-1 and Copernicus DEM free and open, Meta canopy height CC-BY 4.0, GEM-15 per its GEE asset terms. Tags derived from BIG, KLHK and PRIMS BRGM layers (PRIMS terms require attribution and forbid modification and commercial use) and RESOLVE 2017 (CC-BY 4.0)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:NASA/HLS+COPERNICUS/S1_GRD(ASCENDING relative orbit 171)+gem-15_v1_1+COPERNICUS/DEM/GLO30+Meta CanopyHeight (point samples, 1.5 km grid within 100 km of the AOI) + local tags: BIG province, KLHK Kawasan Hutan 2025, PRIMS/KLHK peat, KLHK land cover 2024, PRIMS implementasi_revegetasi_v2, RESOLVE 2017"
+    },
+    {
+      "dataset_id": "esa_cci_biomass_v7",
+      "path": "data/eo/esa_cci_biomass_v7.tif",
+      "size_mb": 0.2681,
+      "sha256": "b75d79ce13a6150b3ffc842c4a887b660f24fcd9c4dee17f9be48a0a94547149",
+      "license": "ESA CCI Data Policy: free and open access (CEDA: use permitted for any purpose); cite Santoro & Cartus (2026), doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "CEDA:esacci/biomass/agb/maps/v7.0(2023,2024)doi:10.5285/6429d1aafe1e43b9b414e4a5a7f8b903"
+    },
+    {
+      "dataset_id": "gmw_v3_2020_near_aoi",
+      "path": "data/eo/gmw_v3_2020_near_aoi.tif",
+      "size_mb": 0.0475,
+      "sha256": "f9f3d4ead263ee70080845827485f31a7477d7ddf6cfc92ac10dd74784de6345",
+      "license": "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:projects/sat-io/open-datasets/GMW/extent/GMW_V3/gmw_v3_2020(AOI + 40 km)"
+    },
+    {
+      "dataset_id": "gmw_v4112_extent",
+      "path": "data/eo/gmw_v4112_extent.parquet",
+      "size_mb": 0.134,
+      "sha256": "08f5b13ca3154e8894b582058bcb33f6cb6b90825850084aaeaf677201163fad",
+      "license": "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657, and the GMW v4.1.12 dataset, doi:10.5281/zenodo.21346457",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "Zenodo doi:10.5281/zenodo.21346457 GMW v4.1.12 gmw_v4112_<year>_mng_ext_cntry_info_vec.gpkg (1996, 2020, 2025; AOI + 40 km)"
     },
     {
       "dataset_id": "hansen_gfc_comparison",
@@ -62,6 +142,16 @@
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
       "source_provenance": "GEE:UMD/hansen/global_forest_change_2025_v1_13"
+    },
+    {
+      "dataset_id": "eo_historic_si_components",
+      "path": "data/eo/historic_si_components.tif",
+      "size_mb": 6.68,
+      "sha256": "b24345b60824afcce97136286ec0522fcd1bfd97bbf8fa73539d889c339045be",
+      "license": "HLS: NASA open data (public domain); Sentinel-1: Copernicus free and open",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:NASA/HLS/HLSL30_v002+HLSS30_v002(May-Oct median EVI)+COPERNICUS/S1_GRD(linear_power, ASCENDING relative orbit 171)(2015,2018)"
     },
     {
       "dataset_id": "hls_optical_merged",
@@ -76,40 +166,60 @@
     {
       "dataset_id": "jrc_tmf",
       "path": "data/eo/jrc_tmf_annual.tif",
-      "size_mb": 0.282,
-      "sha256": "f4105e9b9bf272b3b99d405ccb16dfcc99b6666d21523ec15b998e0a209eb24d",
+      "size_mb": 0.2737,
+      "sha256": "c6150493220fc0cf29fe00c889a2c2f194dc7d5223116e11d8c45dfb21630577",
       "license": "JRC TMF: free of charge, without restriction of use (Copernicus Regulation (EU) 1159/2013); cite Vancutsem et al. 2021",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:projects/JRC/TMF/v1_2023/AnnualChanges(2014-2023)"
+      "source_provenance": "GEE:projects/JRC/TMF/v1_2025/AnnualChanges(2014-2023)"
     },
     {
       "dataset_id": "klhk_landcover_2024",
       "path": "data/eo/klhk_landcover_2024.parquet",
       "size_mb": 0.5149,
       "sha256": "eed89dee9400e851e8cf4488ca60604799b1db1031b7098c17092824d84d1066",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/kemhut/idn_landcover_2024.parquet"
     },
     {
+      "dataset_id": "oil_palm_descals_v1_2",
+      "path": "data/eo/oil_palm_descals_v1_2.tif",
+      "size_mb": 0.5502,
+      "sha256": "2575bd80f3f2b5befe80b4ed4eb89e16775b99a95ed383343e1d3eaa183abe82",
+      "license": "CC BY 4.0; cite Descals et al. (2024) Earth System Science Data 16:5111-5129, doi:10.5194/essd-16-5111-2024 (dataset doi:10.5281/zenodo.13379129)",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "GEE:BIOPAMA/GlobalOilPalm/v1_2(classification, planting_year; 10 m nearest)"
+    },
+    {
       "dataset_id": "sentinel1_sar_rtc",
       "path": "data/eo/sentinel1_rtc_composites.tif",
-      "size_mb": 3.9107,
-      "sha256": "6d951a853bb86b6509d7b6efc5147a7a528260d8c5f7e95c350de9937dddf685",
+      "size_mb": 4.0822,
+      "sha256": "f952f88334ff39e9b6e887c4866e6d1a4cfb34c171e228e3a78fb088391d22e9",
       "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, ASCENDING relative orbit 171)"
+    },
+    {
+      "dataset_id": "peat_rewetting_infra",
+      "path": "data/peatland/peat_rewetting_infra.parquet",
+      "size_mb": 0.1129,
+      "sha256": "0552c3f55e628d517cdfc9156c3ca7b5f620b314072437d3f064dfdea487579a",
+      "license": "PRIMS BRGM Geoportal (public GeoServer WFS); redistribution terms not verified",
+      "compliance_level": "forensic_signal",
+      "vertical_datum": null,
+      "source_provenance": "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg,rencana_sekat_kanal,rencana_sumur_bor,implementasi_revegetasi_v2)"
     },
     {
       "dataset_id": "peatland_klhk_khg",
       "path": "data/peatland/peatland_klhk_khg.parquet",
       "size_mb": 0.2506,
       "sha256": "07270440a33973e625460c6bdd8a01e4e39083580c64b777f7a2f003dcc1ad7a",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK) spatial data via Geoserver and/or ArcGIS REST Services; redistribution licence not established, edition and SK not recorded (audit DP-03)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_PEAT_DIR/gambut_simontana/gambut_simontana.shp"
     },
@@ -138,8 +248,8 @@
       "path": "data/socio/kawasan_hutan_2025.parquet",
       "size_mb": 0.08,
       "sha256": "a1e779e122ed3c0c67a486b573204699dad8ffbbbcdfe9ceafe32e2596e8ebd8",
-      "license": "KLHK Indonesia Geoportal (accessed via Geoserver and/or ArcGIS REST Services)",
-      "compliance_level": "audit_ready",
+      "license": "Kementerian Kehutanan (formerly KLHK); redistribution licence not established (audit DP-03). Province designation recorded in the data (NOSKKWS): SK 863/Menhut-II/2014 (29 Sep 2014, Jambi). Layer schema follows Kepmen LHK 398/2024 (Standar Data Geospasial dan IGT)",
+      "compliance_level": "screening_proxy",
       "vertical_datum": null,
       "source_provenance": "local:VCS_LOCAL_SOCIO_DIR/KAWASAN_HUTAN_2025.shp"
     },
@@ -176,8 +286,8 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/topography/gem15_copdem_fused.tif",
-      "size_mb": 4.9776,
-      "sha256": "e8ae33e596c9cdcd6137f679e57cabacbce1bb30d5937bb6e8f52e29eaa91fe5",
+      "size_mb": 4.9855,
+      "sha256": "afaff6da7903b1be6180cbd2a00632d8e03bde3485da22b4abfe6bcf2bb9fbb3",
       "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",

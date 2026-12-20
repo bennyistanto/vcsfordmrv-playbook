@@ -73,8 +73,11 @@ def compute_vm0033_screening_carbon_budget(
       The cover factor follows an ASSUMED trajectory (config `cover_trajectory`). Baseline soil removals on the
       unvegetated restorable area are taken as zero (< 15% cover).
     - AGB: IPCC Table 4.4 mangrove AGB growth x Table 4.2 CF (0.451) x 44/12: 16.37 (tropical wet, 9.9 t d.m.)
-      vs 5.46 (tropical dry, 3.3 t d.m.) tCO2/ha/yr, applied at the full rate from year one (NOT cover-phased,
-      so early years are overstated). VM0033 itself estimates tree biomass with CDM tools from field plots.
+      vs 5.46 (tropical dry, 3.3 t d.m.) tCO2/ha/yr. IPCC derives these from forests of varying age, so they are
+      not establishment-phase rates (audit M08-02). The playbook scales them by the same ASSUMED cover trajectory,
+      min(1, cover / 50%), so a bare flat grows no biomass in year 0 and the full rate applies from 50% cover.
+      This phasing is a playbook assumption with no primary source. VM0033 itself estimates tree biomass with
+      CDM tools from field plots.
     - CH4 saline: VM0033 v2.1 Sect. 8.1.4.5.4 Eq. 60, 0.011 t CH4/ha/yr x GWP 28 = 0.308 tCO2e/ha/yr, usable where
       salinity average or low point > 18 ppt. (IPCC Table 4.14 gives 0 for salinity > 18 ppt; not used.)
     - CH4 brackish: IPCC Table 4.14 (< 18 ppt) 193.7 kg CH4/ha/yr x 28 / 1000 = 5.42 tCO2e/ha/yr, a SENSITIVITY
@@ -103,6 +106,10 @@ def compute_vm0033_screening_carbon_budget(
     factors = [vm0033_eq33_cover_factor(c) for c in covers]
     soil_by_year = [soil_full_cover * f for f in factors]
     soil_avg = sum(soil_by_year) / len(soil_by_year)
+    agb_factors = [min(1.0, c / VM0033_EQ33_FULL_COVER_PCT) for c in covers]
+    agb_factor_avg = sum(agb_factors) / len(agb_factors)
+    agb_wet_full, agb_dry_full = agb_wet, agb_dry
+    agb_wet, agb_dry = agb_wet_full * agb_factor_avg, agb_dry_full * agb_factor_avg
 
     def _net(soil: float, agb: float, ch4: float) -> float:
         return soil + agb - ch4
@@ -113,7 +120,7 @@ def compute_vm0033_screening_carbon_budget(
     annual_saline_dry = a * _net(soil_avg, agb_dry, ch4_saline)
     annual_brackish_dry = a * _net(soil_avg, agb_dry, ch4_brackish)
     # Old-style comparison: IPCC Table 4.12 on the full area from year one (NOT permitted by VM0033 for mangroves)
-    ipcc_compare_saline_wet = a * _net(ipcc_soil_tco2 * (1.0 - alloc_pct / 100.0), agb_wet, ch4_saline)
+    ipcc_compare_saline_wet = a * _net(ipcc_soil_tco2 * (1.0 - alloc_pct / 100.0), agb_wet_full, ch4_saline)
 
     brackish_haircut_pct = (
         round(100.0 * (annual_saline_wet - annual_brackish_wet) / max(annual_saline_wet, 1e-6), 1)
@@ -143,6 +150,13 @@ def compute_vm0033_screening_carbon_budget(
         "autochthonous_soil_horizon_avg_tco2_ha_yr": round(soil_avg, 3),
         "restored_agb_wet_tco2_ha_yr": round(agb_wet, 2),
         "restored_agb_dry_tco2_ha_yr": round(agb_dry, 2),
+        "restored_agb_full_rate_wet_tco2_ha_yr": round(agb_wet_full, 2),
+        "restored_agb_full_rate_dry_tco2_ha_yr": round(agb_dry_full, 2),
+        "agb_cover_phasing": {
+            "rule": "IPCC Table 4.4 rate x min(1, assumed cover / 50%) (playbook assumption, no primary source)",
+            "horizon_avg_factor": round(agb_factor_avg, 3),
+            "by_year_factor": [round(f, 3) for f in agb_factors],
+        },
         "saline_ch4_tco2e_ha_yr": round(ch4_saline, 3),
         "saline_ch4_source": "VM0033 v2.1 Eq. 60 (0.011 t CH4/ha/yr x 28), salinity > 18 ppt",
         "brackish_ch4_tco2e_ha_yr": round(ch4_brackish, 2),
@@ -151,19 +165,20 @@ def compute_vm0033_screening_carbon_budget(
         "annual_brackish_tco2e_yr": round(annual_brackish_wet, 1),
         "annual_dry_climate_saline_tco2e_yr": round(annual_saline_dry, 1),
         "annual_dry_climate_brackish_tco2e_yr": round(annual_brackish_dry, 1),
-        "year1_saline_tco2e_yr": round(a * _net(soil_by_year[0], agb_wet, ch4_saline), 1),
-        "full_cover_saline_tco2e_yr": round(a * _net(soil_full_cover, agb_wet, ch4_saline), 1),
+        "year1_saline_tco2e_yr": round(a * _net(soil_by_year[0], agb_wet_full * agb_factors[0], ch4_saline), 1),
+        "full_cover_saline_tco2e_yr": round(a * _net(soil_full_cover, agb_wet_full, ch4_saline), 1),
         "ipcc_t4_12_inventory_comparison": {
             "soil_gross_tco2_ha_yr": round(ipcc_soil_tco2, 2),
             "annual_saline_tco2e_yr_if_applied_from_year_one": round(ipcc_compare_saline_wet, 1),
+            "agb_in_comparison": "IPCC Table 4.4 at the full rate from year one (as in earlier playbook versions)",
             "status": "NOT usable under VM0033 v2.1 for mangrove SOC (Sect. 8.1.4.2.3); shown for comparison with earlier playbook versions",
         },
         "brackish_salinity_haircut_pct": brackish_haircut_pct,
         "note": (
             "NOTE (screening_proxy): Restoration-only screen; existing intact mangroves are not credited. Soil uses the VM0033 v2.1 "
             "Eq. 33 default (1.46 t C/ha/yr) only in proportion to an ASSUMED crown-cover trajectory (0 below 15% cover, full at "
-            "50%), minus a 25% placeholder allochthonous deduction, averaged over the stated horizon. AGB uses IPCC Table 4.4 at the "
-            "full rate from year one (overstates early years; VM0033 requires field-based tree biomass). Saline CH4 is VM0033 Eq. 60; "
+            "50%), minus a 25% placeholder allochthonous deduction, averaged over the stated horizon. AGB uses IPCC Table 4.4 scaled "
+            "by the same assumed cover (full rate from 50% cover; VM0033 requires field-based tree biomass). Saline CH4 is VM0033 Eq. 60; "
             "brackish CH4 is an IPCC Table 4.14 sensitivity. None of this substitutes for soil cores, allochthonous tests, cover "
             "mapping and salinity logs."
         ),
@@ -359,9 +374,29 @@ def evaluate_vm0033_gate0(
     min_coast_distance_km: float,
     land_cover_source: str,
     coastline_source: str,
+    independent_maps: list[dict[str, Any]] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], str | None]:
-    """Return (gate summary, stress check, optional VVB flag) for the VM0033 Gate 0 applicability screen."""
-    has_coastal_cover = (mangrove_ha > 0.0) or (aquaculture_pond_ha > 0.0)
+    """Return (gate summary, stress check, optional VVB flag) for the VM0033 Gate 0 applicability screen.
+
+    `independent_maps` are further mangrove maps made independently of the land-cover map, each a dict with `map`,
+    `mangrove_ha` (inside the AOI) and `nearest_mangrove_km`. Mangrove in any map opens the gate.
+    """
+    maps = [
+        {
+            "map": str(m["map"]),
+            "mangrove_ha": round(float(m.get("mangrove_ha") or 0.0), 1),
+            "nearest_mangrove_km": None if m.get("nearest_mangrove_km") is None else round(float(m["nearest_mangrove_km"]), 2),
+        }
+        for m in (independent_maps or [])
+    ]
+    has_coastal_cover = (mangrove_ha > 0.0) or (aquaculture_pond_ha > 0.0) or any(m["mangrove_ha"] > 0.0 for m in maps)
+
+    def _maps_text() -> str:
+        return "; ".join(
+            f"{m['map']} {m['mangrove_ha']:,.1f} ha"
+            + (f" (nearest {m['nearest_mangrove_km']:.1f} km)" if m["nearest_mangrove_km"] else "")
+            for m in maps
+        )
     if has_coastal_cover:
         outcome, status = "PROCEED_TO_VM0033_SCREENING", "PASS"
     elif coast_distance_km is None:
@@ -380,6 +415,7 @@ def evaluate_vm0033_gate0(
         "min_coast_distance_km_rule": min_coast_distance_km,
         "land_cover_source": land_cover_source,
         "coastline_source": coastline_source,
+        "independent_mangrove_maps": maps,
         "rule_is_playbook_choice": True,
         "not_assessed": ["river_tidal_reach", "porewater_or_surface_salinity", "tide_gauge_levels"],
     }
@@ -389,10 +425,13 @@ def evaluate_vm0033_gate0(
             f"{coast_distance_km:.1f} km (+/- {coast_tolerance_km:.0f} km) from the coast, beyond the {min_coast_distance_km:.0f} km playbook rule. "
             "A VM0033 tidal-wetland claim is blocked on mapped evidence and redirected to a coastal case. River tidal reach and salinity "
             "were not surveyed, so a proponent arguing tidal influence must bring tide and salinity measurements."
+            + (f" Independent mangrove maps agree: {_maps_text()}." if maps else "")
         )
     elif status == "PASS":
         interp = (
-            f"Mapped coastal cover present (mangrove {mangrove_ha:,.1f} ha, aquaculture ponds {aquaculture_pond_ha:,.1f} ha): the AOI "
+            f"Mapped coastal cover present (mangrove {mangrove_ha:,.1f} ha, aquaculture ponds {aquaculture_pond_ha:,.1f} ha"
+            + (f"; {_maps_text()}" if maps else "")
+            + "): the AOI "
             "proceeds to VM0033 screening. Tidal connection and salinity still need field confirmation per stratum."
         )
     else:
@@ -404,7 +443,7 @@ def evaluate_vm0033_gate0(
         "check_id": "ST-08-GATE0-VM0033-APPLICABILITY",
         "attack_vector": "Running VM0033 (tidal wetland and seagrass restoration) on land with no mapped mangrove, tidal wetland, or converted aquaculture ponds (methodology shopping)",
         "status": status,
-        "observed_value": {k: gate[k] for k in ("outcome", "mangrove_ha", "aquaculture_pond_ha", "coast_distance_km")},
+        "observed_value": {k: gate[k] for k in ("outcome", "mangrove_ha", "aquaculture_pond_ha", "coast_distance_km", "independent_mangrove_maps")},
         "threshold": {
             "mapped_mangrove_or_pond_ha_gt": 0.0,
             "min_coast_distance_km_rule": min_coast_distance_km,

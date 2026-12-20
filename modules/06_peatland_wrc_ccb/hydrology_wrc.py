@@ -3,7 +3,7 @@
 Anchors on Verra VCS Version 5 + VM0007 REDD+ Methodology Framework v1.8 (active since
 2024-06-04; https://verra.org/methodologies/vm0007-redd-methodology-framework-redd-mf-v1-8/,
 read 2026-12-19) with its peat modules VMD0042 BL-PEAT v1.1 and VMD0046 M-PEAT v1.1 (versions as
-listed on that page per the 2026-12-19 audit, SC-16) and VMD0016 X-STR (version not checked here),
+listed on that page per the 2026-12-19 audit, SC-16) and VMD0016 X-STR v1.3 (active since 2023-11-27),
 IPCC (2014) 2013 Wetlands Supplement (Tables 2.1-2.4, 2.6-2.7, 3.1-3.3), Government of Indonesia
 PP 57/2016 (Pasal 9(4) fungsi lindung designation criteria; Pasal 23 damage criteria), and Verra
 CCB Standards Third Edition (v3.1).
@@ -178,6 +178,21 @@ def compute_peat_depth_and_drift(
     }
 
 
+# SISFO field statuses (staged by `scripts/stage_aoi_data.py`) that disqualify a mapped KSE point from
+# rewetting coverage: the field check found no block, or a block that does not hold water.
+KSE_FIELD_FAILED_STATUSES = frozenset({"no_block_found", "not_holding_water"})
+
+
+def sanitize_landcover(lc_gdf: gpd.GeoDataFrame, equal_area_crs: str) -> gpd.GeoDataFrame | None:
+    """KLHK land cover reduced to valid ``KELAS_PL`` polygons in ``equal_area_crs`` (None if unusable)."""
+    if lc_gdf is None or lc_gdf.empty or "KELAS_PL" not in lc_gdf.columns:
+        return None
+    g = lc_gdf[["KELAS_PL", "geometry"]].copy()
+    g = g[g.geometry.notna() & ~g.geometry.is_empty]
+    g["geometry"] = g.geometry.apply(lambda x: make_valid(x) if not x.is_valid else x)
+    return g.to_crs(equal_area_crs)
+
+
 def compute_drainage_and_rewetting_metrics(
     parcel_geom_wgs84: Any,
     canals_gdf: gpd.GeoDataFrame,
@@ -188,8 +203,13 @@ def compute_drainage_and_rewetting_metrics(
     equal_area_crs: str = "EPSG:6933",
     drainage_radius_m: float = 500.0,
     block_radius_m: float = 750.0,
+    landcover_ea: gpd.GeoDataFrame | None = None,
 ) -> dict[str, Any]:
     """Quantify exact equal-area peat drainage, KSE canal blocks vs SBO boreholes, and GWL reach.
+
+    With ``landcover_ea`` (KLHK land cover with ``KELAS_PL``, already in ``equal_area_crs``), the
+    rewetted peat area is also split by land-cover class (``rewetted_ha_by_landcover``), which sets the
+    IPCC Table 2.1 baseline mix in :func:`compute_wrc_screening_carbon_budget` (audit M06-06).
 
     All Euclidean buffers and linear lengths run in `metric_crs`, then all areal intersections
     (`parcel ∩ peat ∩ drained ∩ kse`) are computed strictly in `equal_area_crs` (`EPSG:6933`)
@@ -257,6 +277,14 @@ def compute_drainage_and_rewetting_metrics(
     gwl_within_5km = 0
     nearest_gwl_m: float | None = None
     rewetted_peat_m2 = 0.0
+    rewetted_peat_geom = None
+    kse_mapped_in_parcel = 0
+    kse_field_failed: int | None = None  # None = no SISFO field-check attributes staged for this AOI
+    kse_field_unchecked: int | None = None
+    kse_field_good: int | None = None
+    planned_kse_in_parcel = 0
+    planned_sbo_in_parcel = 0
+    rewetted_with_planned_m2: float | None = None
 
     if infra_gdf is not None and not infra_gdf.empty:
         inf_m = infra_gdf[infra_gdf.geometry.notna() & (~infra_gdf.geometry.is_empty)].to_crs(metric_crs)
@@ -264,8 +292,26 @@ def compute_drainage_and_rewetting_metrics(
 
         rewet_3r = inf_m[lt == "rewet_infra_3r"]
         cat_3r = rewet_3r["category"].astype(str).str.upper()
-        kse_pts = rewet_3r[cat_3r.str.contains("KSE|SEKAT", regex=True)]
+        kse_mapped = rewet_3r[cat_3r.str.contains("KSE|SEKAT", regex=True)]
         sbo_pts = rewet_3r[cat_3r.str.contains("SBO|SUMUR", regex=True)]
+        # Field-check gate: drop KSE points whose SISFO field check found no block or a leaking block.
+        if "field_status" in kse_mapped.columns:
+            fs = kse_mapped["field_status"].fillna("").astype(str)
+            in_p = kse_mapped.intersects(p_m)
+            kse_mapped_in_parcel = int(in_p.sum())
+            kse_field_failed = int((in_p & fs.isin(KSE_FIELD_FAILED_STATUSES)).sum())
+            kse_field_unchecked = int((in_p & (fs == "unchecked")).sum())
+            kse_field_good = int((in_p & (fs == "checked_good")).sum())
+            kse_pts = kse_mapped[~fs.isin(KSE_FIELD_FAILED_STATUSES)]
+        else:
+            kse_pts = kse_mapped
+            kse_mapped_in_parcel = int(kse_mapped.intersects(p_m).sum()) if not kse_mapped.empty else 0
+        planned_kse = inf_m[lt == "planned_canal_block"]
+        planned_sbo = inf_m[lt == "planned_borehole"]
+        if not planned_kse.empty:
+            planned_kse_in_parcel = int(planned_kse.intersects(p_m).sum())
+        if not planned_sbo.empty:
+            planned_sbo_in_parcel = int(planned_sbo.intersects(p_m).sum())
         hydro_pts = inf_m[lt == "hydro_block_model"]
         gwl_pts = inf_m[lt == "gwl_station"]
 
@@ -279,6 +325,18 @@ def compute_drainage_and_rewetting_metrics(
                 rewetted_peat_geom = drained_peat_geom_ea.intersection(make_valid(kse_buf_ea))
                 rewetted_peat_m2 = float(rewetted_peat_geom.area) if not rewetted_peat_geom.is_empty else 0.0
 
+        # Scenario only: drained peat within reach of working built blocks PLUS all planned blocks.
+        if not planned_kse.empty and drained_peat_m2 > 0.0 and drained_peat_geom_ea is not None:
+            reach = p_m.buffer(block_radius_m)
+            scen = [g for g in list(kse_pts.geometry) + list(planned_kse.geometry) if g.intersects(reach)]
+            if scen:
+                scen_buf_m = unary_union([g.buffer(block_radius_m) for g in scen])
+                scen_buf_ea = gpd.GeoSeries([scen_buf_m], crs=metric_crs).to_crs(equal_area_crs).iloc[0]
+                scen_geom = drained_peat_geom_ea.intersection(make_valid(scen_buf_ea))
+                rewetted_with_planned_m2 = float(scen_geom.area) if not scen_geom.is_empty else 0.0
+            else:
+                rewetted_with_planned_m2 = rewetted_peat_m2
+
         if not sbo_pts.empty:
             sbo_in_parcel = int(sbo_pts.intersects(p_m).sum())
         if not hydro_pts.empty:
@@ -287,6 +345,21 @@ def compute_drainage_and_rewetting_metrics(
             gwl_in_parcel = int(gwl_pts.intersects(p_m).sum())
             gwl_within_5km = int(gwl_pts.intersects(p_m.buffer(5000.0)).sum())
             nearest_gwl_m = round(float(min(p_m.distance(g) for g in gwl_pts.geometry)), 1)
+
+    rewetted_by_lc: dict[str, float] | None = None
+    if landcover_ea is not None and "KELAS_PL" in landcover_ea.columns:
+        rewetted_by_lc = {}
+        if rewetted_peat_geom is not None and not rewetted_peat_geom.is_empty and rewetted_peat_m2 > 0.0:
+            rw = make_valid(rewetted_peat_geom)
+            cand = landcover_ea[landcover_ea.intersects(rw)]
+            for cls, grp in cand.groupby("KELAS_PL"):
+                inter = unary_union([make_valid(g) for g in grp.geometry]).intersection(rw)
+                if not inter.is_empty and inter.area > 0.0:
+                    rewetted_by_lc[str(cls)] = round(float(inter.area) / 10_000.0, 2)
+            mapped = sum(rewetted_by_lc.values())
+            gap = rewetted_peat_m2 / 10_000.0 - mapped
+            if gap > 0.01:
+                rewetted_by_lc["(not mapped)"] = round(gap, 2)
 
     kse_covered_drained_peat_pct = round(100.0 * rewetted_peat_m2 / drained_peat_m2, 2) if drained_peat_m2 > 0 else 0.0
     unblocked_drained_peat_pct = round(max(0.0, 100.0 - kse_covered_drained_peat_pct), 2) if drained_peat_m2 > 0 else 0.0
@@ -299,6 +372,7 @@ def compute_drainage_and_rewetting_metrics(
         "drained_peat_ha": round(drained_peat_m2 / 10_000.0, 2),
         "drained_peat_share_pct": drained_peat_share_pct,
         "rewetted_screened_ha": round(rewetted_peat_m2 / 10_000.0, 2),
+        "rewetted_ha_by_landcover": rewetted_by_lc,
         "kse_canal_blocks_count": kse_in_parcel,
         "kse_within_radius_count": kse_within_radius,
         "sbo_boreholes_count": sbo_in_parcel,
@@ -308,6 +382,15 @@ def compute_drainage_and_rewetting_metrics(
         "gwl_stations_in_parcel": gwl_in_parcel,
         "gwl_stations_within_5km": gwl_within_5km,
         "nearest_gwl_station_m": nearest_gwl_m,
+        "kse_mapped_count": kse_mapped_in_parcel,
+        "kse_field_failed_count": kse_field_failed,
+        "kse_field_unchecked_count": kse_field_unchecked,
+        "kse_field_checked_good_count": kse_field_good,
+        "planned_canal_blocks_count": planned_kse_in_parcel,
+        "planned_boreholes_count": planned_sbo_in_parcel,
+        "rewetted_with_planned_scenario_ha": (
+            round(rewetted_with_planned_m2 / 10_000.0, 2) if rewetted_with_planned_m2 is not None else None
+        ),
     }
 
 
@@ -332,8 +415,94 @@ IPCC_CLASS_LABELS: dict[str, str] = {
 # Hooijer et al. (2010) Fig. 4: regression fitted on agricultural sites on peat (incl. oil palm);
 # forest, degraded/unproductive land and sites with average water depth within 0.3 m were excluded.
 HOOIJER_FITTED_DOMAIN_CLASSES = {"cropland", "oil_palm_plantation", "acacia_plantation"}
+
+# KLHK 2024 land-cover class (KELAS_PL) -> IPCC Table 2.1 drained-soil class (audit M06-06). Playbook mapping:
+# - Secondary/primary forest, shrub and bare land on drained peat -> "Forest Land and cleared Forest Land (shrubland)".
+# - Dryland farming, mixed farming-shrub and rice fields -> cropland (Table 2.1 rice entry not separated here).
+# - Hutan Tanaman (industrial plantation forest) -> acacia short rotation, the usual HTI species on peat (assumption).
+# - Perkebunan (estate crops) -> oil palm, the lowest plantation EF loaded (11), so the conservative choice when the
+#   crop is not mapped.
+# - None: water, undrained swamp, settlement, fish ponds, mining, ports. These get no drained-soil emission and so
+#   no avoided emission (conservative). Classes not listed fall back to the configured baseline class.
+KLHK_TO_IPCC_T2_1: dict[str, str | None] = {
+    "Hutan Rawa Primer": "shrubland",
+    "Hutan Rawa Sekunder": "shrubland",
+    "Hutan Lahan Kering Primer": "shrubland",
+    "Hutan Lahan Kering Sekunder": "shrubland",
+    "Semak/Belukar Rawa": "shrubland",
+    "Semak/Belukar": "shrubland",
+    "Tanah Terbuka": "shrubland",
+    "Pertanian Lahan Kering": "cropland",
+    "Pertanian Lahan Kering Bercampur dgn Semak": "cropland",
+    "Sawah": "cropland",
+    "Hutan Tanaman": "acacia_plantation",
+    "Perkebunan": "oil_palm_plantation",
+    "Tubuh Air": None,
+    "rawa": None,
+    "Rawa": None,
+    "Permukiman": None,
+    "Tambak": None,
+    "Pertambangan": None,
+    "Bandara/Pelabuhan": None,
+    "Transmigrasi": None,
+}
+NO_IPCC_CLASS = "no_drained_soil_class"
 HOOIJER_MIN_FITTED_WTD_M = 0.30
 C_TO_CO2 = 44.0 / 12.0
+
+
+# Forest classes in KLHK land cover: rewetting under forest is not stand-alone RWE on non-forest land.
+KLHK_FOREST_CLASSES = {"Hutan Rawa Primer", "Hutan Rawa Sekunder", "Hutan Lahan Kering Primer", "Hutan Lahan Kering Sekunder", "Hutan Tanaman"}
+KLHK_ACTIVE_LAND_USE_CLASSES = {
+    "Pertanian Lahan Kering", "Pertanian Lahan Kering Bercampur dgn Semak", "Sawah", "Perkebunan", "Hutan Tanaman", "Tambak",
+}
+
+
+def screen_vm0007_v1_8_rwe_applicability(rewetted_ha_by_landcover: dict[str, float] | None) -> dict[str, Any]:
+    """GIS pre-screen of VM0007 v1.8 Sect. 4.3 conditions for stand-alone RWE (rewetting of drained peatland).
+
+    Condition wording is as read from the v1.8 PDF in the 2026-12-19 audit (temp/audit/standards-currency-auditor.md,
+    SC-16); verra.org could not be reached again to re-check it. The audit recorded:
+    - Sect. 4.3.2(14) and Table 2: stand-alone RWE on NON-FOREST drained peatland remains applicable.
+    - Sect. 4.3.2(13): land-use conditions that avoid leakage (for example abandonment for 2+ years, or a land use
+      that cannot be displaced).
+    - Sect. 4.3.1 exclusions include burning of organic soil and nitrogen fertiliser use.
+    Land cover can show where these need evidence; it cannot show abandonment, burning practice or fertiliser use.
+    """
+    if not rewetted_ha_by_landcover:
+        return {"evaluated": False, "reason": "No land cover on the rewetted peat."}
+    total = sum(float(v) for v in rewetted_ha_by_landcover.values())
+    if total <= 0:
+        return {"evaluated": False, "reason": "No rewetted peat area."}
+    forest = sum(float(v) for k, v in rewetted_ha_by_landcover.items() if k in KLHK_FOREST_CLASSES)
+    active = sum(float(v) for k, v in rewetted_ha_by_landcover.items() if k in KLHK_ACTIVE_LAND_USE_CLASSES)
+    return {
+        "evaluated": True,
+        "source": "VM0007 v1.8 Sect. 4.3 as read in the 2026-12-19 audit (SC-16); not re-checked against verra.org",
+        "rewetted_ha": round(total, 2),
+        "forest_cover_pct": round(100.0 * forest / total, 1),
+        "active_land_use_pct": round(100.0 * active / total, 1),
+        "conditions": [
+            {
+                "ref": "Sect. 4.3.2(14), Table 2",
+                "condition": "Stand-alone RWE applies to non-forest drained peatland",
+                "gis_screen": f"{100.0 * forest / total:.1f}% of the rewetted peat is mapped forest (KLHK 2024), which needs a REDD+ or combined category instead",
+                "status": "needs_evidence" if forest > 0 else "consistent_with_map",
+            },
+            {
+                "ref": "Sect. 4.3.2(13)",
+                "condition": "Land use must not be displaced (e.g. abandoned 2+ years, or a non-displaceable use)",
+                "gis_screen": f"{100.0 * active / total:.1f}% is mapped as active farming, estate crops, plantation forest or ponds in 2024; abandonment or non-displacement must be shown",
+                "status": "needs_evidence" if active > 0 else "consistent_with_map",
+            },
+            {
+                "ref": "Sect. 4.3.1",
+                "condition": "Exclusions include burning of organic soil and nitrogen fertiliser use",
+                "gis_screen": "Not observable from land cover; burn-scar history is reported separately (ST-06-EL-NINO-PEAT-FIRE-REVERSAL)",
+                "status": "not_screened",
+            },
+        ],
+    }
 
 
 def compute_wrc_screening_carbon_budget(
@@ -341,6 +510,7 @@ def compute_wrc_screening_carbon_budget(
     drained_peat_ha: float,
     rewetted_screened_ha: float,
     wrc_params: dict[str, Any],
+    rewetted_ha_by_landcover: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Compute screening-only VM0007 v1.8 (VMD0042/VMD0046) & IPCC (2014) Wetlands flux estimates + fire payback.
 
@@ -358,6 +528,12 @@ def compute_wrc_screening_carbon_budget(
       Table 2.7 tropical EFs CO2-C 464 and CH4 21 g/kg d.m. (Eq. 2.8, combustion factor taken as 1.0; CO not counted).
 
     The avoided emission for any class is capped at that class's baseline emission (it can never exceed it).
+
+    Baseline class (audit M06-06): with ``rewetted_ha_by_landcover`` (KLHK class -> ha of rewetted peat), the
+    per-ha rates are area-weighted over the IPCC classes of :data:`KLHK_TO_IPCC_T2_1`; water, swamp, settlement
+    and similar classes contribute zero, and unlisted or unmapped land uses the configured class. Without it,
+    the configured ``baseline_land_use_class`` applies to the whole area, as before.
+    Land-surface CH4 applies to the non-ditch share, (1 - Frac_ditch), per IPCC (2014) Eq. 2.6.
     """
     gwp_ch4 = float(wrc_params.get("gwp100_ch4", 28.0))
     slope = float(wrc_params.get("hooijer_co2_slope_tco2_per_ha_yr_per_m", 91.0))
@@ -367,7 +543,8 @@ def compute_wrc_screening_carbon_budget(
     baseline_wtd_m = float(wrc_params.get("hooijer_assumed_baseline_wtd_m", 0.33))
     ipcc_rewet_co2 = float(wrc_params.get("ipcc_rewetted_co2_tco2_ha_yr", 0.0))
     ipcc_ditch_ch4 = float(wrc_params.get("ipcc_drained_ch4_ditch_tco2e_ha_yr", 1.27))
-    ipcc_land_ch4 = float(wrc_params.get("ipcc_drained_ch4_land_tco2e_ha_yr", 0.14))
+    frac_ditch = float(wrc_params.get("ipcc_frac_ditch", 0.02))  # Table 2.4 tropical Frac_ditch (indicative)
+    ipcc_land_ch4 = float(wrc_params.get("ipcc_drained_ch4_land_tco2e_ha_yr", 0.14)) * (1.0 - frac_ditch)
     ipcc_rewet_ch4 = float(wrc_params.get("ipcc_rewetted_ch4_tco2e_ha_yr", 1.53))
     doc_drained_c = float(wrc_params.get("ipcc_doc_drained_tc_ha_yr", 0.82))  # Table 2.2 tropical
     doc_rewet_c = float(wrc_params.get("ipcc_doc_rewetted_tc_ha_yr", 0.51))  # Table 3.2 tropical EF_DOC_REWETTED
@@ -408,29 +585,73 @@ def compute_wrc_screening_carbon_budget(
         }
 
     class_rates = {k: _class_rates(v[0]) for k, v in IPCC_T2_1_TROPICAL_CO2_C.items()}
-    primary = class_rates[primary_class]
-    primary_net = max(0.0, primary["avoided_tco2e_ha_yr"])
+
+    # Baseline class mix: area shares of IPCC classes on the rewetted peat (or the configured class alone).
+    mix_ha: dict[str, float] = {}
+    klhk_unlisted: list[str] = []
+    if rewetted_ha_by_landcover:
+        for klhk_cls, ha in rewetted_ha_by_landcover.items():
+            if klhk_cls in KLHK_TO_IPCC_T2_1:
+                key = KLHK_TO_IPCC_T2_1[klhk_cls] or NO_IPCC_CLASS
+            else:
+                key = primary_class
+                if klhk_cls != "(not mapped)":
+                    klhk_unlisted.append(klhk_cls)
+            mix_ha[key] = mix_ha.get(key, 0.0) + float(ha)
+    mix_total = sum(mix_ha.values())
+    mapped_mix = mix_total > 0.0
+    shares = {k: v / mix_total for k, v in mix_ha.items()} if mapped_mix else {primary_class: 1.0}
+    zero_rates = {"drained_co2_tco2_ha_yr": 0.0, "baseline_emission_tco2e_ha_yr": 0.0, "project_emission_tco2e_ha_yr": 0.0, "avoided_tco2e_ha_yr": 0.0}
+
+    def _mix(rates_by_class: dict[str, dict[str, float]], key: str, clip0: bool = False) -> float:
+        tot = 0.0
+        for k, sh in shares.items():
+            r = zero_rates if k == NO_IPCC_CLASS else rates_by_class[k]
+            v = r[key]
+            tot += sh * (max(0.0, v) if clip0 else v)
+        return tot
+
+    if mapped_mix:
+        dominant_class = max((k for k in shares if k != NO_IPCC_CLASS), key=lambda k: shares[k], default=primary_class)
+    else:
+        dominant_class = primary_class
+    primary = {k: _mix(class_rates, k) for k in zero_rates}
+    primary_net = _mix(class_rates, "avoided_tco2e_ha_yr", clip0=True)
     ipcc_annual_primary = rewetted_screened_ha * primary_net
 
-    # 95% CI on the dominant term only (Table 2.1 CO2), other terms held at central values.
-    _, ci_lo_c, ci_hi_c = IPCC_T2_1_TROPICAL_CO2_C[primary_class]
-    if ci_lo_c is not None and ci_hi_c is not None:
-        rate_lo = _class_rates(ci_lo_c)["avoided_tco2e_ha_yr"]
-        rate_hi = _class_rates(ci_hi_c)["avoided_tco2e_ha_yr"]
+    # 95% CI on the CO2 term of classes with a loaded Table 2.1 CI, other terms and classes held at central values.
+    ci_classes = [k for k in shares if k != NO_IPCC_CLASS and IPCC_T2_1_TROPICAL_CO2_C[k][1] is not None]
+    if ci_classes:
+        def _ci_rate(idx: int) -> float:
+            rates = dict(class_rates)
+            for k in ci_classes:
+                rates[k] = _class_rates(float(IPCC_T2_1_TROPICAL_CO2_C[k][idx]))
+            return _mix(rates, "avoided_tco2e_ha_yr")
+
+        rate_lo, rate_hi = _ci_rate(1), _ci_rate(2)
+        ci_lo_c = ", ".join(f"{k} {IPCC_T2_1_TROPICAL_CO2_C[k][1]}" for k in ci_classes)
+        ci_hi_c = ", ".join(f"{k} {IPCC_T2_1_TROPICAL_CO2_C[k][2]}" for k in ci_classes)
         ci_rate = [round(rate_lo, 2), round(rate_hi, 2)]
         ci_annual = [round(rewetted_screened_ha * rate_lo, 1), round(rewetted_screened_ha * rate_hi, 1)]
         ci_note = (
-            f"IPCC Table 2.1 95% CI for the {primary_class} CO2 EF ({ci_lo_c} to {ci_hi_c} t CO2-C/ha/yr) applied to the CO2 "
-            "term only; DOC and CH4 held at central values. This is not a full uncertainty propagation. A negative lower "
+            f"IPCC Table 2.1 95% CI for the CO2 EF of {', '.join(ci_classes)} (low {ci_lo_c}; high {ci_hi_c} t CO2-C/ha/yr) "
+            "applied to that CO2 term only; DOC, CH4 and other classes held at central values. This is not a full "
+            "uncertainty propagation. A negative lower "
             "bound means rewetting could avoid nothing or add emissions at the low end of the CI."
         )
     else:
         ci_rate, ci_annual = None, None
-        ci_note = f"No IPCC 95% CI was loaded for class '{primary_class}'; no interval is reported."
+        ci_note = f"No IPCC 95% CI was loaded for the baseline classes {sorted(shares)}; no interval is reported."
 
     # Hooijer (2010) screening, only inside its fitted domain. Effective lift cannot take the water table
     # above the 0.3 m fitting floor, so avoided CO2 <= slope * (baseline WTD - 0.3) <= baseline Hooijer emission.
-    hooijer_applicable = primary_class in HOOIJER_FITTED_DOMAIN_CLASSES and baseline_wtd_m > HOOIJER_MIN_FITTED_WTD_M
+    hooijer_domain_share = sum(sh for k, sh in shares.items() if k in HOOIJER_FITTED_DOMAIN_CLASSES)
+    # Hooijer is applied only to the rewetted hectares whose class lies in its fitted domain.
+    hooijer_ha = rewetted_screened_ha * hooijer_domain_share
+    ipcc_annual_in_domain = rewetted_screened_ha * sum(
+        sh * max(0.0, class_rates[k]["avoided_tco2e_ha_yr"]) for k, sh in shares.items() if k in HOOIJER_FITTED_DOMAIN_CLASSES
+    )
+    hooijer_applicable = dominant_class in HOOIJER_FITTED_DOMAIN_CLASSES and baseline_wtd_m > HOOIJER_MIN_FITTED_WTD_M
     hooijer_scenarios: dict[str, Any] = {}
     for label, delta_wtd_m in (("lift_20cm", 0.20), ("lift_35cm", 0.35), ("lift_50cm", 0.50)):
         eff_lift = max(0.0, min(delta_wtd_m, baseline_wtd_m - HOOIJER_MIN_FITTED_WTD_M))
@@ -443,13 +664,14 @@ def compute_wrc_screening_carbon_budget(
             "hooijer_applicable": hooijer_applicable,
             "co2_only_tco2_per_ha_yr": round(co2_only, 2) if hooijer_applicable else None,
             "net_tco2e_per_ha_yr": round(net_ha_yr, 2) if hooijer_applicable else None,
-            "annual_tco2e_yr": round(rewetted_screened_ha * net_ha_yr, 1) if hooijer_applicable else None,
+            "applied_to_ha": round(hooijer_ha, 2) if hooijer_applicable else None,
+            "annual_tco2e_yr": round(hooijer_ha * net_ha_yr, 1) if hooijer_applicable else None,
             "unbounded_extrapolation_not_used_tco2_per_ha_yr": round(slope * delta_wtd_m, 2),
         }
     hooijer_mid = hooijer_scenarios["lift_35cm"]
     model_divergence_pct = (
-        round(100.0 * abs(hooijer_mid["annual_tco2e_yr"] - ipcc_annual_primary) / ipcc_annual_primary, 1)
-        if (hooijer_applicable and ipcc_annual_primary > 0)
+        round(100.0 * abs(hooijer_mid["annual_tco2e_yr"] - ipcc_annual_in_domain) / ipcc_annual_in_domain, 1)
+        if (hooijer_applicable and ipcc_annual_in_domain > 0)
         else None
     )
 
@@ -474,21 +696,39 @@ def compute_wrc_screening_carbon_budget(
         "compliance_level": "screening_proxy",
         "drained_peat_ha": round(drained_peat_ha, 2),
         "rewetted_screened_ha": round(rewetted_screened_ha, 2),
-        "baseline_land_use_class": primary_class,
-        "baseline_land_use_class_source": "assumption in project config (not mapped per stratum)",
+        "baseline_land_use_class": dominant_class,
+        "baseline_land_use_class_source": (
+            "KLHK 2024 land cover on the rewetted peat (area-weighted IPCC Table 2.1 mix; dominant class shown)"
+            if mapped_mix
+            else "assumption in project config (no land cover on the rewetted area)"
+        ),
+        "baseline_class_mix_pct": {k: round(100.0 * v, 1) for k, v in sorted(shares.items(), key=lambda kv: -kv[1])},
+        "baseline_class_mix_ha": {k: round(v, 2) for k, v in mix_ha.items()} if mapped_mix else None,
+        "rewetted_ha_by_klhk_landcover": rewetted_ha_by_landcover,
+        "klhk_classes_without_mapping": sorted(klhk_unlisted),
+        "configured_fallback_class": primary_class,
         "hooijer_domain": {
             "applicable": hooijer_applicable,
+            "rewetted_share_in_fitted_domain_pct": round(100.0 * hooijer_domain_share, 1),
             "fitted_domain": "agricultural land on peat (incl. oil palm), average water depth > 0.3 m; n = 8, R2 = 0.71 (Hooijer et al. 2010, Fig. 4)",
             "assumed_baseline_wtd_m": baseline_wtd_m,
             "reason": (
-                "baseline land use is inside the fitted domain"
+                f"dominant baseline land use is inside the fitted domain ({100.0 * hooijer_domain_share:.0f}% of the rewetted area, the "
+                f"only part Hooijer is applied to); the assumed baseline water table ({baseline_wtd_m} m) is Hooijer Table 1's "
+                "shrubland value and was not re-chosen for cropland or plantation, so the lift left inside the fitted domain is small"
                 if hooijer_applicable
-                else f"baseline land use '{primary_class}' is outside the agricultural sites the slope was fitted on; Hooijer not applied"
+                else f"dominant baseline land use '{dominant_class}' is outside the agricultural sites the slope was fitted on; Hooijer not applied"
             ),
         },
         "hooijer_scenarios": hooijer_scenarios,
         "ipcc_tier1_screening": {
-            "primary_land_cover_class": IPCC_CLASS_LABELS[primary_class],
+            "primary_land_cover_class": (
+                "Area-weighted mix: " + ", ".join(
+                    f"{k} {100.0 * v:.0f}%" for k, v in sorted(shares.items(), key=lambda kv: -kv[1])
+                )
+                if mapped_mix
+                else IPCC_CLASS_LABELS[primary_class]
+            ),
             "avoided_co2_tco2_ha_yr": round(primary["drained_co2_tco2_ha_yr"] - ipcc_rewet_co2, 2),
             "avoided_doc_tco2_ha_yr": round(ipcc_doc_delta, 2),
             "drained_ch4_total_tco2e_ha_yr": round(ipcc_drained_ch4_total, 2),
@@ -504,10 +744,13 @@ def compute_wrc_screening_carbon_budget(
             "table_3_1_note": (
                 "IPCC Table 3.1 rewetted tropical organic soil CO2 = 0 t C/ha/yr: the Wetlands Supplement Ch. 3 states that data "
                 "for rewetted tropical organic soils are lacking and the value rests on undrained (natural) sites, so it is not a "
-                "measured rewetted rate. CH4 terms use the forest/shrubland Table 2.3 value for every class. Table 2.5 N2O omitted conservatively."
+                "measured rewetted rate. CH4 terms use the forest/shrubland Table 2.3 value for every class, applied to the "
+                f"non-ditch share (1 - Frac_ditch = {1.0 - frac_ditch:.2f}). Table 2.5 N2O omitted conservatively."
             ),
         },
         "hooijer_vs_ipcc_divergence_pct": model_divergence_pct,
+        "hooijer_vs_ipcc_compared_on": "rewetted hectares in the Hooijer fitted domain (cropland and plantation classes)",
+        "ipcc_annual_in_hooijer_domain_tco2e_yr": round(ipcc_annual_in_domain, 1),
         "fire_reversal_payback": {
             "fire_fuel_consumed_t_dm_ha": fire_fuel_t_dm,
             "fire_fuel_consumed_ci95_t_dm_ha": [float(fire_fuel_ci[0]), float(fire_fuel_ci[1])],
@@ -545,6 +788,9 @@ def evaluate_wrc_ccb_stress_tests(
     st_cfg = cfg.get("stress_test", {})
     max_unblocked_pct = float(st_cfg.get("max_unblocked_canal_share_pct", 50.0))
     min_gwl_per_10k = float(st_cfg.get("min_gwl_stations_per_10k_ha", 1.0))
+    # Playbook rule (not a Verra threshold): share of mapped KSE blocks that SISFO field checks found
+    # missing or not holding water, above which the coverage check fails.
+    max_kse_failed_pct = float(st_cfg.get("max_kse_field_failed_share_pct", 10.0))
 
     checks: list[dict[str, Any]] = []
     flags: list[str] = []
@@ -621,24 +867,54 @@ def evaluate_wrc_ccb_stress_tests(
     ]
     total_kse = int(aoi_summary.get("kse_canal_blocks_total", 0))
     total_sbo = int(aoi_summary.get("sbo_boreholes_total", 0))
+    kse_mapped = int(aoi_summary.get("kse_mapped_total", total_kse) or 0)
+    kse_failed = int(aoi_summary.get("kse_field_failed_total", 0) or 0)
+    kse_unchecked = int(aoi_summary.get("kse_field_unchecked_total", 0) or 0)
+    kse_failed_pct = round(100.0 * kse_failed / kse_mapped, 1) if kse_mapped else 0.0
+    planned_kse = aoi_summary.get("planned_canal_blocks_total")
     st3_status = "FAIL" if len(high_unblocked) >= 2 else ("WARN" if high_unblocked else "PASS")
+    if kse_failed_pct > max_kse_failed_pct:
+        st3_status = "FAIL"
+    elif (kse_failed or kse_unchecked) and st3_status == "PASS":
+        st3_status = "WARN"
+    field_txt = (
+        f" Field checks (PRIMS SISFO): {kse_failed} of {kse_mapped} mapped KSE blocks ({kse_failed_pct:.1f}%) were found missing "
+        f"or not holding water and are excluded from coverage; {kse_unchecked} were never field-checked."
+        if kse_mapped and aoi_summary.get("kse_field_failed_total") is not None
+        else ""
+    )
+    planned_txt = (
+        f" A further {int(planned_kse):,} planned blocks (BRGM plan) are a scenario only, not rewetting evidence."
+        if planned_kse
+        else ""
+    )
     checks.append(
         {
             "check_id": "ST-06-CANAL-BLOCK-COVERAGE-GAP",
-            "attack_vector": "Counting fire-suppression boreholes (R1.1 SBO) as rewetting structures while drained peat canal corridors remain unblocked (lacking R1.2 KSE)",
+            "attack_vector": "Counting fire-suppression boreholes (R1.1 SBO), planned blocks, or mapped KSE blocks that field checks found missing or leaking as rewetting structures while drained peat canal corridors remain unblocked",
             "status": st3_status,
             "observed_value": {
                 "aoi_kse_canal_blocks": total_kse,
                 "aoi_sbo_boreholes_excluded_from_rewetting": total_sbo,
                 "aoi_unblocked_drained_peat_pct": aoi_summary.get("unblocked_drained_share_pct", 0.0),
                 "parcels_exceeding_unblocked_threshold": high_unblocked,
+                "aoi_kse_mapped": kse_mapped,
+                "aoi_kse_field_failed_excluded": kse_failed,
+                "aoi_kse_field_failed_pct": kse_failed_pct,
+                "aoi_kse_field_unchecked": kse_unchecked,
+                "aoi_planned_canal_blocks_scenario_only": planned_kse,
             },
-            "threshold": {"max_unblocked_drained_share_pct": max_unblocked_pct},
+            "threshold": {
+                "max_unblocked_drained_share_pct": max_unblocked_pct,
+                "max_kse_field_failed_share_pct": max_kse_failed_pct,
+            },
             "interpretation": (
-                f"Of {total_kse + total_sbo} mapped PRIMS 3R assets, {total_sbo} ({round(100.0 * total_sbo / max(total_kse + total_sbo, 1), 1)}%) "
+                f"Of {total_kse + total_sbo} PRIMS 3R assets counted (after field checks), {total_sbo} ({round(100.0 * total_sbo / max(total_kse + total_sbo, 1), 1)}%) "
                 f"are R1.1 SBO fire boreholes, NOT hydrological canal blocks. Only {total_kse} are R1.2 KSE canal blocks, leaving "
                 f"{aoi_summary.get('unblocked_drained_share_pct', 0.0):.1f}% of AOI drained peat unblocked and "
                 f"{len(high_unblocked)} stratum/strata ({', '.join(high_unblocked) or 'none'}) >{max_unblocked_pct:.0f}% unblocked."
+                + field_txt
+                + planned_txt
             ),
         }
     )

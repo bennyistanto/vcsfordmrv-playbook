@@ -28,13 +28,13 @@ Parcels on this page are **hand-drawn demonstration rectangles**. Village record
 
 ::: {.story-hook}
 **The Scene:** Satellite pixels don't sign land leases, collect firewood, or hold customary *adat* rights: **people do**. A global dMRV script downloading OpenStreetMap roads and WorldPop grids [@worldpop] sees our four Jambi parcels as quiet rural lowlands (`~65` residents total) with **zero flagged legal conflicts**.  
-**The Twist:** Plug in Indonesia's national layers (**KLHK *Kawasan Hutan 2025*** [@klhk_kh2025], **PRIMS concessions** [@brgm_prims], **KLHK 2024 land cover**, and **BPS PODES 2024 village census** [@bps_podes2024]) for **VMD0054** [@verra_vmd0054] screening and the picture flips overnight: **3 out of 4 parcels** overlap state production forest (`HP`), `SK Pelepasan KH` gazettement conflicts, or concessions; **23,021 people** live inside the `5 km` surrounding frontier; **12 of 29 core villages** still lack an official Regent/Governor village boundary decree; and aggregating statistics to the *Kabupaten* (district) level erases peak parcel risks by **`61.4%`** (the **MAUP** ecological fallacy [@openshaw1984_maup]).
+**The Twist:** Plug in Indonesia's national layers (**KLHK *Kawasan Hutan 2025*** [@klhk_kh2025], **PRIMS concessions** [@brgm_prims], **KLHK 2024 land cover**, and **BPS PODES 2024 village census** [@bps_podes2024]) for **VMD0054** [@verra_vmd0054] screening and the picture flips overnight: **3 out of 4 parcels** overlap state production forest (`HP`), `SK Pelepasan KH` gazettement conflicts, or concessions; **23,123 people** live inside the `5 km` surrounding frontier; **12 of 29 core villages** still lack an official Regent/Governor village boundary decree; and aggregating statistics to the *Kabupaten* (district) level erases peak parcel risks by **`61.4%`** (the **MAUP** ecological fallacy [@openshaw1984_maup]).
 :::
 
 ```{ojs}
 html`<div class="kpi-row">
   <div class="kpi kpi-fail"><div class="v">${m04m.global_fallback_comparison.conflicts_hidden_vs_national} / ${m04m.parcel_count}</div><div class="l">parcel legal/tenure conflicts INVISIBLE to global fallback</div></div>
-  <div class="kpi"><div class="v">${fmt.d1(m04m.total_parcel_estimated_population)}</div><div class="l">mass-conserving WorldPop 2024 residents across parcels (${fmt.d1(m04m.portfolio_population_density_km2)}/km²)</div></div>
+  <div class="kpi"><div class="v">${fmt.d1(m04m.total_parcel_estimated_population)}</div><div class="l">area-weighted WorldPop 2024 residents across parcels (${fmt.d1(m04m.portfolio_population_density_km2)}/km²)</div></div>
   <div class="kpi kpi-warn"><div class="v">${fmt.int(m04m.surrounding_frontier_nominal.estimated_population_exposed)}</div><div class="l">residents inside 5 km surrounding-frontier proxy ring</div></div>
   <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m04m.maup_audit_headlines.max_peak_attenuation_district_pct)}</div><div class="l">district-level MAUP peak-risk attenuation (ecological fallacy)</div></div>
   <div class="kpi kpi-warn"><div class="v">${m04.claim.compliance_level}</div><div class="l">Module 04 compliance level (ground VMD0054 &amp; FPIC required)</div></div>
@@ -48,27 +48,27 @@ html`<div class="kpi-row">
 ::: {.claim-box}
 [Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
 
-"We ran an open global socio-economic screen (OSM roads + WorldPop 2024 mass-conserving density) plus Indonesia's official KLHK *Kawasan Hutan 2025*, KLHK 2024 land cover, PRIMS concessions, and 29-village **BPS PODES 2024** census, validating both outputs against `socio_adapter_schema.json`."
+"We ran an open global socio-economic screen (OSM roads + WorldPop 2024 zero-filled, area-weighted density) plus Indonesia's official KLHK *Kawasan Hutan 2025*, KLHK 2024 land cover, PRIMS concessions, and 29-village **BPS PODES 2024** census, validating both outputs against `socio_adapter_schema.json`."
 :::
 
 ::: {.redteam-box}
 [Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
 
-"Four safeguard blockers emerge immediately: **(1) Global Blind Spots** (global-only tools miss `3/4` parcel tenure/concession conflicts; **(2) VMD0054 Livelihood Displacement**) `2/4` parcels contain `≥ 25%` active agriculture/plantation/settlement cover (up to `100%`), triggering mandatory household **foregone-production** surveys; **(3) MAUP Fallacy** (reporting district-level averages hides parcel peaks by up to `61.4%`; and **(4) Unclosed Ground Pillars**) even with BPS PODES 2024 loaded, GIS still lacks **BRWA / *SK Hutan Adat***, **BPN cadastral titles (`SHM`/`HGU`/`HGB`)**, and documented **household FPIC**."
+"Four safeguard blockers emerge immediately: **(1) Global Blind Spots** (global-only tools miss `3/4` parcel tenure/concession conflicts; **(2) VMD0054 Livelihood Displacement**) `2/4` parcels contain `≥ 25%` active agriculture/plantation/settlement cover (up to `100%`), triggering mandatory household **foregone-production** surveys, and the 10 years before the start (JRC TMF annual maps, 2014-2023) show all `4/4` parcels as non-forest land in some year on `≥ 5%` of their area, including the two with no farm cover in 2024, so none can be called a de minimis leakage case from remote sensing (the `5%` and `25%` cut-offs are playbook heuristics, not VMD0054 values); **(3) MAUP Fallacy** (reporting district-level averages hides parcel peaks by up to `61.4%`; and **(4) Unclosed Ground Pillars**) even with BPS PODES 2024 loaded, GIS still lacks **BRWA / *SK Hutan Adat***, **BPN cadastral titles (`SHM`/`HGU`/`HGB`)**, and documented **household FPIC**."
 :::
 
 :::
 
 ::: {.callout-note}
 ## Compliance Scope & Ethical Safeguard Guardrails (`forensic_signal`)
-* **VMD0054 Foregone-Production Scope:** Official Verra **VMD0054 (v1.0/v1.1)** quantifies activity-shifting and market leakage from ground-surveyed **foregone production** (\(FP_{j,t}\)) inside the project area, NOT fixed GIS concentric buffer radii. The `2 / 5 / 10 km` external rings serve as a surrounding-frontier spatial forensic proxy (and v2 **VMD0055** REDD+ leakage-belt hook).
+* **VMD0054 Foregone-Production Scope:** Official Verra **VMD0054 v1.1** (2026-01-13, renamed *Estimating Leakage from the Displacement of Agricultural Activities*; v1.0 becomes inactive on 2027-02-01) quantifies activity-shifting and market leakage from ground-surveyed **foregone production** (\(FP_{j,t}\)) inside the project area, NOT fixed GIS concentric buffer radii. The `2 / 5 / 10 km` external rings serve as a surrounding-frontier spatial forensic proxy (and v2 **VMD0055** REDD+ leakage-belt hook).
 * **Indonesian Legal Precision:** Distinguishes `APL` (requiring **BPN** `SHM`/`HGU`/`HGB`; village/camat `SKT` is weaker), `HP`/`HPT` (`PBPH` / *Perhutanan Sosial* + Kemenhut/KLH `SRN PPI`), `HPK` (high NPRT conversion risk), `HL` (*PBPH Jasa Lingkungan* / `HD`/`HKm`), and `HK`/`TAHURA` (strict UU 5/1990 restrictions).
 * **GIS Cannot Prove FPIC:** `tenure_conflict_flag = "none_detected_in_layer"` NEVER proves clear BPN title, absence of customary (*adat* / **BRWA** / *SK Hutan Adat*) claims, or Free, Prior, and Informed Consent (**FPIC**). Raw WDPA is excluded for open licensing (`GlobalFallbackSocioAdapter` emits `null`, never false `0.0`). Zero PII is stored.
 :::
 
 ## Intermediate Stage A: Landscape Forest-Estate Zoning & Parcel Exposure Profile
 
-Before flipping between the Indonesia and Global adapters, inspect two intermediate governance diagnostics computed at native vector resolution: **(1) Legal Zoning Across the Full `54,143 ha` Jambi AOI (`KLHK Kawasan Hutan 2025`)** and **(2) Per-Parcel Overlap Across Concessions, Active Livelihoods (`VMD0054`), and Peatland**:
+Before flipping between the Indonesia and Global adapters, inspect two intermediate governance diagnostics computed at native vector resolution: **(1) Legal Zoning Across the Full `54,143 ha` Jambi AOI (`Kemenhut Kawasan Hutan 2025`)** and **(2) Per-Parcel Overlap Across Concessions, Active Livelihoods (`VMD0054`), and Peatland**:
 
 ```{ojs}
 khEstateRows = Array.from(
@@ -79,6 +79,7 @@ khEstateRows = Array.from(
 parcelExpRows = m04m.parcel_table.flatMap(p => [
   {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Concession Overlap", pct: p.concession_overlap_pct || 0},
   {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Active Livelihood (KLHK)", pct: p.klhk_livelihood_displacement_pct || 0},
+  {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Non-forest 2014-23 (JRC)", pct: p.hist_nonforest_any_pct || 0},
   {parcel: p.unit_id.replace("JAMBI-", ""), risk: "Peatland Overlap", pct: p.peatland_overlap_pct || 0}
 ])
 
@@ -91,18 +92,18 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barX(khEstateRows, {x: "ha", y: "kh", fill: d => d.kh === "APL" ? "#2d6a4f" : (d.kh === "HL" ? "#1d4ed8" : "#d97706"), rx: 4, tip: true}),
       Plot.text(khEstateRows, {x: "ha", y: "kh", text: d => `${d.ha.toLocaleString()} ha`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 9.5})
     ]
-  }), "module04-kh2025-zoning", "Stage A1: KLHK Kawasan Hutan 2025 legal zoning across the full Jambi AOI (APL non-forest estate vs. HP/HL/HPT state forest).")}</div>
+  }), "module04-kh2025-zoning", "Stage A1: Kemenhut Kawasan Hutan 2025 legal zoning across the full Jambi AOI (APL non-forest estate vs. HP/HL/HPT state forest).")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 245, marginLeft: 48,
     fx: {label: null},
     x: {axis: null},
     y: {label: "Share of Parcel Area (%)", domain: [0, 108], grid: true},
-    color: {legend: true, domain: ["Concession Overlap", "Active Livelihood (KLHK)", "Peatland Overlap"], range: ["#ea580c", "#0284c7", "#6b4f3b"]},
+    color: {legend: true, domain: ["Concession Overlap", "Active Livelihood (KLHK)", "Non-forest 2014-23 (JRC)", "Peatland Overlap"], range: ["#ea580c", "#0284c7", "#7c3aed", "#6b4f3b"]},
     marks: [
       Plot.barY(parcelExpRows, {fx: "parcel", x: "risk", y: "pct", fill: "risk", rx: 3, tip: true}),
       Plot.ruleY([0])
     ]
-  }), "module04-parcel-exposure-bars", "Stage A2: Per-parcel concession, active agriculture/livelihood (VMD0054 trigger), and peatland overlaps missed by global GIS.")}</div>
+  }), "module04-parcel-exposure-bars", "Stage A2: Per-parcel concession, active agriculture/livelihood in 2024 (VMD0054 trigger), share that was non-forest land (JRC TMF class 3 or 6) in any year of the 10 years before the start, and peatland overlap.")}</div>
 </div>`
 ```
 

@@ -328,7 +328,7 @@ def build_integrated_uncertainty_budget(
         },
         "leakage_deduction_vmd0054_separate": {
             "note": (
-                "Verra VMD0054 (v1.0/v1.1) activity-shifting & market leakage deductions are STRICTLY SEPARATE "
+                "Verra VMD0054 v1.1 activity-shifting & market leakage deductions are STRICTLY SEPARATE "
                 "from VM0047 statistical uncertainty and NPRT buffer withholding; official deductions require "
                 "ground-based pre-project foregone-production household surveys."
             ),

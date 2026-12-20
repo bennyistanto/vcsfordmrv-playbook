@@ -181,6 +181,17 @@ def test_raster_scaling_padded_edt_and_no_klhk_double_counting_synthetic(tmp_pat
     # West-border cells must detect road ~100-200 m away outside AOI via padded EDT!
     assert float(grid["dist_to_road_m"].min()) < 300.0
 
+    # MA-17: managed-forest proxy column follows Module 01 (KLHK Hutan Tanaman), not Perkebunan (2010)
+    assert float(grid["managed_forest_proxy_pct"].max()) == 0.0
+    klhk_hti = gpd.GeoDataFrame(
+        {"ID_Penutu4": [2006], "KELAS_PL": ["Hutan Tanaman"]},
+        geometry=[box(350_000.0, 9_839_000.0, 350_500.0, 9_840_000.0)],
+        crs="EPSG:32748",
+    ).to_crs("EPSG:4326")
+    grid_hti, _ = tri.build_canonical_audit_grid_250m(bbox, cell_size_m=250.0, klhk_landcover_gdf=klhk_hti)
+    full = grid_hti["managed_forest_proxy_pct"] > 99.0
+    assert full.sum() == 8 and float(grid_hti.loc[full, "area_ha"].sum()) == pytest.approx(50.0)
+
 
 def test_upstream_rollup_uncertainty_zero_cap_and_truthiness(tmp_path: Path) -> None:
     """CAR-05 regression: missing module caps compliance; VM0047 Eq. (28) UNC_t passed through (None without field plots, 0.0 preserved)."""

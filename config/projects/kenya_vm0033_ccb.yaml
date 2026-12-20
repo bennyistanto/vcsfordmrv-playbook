@@ -25,6 +25,7 @@ aoi:
   submission_crs: "EPSG:4326"
   equal_area_crs: "EPSG:6933"
   local_metric_crs: "EPSG:32737"  # UTM Zone 37S (Coastal Kenya, East Africa)
+  s1_orbit: {pass: "ASCENDING", relative_orbit: 57}  # Sentinel-1 single pass + relative orbit for every epoch (audit DP-11): covers the whole AOI (orbit 159 covers 83%); 29-31 scenes/yr
   leakage_belt_buffer_m: 5000
   control_pool_outer_buffer_m: 5000
 

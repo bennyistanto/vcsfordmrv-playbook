@@ -177,6 +177,57 @@ def evaluate_plot_spatial_validity(
     }
 
 
+def _sample_class_raster(path: Path, points_gdf: gpd.GeoDataFrame, band: int = 1) -> pd.Series:
+    """Nearest-pixel class value at each point (NaN outside the raster)."""
+    import rasterio
+
+    with rasterio.open(path) as src:
+        pts = points_gdf.to_crs(src.crs)
+        vals = np.full(len(pts), np.nan, dtype=np.float32)
+        inv = ~src.transform
+        arr = src.read(band)
+        for i, g in enumerate(pts.geometry):
+            c, r = inv * (g.x, g.y)
+            r_i, c_i = int(np.floor(r)), int(np.floor(c))
+            if 0 <= r_i < src.height and 0 <= c_i < src.width:
+                vals[i] = float(arr[r_i, c_i])
+    return pd.Series(vals, index=points_gdf.index)
+
+
+def _point_source_agreement(
+    stack: Any,
+    check_gdf: gpd.GeoDataFrame,
+    check_cov: pd.DataFrame,
+    keys: list[str],
+) -> dict[str, Any]:
+    """Compare GEE point samples with the bundled raster stack at the same in-AOI points.
+
+    Mixing donors from two sources is only fair if they agree: reports, per covariate, the
+    median absolute difference, the mean bias, Pearson r, and the bias in raster SD units.
+    """
+    ras = _sample_stack_at_points(stack, check_gdf.assign(plot_id=check_gdf["point_id"]), keys)
+    out: dict[str, Any] = {}
+    for k in keys:
+        if k not in ras.columns or k not in check_cov.columns:
+            continue
+        a = ras[k].to_numpy(dtype=float)
+        b = check_cov[k].to_numpy(dtype=float)
+        m = np.isfinite(a) & np.isfinite(b)
+        if m.sum() < 10:
+            out[k] = {"n": int(m.sum())}
+            continue
+        d = b[m] - a[m]
+        sd = float(np.std(a[m], ddof=1))
+        out[k] = {
+            "n": int(m.sum()),
+            "median_abs_diff": round(float(np.median(np.abs(d))), 5),
+            "mean_bias": round(float(np.mean(d)), 5),
+            "bias_in_sd": round(float(np.mean(d)) / sd, 4) if sd > 0 else None,
+            "pearson_r": round(float(np.corrcoef(a[m], b[m])[0, 1]), 4),
+        }
+    return out
+
+
 def build_demo_mineral_plot_grid(
     stack: Any,
     *,
@@ -184,6 +235,8 @@ def build_demo_mineral_plot_grid(
     klhk_landcover_gdf: gpd.GeoDataFrame | None = None,
     spillover_buffer_m: float = 5000.0,
     seed: int = 42,
+    control_filter: Any | None = None,
+    external_candidates: gpd.GeoDataFrame | None = None,
 ) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame, float]:
     """Generate deterministic mineral-soil pilot project & control sample points inside the AOI.
 
@@ -191,6 +244,10 @@ def build_demo_mineral_plot_grid(
     if the compact ~24.5 x 22.1 km AOI yields fewer than 40 mineral controls at 5,000 m, steps down
     transparently to 1,500 m and returns the actual buffer applied so `ST-02-CONTROL-SPATIAL-VALIDITY`
     audits it honestly against the configured 5,000 m leakage belt.
+
+    `external_candidates` (staged donor points beyond the AOI, already off peat) join the control zone
+    under the same leakage-belt and land-cover rules. With them, every eligible candidate enters the
+    donor pool (VM0047 A1.4 matches against the whole pool); without them, 200 controls are sampled.
     """
     h, w = stack.layers["si_2023"].shape
     rows_idx = np.arange(10, h - 10, 5)
@@ -228,10 +285,12 @@ def build_demo_mineral_plot_grid(
     proj_hull = proj_zone.geometry.union_all().convex_hull
     applied_buffer = float(spillover_buffer_m)
     ctrl_zone = grid_gdf.loc[~grid_gdf.geometry.intersects(proj_hull.buffer(applied_buffer))].copy()
+    ctrl_zone["source"] = "aoi_raster"
     if len(ctrl_zone) < 40:
         applied_buffer = 1500.0
         ctrl_zone = grid_gdf.loc[~grid_gdf.geometry.intersects(proj_hull.buffer(applied_buffer))].copy()
 
+    lc_classes_applied: set[int] = set()
     # Sample broadly across non-forest/shrubland/mixed mineral zones (without hiding 20092 mosaic risk!)
     if klhk_landcover_gdf is not None and "ID_Penutu4" in klhk_landcover_gdf.columns:
         lc = klhk_landcover_gdf.to_crs(stack.crs)
@@ -243,17 +302,40 @@ def build_demo_mineral_plot_grid(
             if len(proj_sub) >= 20 and len(ctrl_sub) >= 40:
                 proj_zone = proj_sub.copy()
                 ctrl_zone = ctrl_sub.copy()
+                lc_classes_applied = {2007, 20092, 2014, 20091}
+
+    if external_candidates is not None and not external_candidates.empty:
+        ext = external_candidates.to_crs(stack.crs)
+        ext = ext[~ext.geometry.intersects(proj_hull.buffer(applied_buffer))]
+        if lc_classes_applied and "ID_Penutu4" in ext.columns:
+            ext = ext[ext["ID_Penutu4"].isin(lc_classes_applied)]
+        ext = gpd.GeoDataFrame(
+            {"plot_id": ext["point_id"].astype(str).values, "source": "wider_100km",
+             **{c: ext[c].values for c in ("WADMPR", "BIOME_NUM", "ECO_NAME", "kh_code", "policy_programme", "oil_palm_class")
+                if c in ext.columns}},
+            geometry=ext.geometry.values, crs=stack.crs,
+        )
+        ctrl_zone = gpd.GeoDataFrame(pd.concat([ctrl_zone, ext], ignore_index=True), crs=stack.crs)
 
     rng = np.random.default_rng(seed)
     n_proj = min(40, len(proj_zone))
-    n_ctrl = min(200, len(ctrl_zone))
     proj_sample = proj_zone.iloc[rng.choice(len(proj_zone), size=n_proj, replace=False)].copy()
-    ctrl_sample = ctrl_zone.iloc[rng.choice(len(ctrl_zone), size=n_ctrl, replace=False)].copy()
+    # VM0047 Table A1: delineate the donor pool against the sampled project plots, then sample controls.
+    if control_filter is not None:
+        ctrl_zone = control_filter(proj_sample, ctrl_zone)
+        if ctrl_zone.empty:
+            raise ValueError("Table A1 donor-pool delineation left zero candidate control units.")
+    if external_candidates is not None and not external_candidates.empty:
+        ctrl_sample = ctrl_zone.copy()
+    else:
+        n_ctrl = min(200, len(ctrl_zone))
+        ctrl_sample = ctrl_zone.iloc[rng.choice(len(ctrl_zone), size=n_ctrl, replace=False)].copy()
+    ctrl_sample["candidate_id"] = ctrl_sample["plot_id"].astype(str).values
 
     proj_sample["group"] = "project"
     proj_sample["plot_id"] = [f"PROJ-{i:03d}" for i in range(len(proj_sample))]
     ctrl_sample["group"] = "control"
-    ctrl_sample["plot_id"] = [f"CTRL-{i:03d}" for i in range(len(ctrl_sample))]
+    ctrl_sample["plot_id"] = [f"CTRL-{i:04d}" if len(ctrl_sample) > 999 else f"CTRL-{i:03d}" for i in range(len(ctrl_sample))]
     return proj_sample.reset_index(drop=True), ctrl_sample.reset_index(drop=True), applied_buffer
 
 
@@ -266,6 +348,30 @@ def annual_composite_epoch_times(epoch_years: dict[str, int], project_start_year
     return {col: float(year + 1 - project_start_year) for col, year in epoch_years.items()}
 
 
+def _equal_area_pixel_ha(transform: Any, crs: Any, shape: tuple[int, int]) -> np.ndarray:
+    """Ground area (ha) of each cell of a projected grid, as an equal-area CRS (EPSG:6933) would measure it.
+
+    A projected cell's nominal area |a*e| is inflated by the projection's areal scale factor at that
+    point (k^2 for UTM). Dividing by pyproj's ``areal_scale`` at each cell centre gives the ellipsoidal
+    area, which is what EPSG:6933 preserves. Geographic grids are not supported here.
+    """
+    from pyproj import CRS, Proj, Transformer
+
+    crs_obj = CRS.from_user_input(crs)
+    if crs_obj.is_geographic:
+        raise ValueError("_equal_area_pixel_ha expects a projected grid.")
+    ny, nx = shape
+    cols = np.arange(nx) + 0.5
+    rows = np.arange(ny) + 0.5
+    xs = transform.c + cols * transform.a
+    ys = transform.f + rows * transform.e
+    xx, yy = np.meshgrid(xs, ys)
+    lon, lat = Transformer.from_crs(crs_obj, "EPSG:4326", always_xy=True).transform(xx, yy)
+    areal = np.asarray(Proj(crs_obj).get_factors(lon, lat).areal_scale, dtype=np.float64).reshape(ny, nx)
+    nominal_ha = abs(float(transform.a) * float(transform.e)) / 10_000.0
+    return nominal_ha / areal
+
+
 def run_module_02(
     *,
     project_id: str,
@@ -273,9 +379,18 @@ def run_module_02(
     s1_path: Path,
     topography_path: Path,
     canopy_height_path: Path | None = None,
+    historic_si_path: Path | None = None,
     prims_peat_gdf: gpd.GeoDataFrame | None = None,
     klhk_peat_gdf: gpd.GeoDataFrame | None = None,
     klhk_landcover_gdf: gpd.GeoDataFrame | None = None,
+    jurisdiction_gdf: gpd.GeoDataFrame | None = None,
+    ecoregion_gdf: gpd.GeoDataFrame | None = None,
+    tenure_gdf: gpd.GeoDataFrame | None = None,
+    policy_gdf: gpd.GeoDataFrame | None = None,
+    external_donor_points: gpd.GeoDataFrame | None = None,
+    oil_palm_path: Path | None = None,
+    policy_sources: tuple[str, ...] = (),
+    policy_sources_unavailable: tuple[str, ...] = (),
     project_plots_gdf: gpd.GeoDataFrame | None = None,
     control_plots_gdf: gpd.GeoDataFrame | None = None,
     project_start_year: int = 2024,
@@ -288,6 +403,7 @@ def run_module_02(
     olofsson_reference_source: str = "unverified_synthetic_demo",
     olofsson_confidence_level: float = 0.95,
     field_plot_stock_inputs: dict[str, Any] | None = None,
+    field_plot_evidence_class: str | None = None,
     leakage_belt_buffer_m: float = 5000.0,
     peat_edge_warn_buffer_m: float = 250.0,
     max_covariate_smd: float = 0.10,
@@ -309,8 +425,74 @@ def run_module_02(
         s1_path=s1_path,
         topography_path=topography_path,
         canopy_height_path=canopy_height_path,
+        historic_si_path=historic_si_path,
     )
+    historic_si_meta: dict[str, dict[str, Any]] = stack.metadata.get("historic_si_epochs") or {}
     peat_union_metric = _build_peat_union(prims_peat_gdf, klhk_peat_gdf, stack.crs)
+
+    donor_pool_report: dict[str, Any] = {}
+
+    # VM0047 A1.4 Step 3 remedy (1): donor candidates out to the Table A1 100 km radius, staged as
+    # points with raw bands; covariates derived with the same eo_fusion functions as the stack.
+    ext_cov: pd.DataFrame | None = None
+    external_candidates: gpd.GeoDataFrame | None = None
+    if external_donor_points is not None and not external_donor_points.empty:
+        hist_years = tuple(int(m["year"]) for m in historic_si_meta.values()) or (2015, 2018)
+        pts_all = external_donor_points.reset_index(drop=True)
+        cov_all = eo_fusion.point_covariates_from_raw_bands(pts_all, historic_years=hist_years)
+        cov_all.index = pts_all["point_id"].astype(str).values
+        check_mask = (pts_all["source"] == "aoi_check").values
+        if check_mask.any():
+            donor_pool_report["external_source_agreement"] = _point_source_agreement(
+                stack, pts_all.loc[check_mask], cov_all.loc[pts_all.loc[check_mask, "point_id"].astype(str).values],
+                ["si_2023", "si_2024", *[f"si_{y}" for y in hist_years], *matching.PLAYBOOK_SUPPLEMENTARY_COVARIATES],
+            )
+        wider = pts_all[(pts_all["source"] == "wider_100km").values]
+        cov_w = cov_all.loc[wider["point_id"].astype(str).values]
+        ok = np.isfinite(cov_w["delta_si"].to_numpy()) & np.isfinite(cov_w["elevation_m"].to_numpy())
+        if "on_peat" in wider.columns:
+            ok &= ~wider["on_peat"].fillna(True).astype(bool).to_numpy()
+        external_candidates = wider.loc[ok].copy()
+        ext_cov = cov_w.loc[ok]
+        donor_pool_report["external_points"] = {
+            "n_staged": int(len(wider)),
+            "n_with_covariates_off_peat": int(ok.sum()),
+            "spacing_m": 1500,
+            "radius_m": 100000,
+        }
+
+    def _table_a1_filter(proj_pts: gpd.GeoDataFrame, candidates: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+        # Playbook rule before Table A1: no oil palm (Descals et al. 2024, v1_2) in the control pool.
+        if oil_palm_path is not None:
+            candidates = candidates.copy()
+            sampled = _sample_class_raster(oil_palm_path, candidates)
+            if "oil_palm_class" in candidates.columns:
+                candidates["oil_palm_class"] = candidates["oil_palm_class"].where(candidates["oil_palm_class"].notna(), sampled)
+            else:
+                candidates["oil_palm_class"] = sampled
+            on_palm = candidates["oil_palm_class"].isin([1, 2])
+            donor_pool_report["playbook_exclusions"] = {
+                "oil_palm_descals_v1_2": {
+                    "n_before": int(len(candidates)),
+                    "n_removed_industrial": int((candidates["oil_palm_class"] == 1).sum()),
+                    "n_removed_smallholder": int((candidates["oil_palm_class"] == 2).sum()),
+                    "n_unknown_kept": int(candidates["oil_palm_class"].isna().sum()),
+                }
+            }
+            candidates = candidates.loc[~on_palm]
+        kept, rep_ = matching.delineate_table_a1_donor_pool(
+            proj_pts,
+            candidates,
+            metric_crs=stack.crs,
+            jurisdiction_gdf=jurisdiction_gdf,
+            ecoregion_gdf=ecoregion_gdf,
+            tenure_gdf=tenure_gdf,
+            policy_gdf=policy_gdf,
+            policy_sources=policy_sources,
+            policy_sources_unavailable=policy_sources_unavailable,
+        )
+        donor_pool_report.update(rep_)
+        return kept
 
     using_demo_plots = project_plots_gdf is None or control_plots_gdf is None
     if using_demo_plots:
@@ -319,11 +501,20 @@ def run_module_02(
             peat_union_metric=peat_union_metric,
             klhk_landcover_gdf=klhk_landcover_gdf,
             spillover_buffer_m=leakage_belt_buffer_m,
+            control_filter=_table_a1_filter,
+            external_candidates=external_candidates,
         )
     else:
         proj_gdf = project_plots_gdf.copy()
-        ctrl_gdf = control_plots_gdf.to_crs(proj_gdf.crs).copy()
+        ctrl_gdf = _table_a1_filter(proj_gdf, control_plots_gdf.to_crs(proj_gdf.crs).copy())
         applied_demo_buffer = leakage_belt_buffer_m
+
+    if oil_palm_path is not None:
+        proj_gdf = proj_gdf.copy()
+        proj_gdf["oil_palm_class"] = _sample_class_raster(oil_palm_path, proj_gdf)
+        if "oil_palm_class" not in ctrl_gdf.columns:
+            ctrl_gdf = ctrl_gdf.copy()
+            ctrl_gdf["oil_palm_class"] = _sample_class_raster(oil_palm_path, ctrl_gdf)
 
     spatial_validity_check = evaluate_plot_spatial_validity(
         proj_gdf,
@@ -348,12 +539,22 @@ def run_module_02(
         "vh_lin_2023",
         "gem15_ndsm_m",
         "meta_canopy_height_m",
+        *historic_si_meta.keys(),
     ]
     proj_df = _sample_stack_at_points(stack, proj_gdf, sample_layers)
     ctrl_df = _sample_stack_at_points(stack, ctrl_gdf, sample_layers)
+    ctrl_df["source"] = ctrl_gdf["source"].values if "source" in ctrl_gdf.columns else "aoi_raster"
+    if ext_cov is not None:
+        is_ext = np.flatnonzero((ctrl_df["source"] == "wider_100km").to_numpy())
+        if len(is_ext):
+            vals = ext_cov.loc[ctrl_gdf["candidate_id"].astype(str).to_numpy()[is_ext]]
+            for k in sample_layers:
+                if k in vals.columns:
+                    ctrl_df.loc[is_ext, k] = vals[k].to_numpy()
 
     # SI epochs on the VM0047 time axis (t=0 at project start).
-    si_epoch_times = annual_composite_epoch_times({"si_2023": 2023, "si_2024": 2024}, project_start_year)
+    si_epoch_years = {"si_2023": 2023, "si_2024": 2024, **{c: int(m["year"]) for c, m in historic_si_meta.items()}}
+    si_epoch_times = annual_composite_epoch_times(si_epoch_years, project_start_year)
     for col, t_val in (extra_si_epoch_times or {}).items():
         if col in proj_gdf.columns:
             proj_df[col] = proj_gdf[col].values
@@ -367,13 +568,60 @@ def run_module_02(
     covariates = [*historic_si_cols, *matching.PLAYBOOK_SUPPLEMENTARY_COVARIATES]
     table_a2 = matching.assess_table_a2_si_covariates(si_epoch_times)
 
-    match_res = matching.match_control_plots(
-        proj_df, ctrl_df, covariates=covariates, k_neighbors=k_neighbors, confidence_level=confidence_level
-    )
+    # VM0047 v1.1 A1.4 Step 3: where SDM > 0.25 on any SI covariate, repeat matching with a wider donor
+    # radius and/or a lower k until valid. The radius cannot grow past the bundled AOI here, so k is lowered.
+    remedy_attempts: list[dict[str, Any]] = []
+    match_res = None
+    for k_try in range(int(k_neighbors), 0, -1):
+        try:
+            m_try = matching.match_control_plots(
+                proj_df, ctrl_df, covariates=covariates, k_neighbors=k_try, confidence_level=confidence_level
+            )
+        except matching.MatchingInfeasibleError as exc:
+            remedy_attempts.append({"k": k_try, "feasible": False, "reason": str(exc)[:160]})
+            continue
+        si_max_try = max(
+            (abs(v) for c, v in m_try.post_match_smd.items() if c.startswith("si_") and v is not None), default=0.0
+        )
+        remedy_attempts.append({"k": k_try, "feasible": True, "si_max_post_smd": round(si_max_try, 4),
+                                "max_post_smd_all": m_try.max_post_match_smd})
+        if match_res is None:
+            match_res = m_try  # configured k is the fallback when no k reaches validity
+        if si_max_try <= matching.VM0047_SDM_LIMIT:
+            match_res = m_try
+            break
+    if match_res is None:
+        raise matching.MatchingInfeasibleError(f"No feasible k in {k_neighbors}..1: {remedy_attempts}")
+    valid_ks = [a["k"] for a in remedy_attempts if a.get("feasible") and a["si_max_post_smd"] <= matching.VM0047_SDM_LIMIT]
+    match_remedy = {
+        "k_configured": int(k_neighbors),
+        "k_selected": int(match_res.k_neighbors),
+        "radius_expansion": (
+            "applied: donor pool spans the Table A1 default 100 km radius (staged points beyond the AOI); "
+            "further 100 km increments not staged"
+            if ext_cov is not None
+            else "not available: donor pool limited to the bundled AOI; needs covariates staged beyond it"
+        ),
+        "attempts": remedy_attempts,
+        "summary": ", ".join(
+            f"k={a['k']}: " + (f"SI max |SDM| {a['si_max_post_smd']}" if a.get("feasible") else "infeasible")
+            for a in remedy_attempts
+        ) + ("" if valid_ks else (
+            "; radius already at 100 km, larger increments not staged" if ext_cov is not None
+            else "; radius expansion not available in the bundled AOI"
+        )),
+    }
+    src_of = dict(zip(ctrl_df["plot_id"].astype(str), ctrl_df["source"].astype(str)))
+    donor_pool_report["donor_pool_by_source"] = {str(k): int(v) for k, v in ctrl_df["source"].value_counts().items()}
+    donor_pool_report["matched_by_source"] = {
+        str(k): int(v)
+        for k, v in pd.Series([src_of.get(str(c), "unknown") for c in match_res.matched_sets_long_df["control_plot_id"]])
+        .value_counts().items()
+    }
     pb = matching.compute_performance_benchmark(match_res, proj_df, ctrl_df, si_epoch_times, table_a2=table_a2)
     pb_check = matching.evaluate_performance_benchmark_check(pb)
     donor_pool_check = matching.evaluate_donor_pool_table_a1_check(
-        match_res, proj_gdf, ctrl_gdf, metric_crs=stack.crs
+        match_res, proj_gdf, ctrl_gdf, metric_crs=stack.crs, donor_pool_report=donor_pool_report
     )
 
     # Structural canopy cross-check: GEM-15 nDSM vs Meta/WRI Canopy Height
@@ -402,17 +650,19 @@ def run_module_02(
         project_geometries_gdf=proj_gdf,
         control_geometries_gdf=ctrl_gdf,
         gem15_vs_meta_canopy_corr=canopy_corr,
+        match_remedy=match_remedy,
     )
 
     # Olofsson et al. (2014) area accuracy: DIAGNOSTIC ONLY (VM0047 v1.1 Sec. 8.5.1 sets area uncertainty to 0).
     if olofsson_confusion_matrix is None or olofsson_map_areas_ha is None or olofsson_class_names is None:
         dsi = stack.layers["delta_si"]
-        px_ha = (abs(float(stack.transform.a)) * abs(float(stack.transform.e))) / 10000.0
+        # Per-pixel ellipsoidal (EPSG:6933-equivalent) area, not the nominal UTM cell (audit MA-04).
+        px_ha = _equal_area_pixel_ha(stack.transform, stack.crs, dsi.shape)
         olofsson_class_names = ["canopy_gain", "canopy_loss", "stable"]
         olofsson_map_areas_ha = [
-            round(float(np.sum(dsi > 0.03)) * px_ha, 2),
-            round(float(np.sum(dsi < -0.03)) * px_ha, 2),
-            round(float(np.sum((dsi >= -0.03) & (dsi <= 0.03))) * px_ha, 2),
+            round(float(np.sum(px_ha[dsi > 0.03])), 2),
+            round(float(np.sum(px_ha[dsi < -0.03])), 2),
+            round(float(np.sum(px_ha[(dsi >= -0.03) & (dsi <= 0.03)])), 2),
         ]
         # SYNTHETIC demonstration confusion matrix (not interpreted reference data).
         olofsson_confusion_matrix = [
@@ -444,7 +694,10 @@ def run_module_02(
         n_field_plots=fi.get("n_field_plots"),
         rho=float(fi.get("rho", 0.0)),
     )
-    unc_check = olofsson.evaluate_vm0047_uncertainty_check(unc_eq28)
+    unc_eq28["field_plot_evidence_class"] = field_plot_evidence_class if fi else None
+    if fi:
+        unc_eq28["field_plot_inputs"] = {k: (round(v, 6) if isinstance(v, float) else v) for k, v in fi.items()}
+    unc_check = olofsson.evaluate_vm0047_uncertainty_check(unc_eq28, evidence_class=field_plot_evidence_class)
 
     slope_diff = pb.get("slope_difference")
     slope_diff_se = pb.get("slope_difference_se")
@@ -488,9 +741,17 @@ def run_module_02(
 
     t_map_txt = ", ".join(f"{c} -> t={t:g}" for c, t in sorted(si_epoch_times.items(), key=lambda x: x[1]))
     assumptions = [
-        "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 RVI on the 30 m EPSG:32748 grid; delta_si masked to sensor-consistent pixels.",
+        "HLS L30+S30 optical (EVI) fused 50/50 with linear-power resampled Sentinel-1 RVI on the 30 m EPSG:32748 grid: SI = 0.5 clip(EVI, 0, 1) + 0.5 RVI with RVI unclipped (audit MA-20), so SI can exceed 1; delta_si masked to sensor-consistent pixels.",
+        (
+            "Historic SI epochs "
+            + ", ".join(f"{c} ({m['both_sensor_pct']}% of pixels with both HLS and Sentinel-1)" for c, m in historic_si_meta.items())
+            + " are built with the same HLS May-Oct median EVI and Sentinel-1 linear-power recipes as 2023 "
+            "(data/eo/historic_si_components.tif); they enter matching only, never the PB slopes (t >= 0)."
+            if historic_si_meta
+            else "No historic SI epochs staged; Table A2 matching covariates are incomplete."
+        ),
         f"GEM-15 + COPDEM GLO-30 topography (datum tag={stack.metadata.get('topo_vertical_datum')}, offset tag={stack.metadata.get('topo_datum_offset_m')} m) used for elevation and slope covariates.",
-        "Sentinel-1 composites derive from COPERNICUS/S1_GRD sigma0 (linear-power averaged, no orbit-direction separation, not terrain-flattened RTC).",
+        "Sentinel-1 composites derive from COPERNICUS/S1_GRD sigma0 (linear-power averaged, a single pass and relative orbit for every year per config aoi.s1_orbit, not terrain-flattened RTC).",
         f"VM0047 time axis: annual composite of year Y taken as conditions at end of Y; project start year {project_start_year}; {t_map_txt}.",
         "VM0047 v1.1 A1.4 Step 2(3) matching without replacement implemented as a min-total-Mahalanobis-distance assignment (scipy.optimize.linear_sum_assignment) with each project plot replicated k times; Eq. (A1) weights exp(-MD)/sum exp(-MD).",
         "Slope standard errors for Eq. (A7) are model-based WLS SEs (VM0047 does not specify the SE formula); cluster-robust SEs by matched set are reported as a diagnostic.",
@@ -537,6 +798,20 @@ def run_module_02(
             "k_neighbors": match_res.k_neighbors,
             "max_control_reuse": match_res.max_control_reuse,
             "matching_covariates": match_res.covariates,
+            "k_neighbors_selected": int(match_res.k_neighbors),
+            "table_a1_donor_pool": {
+                "n_candidates_in": donor_pool_report.get("n_candidates_in"),
+                "n_donor_pool": donor_pool_report.get("n_donor_pool"),
+                "donor_pool_by_source": donor_pool_report.get("donor_pool_by_source"),
+                "matched_by_source": donor_pool_report.get("matched_by_source"),
+                "external_points": donor_pool_report.get("external_points"),
+                "external_source_agreement": donor_pool_report.get("external_source_agreement"),
+                "playbook_exclusions": donor_pool_report.get("playbook_exclusions"),
+                "steps": [
+                    {"filter": st["filter"], "n_before": st["n_before"], "n_after": st["n_after"]}
+                    for st in donor_pool_report.get("steps", [])
+                ],
+            },
             "mean_mahalanobis_dist": match_res.mean_mahalanobis_dist,
             "max_post_match_smd": match_res.max_post_match_smd,
             "table_a2_si_covariates": table_a2,
@@ -548,8 +823,10 @@ def run_module_02(
             "olofsson_overall_accuracy": olof_res.overall_accuracy,
             "olofsson_reference_source": olof_res.reference_source_type,
             "plots_source": "auto_generated_demo" if using_demo_plots else "user_supplied",
+            "field_plot_evidence_class": field_plot_evidence_class if field_plot_stock_inputs else None,
             "gem15_vs_meta_canopy_corr": canopy_corr,
             "topo_vertical_datum": stack.metadata.get("topo_vertical_datum"),
+            "historic_si_epoch_coverage": historic_si_meta,
         },
         assumptions=assumptions,
         stress_checks=all_checks,
@@ -588,6 +865,11 @@ def run_module_02(
         match_res.matched_sets_long_df.to_parquet(
             output_dir / "matched_sets_weights.parquet", compression="zstd", index=False
         )
+        # Plot locations (demo or user-supplied), so field data can be tied to the same plots.
+        locs = pd.concat([proj_gdf.assign(group="project"), ctrl_gdf.assign(group="control")], ignore_index=True)
+        locs = gpd.GeoDataFrame(locs[["plot_id", "group"]], geometry=locs.geometry.values, crs=proj_gdf.crs).to_crs(4326)
+        locs["plots_source"] = "auto_generated_demo" if using_demo_plots else "user_supplied"
+        locs.to_parquet(output_dir / "plot_locations.parquet", compression="zstd", index=False)
         # Strict RFC-8259 JSON serialization (allow_nan=False prevents NaN/Infinity leakage)
         (output_dir / "olofsson_accuracy_summary.json").write_text(
             json.dumps(olofsson_dict, indent=2, allow_nan=False) + "\n", encoding="utf-8"
@@ -638,24 +920,79 @@ def main(argv: list[str] | None = None) -> int:
     klhk_peat_path = _bundled("peatland_klhk_khg")
     klhk_lc_path = _bundled("klhk_landcover_2024")
     canopy_path = _bundled("canopy_height_proxy")
+    historic_si_path = _bundled("eo_historic_si_components") if "eo_historic_si_components" in catalog.dataset_ids else None
+
+    # VM0047 Table A1 donor-pool layers. Jurisdiction: Jambi sits in the province-wide ISFL J-SLMP
+    # programme (config `jurisdictional_context`), so the province (first admin level) is used.
+    def _opt_gdf(ds_id: str) -> gpd.GeoDataFrame | None:
+        if ds_id not in catalog.dataset_ids:
+            return None
+        pth = _bundled(ds_id)
+        return gpd.read_parquet(pth) if pth and pth.exists() else None
+
+    jurisdiction_gdf = _opt_gdf("admin_boundaries")
+    ecoregion_gdf = _opt_gdf("resolve_ecoregions_2017")
+    tenure_gdf = _opt_gdf("klhk_kawasan_hutan_2025")
+    infra = _opt_gdf("peat_rewetting_infra")
+    policy_gdf = None
+    if infra is not None and "layer_type" in infra.columns:
+        reveg = infra[infra["layer_type"] == "reveg_implemented"].copy()
+        metric = cfg["aoi"].get("local_metric_crs", "EPSG:32748")
+        if not reveg.empty:
+            # Implemented sites are recorded as points with an area: represent each as a circle of that area.
+            reveg = reveg.to_crs(metric)
+            radius = np.sqrt(reveg["area_ha"].fillna(0.0).astype(float) * 10_000.0 / np.pi)
+            reveg["geometry"] = [g.buffer(float(r)) if r > 0 else g for g, r in zip(reveg.geometry, radius)]
+            policy_gdf = reveg.to_crs("EPSG:4326")[["geometry"]]
+        else:
+            policy_gdf = gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")
+
+    donor_points = _opt_gdf("eo_donor_pool_100km")
+    oil_palm_path = _bundled("oil_palm_descals_v1_2") if "oil_palm_descals_v1_2" in catalog.dataset_ids else None
 
     out_dir = args.output_dir or (
         REPO_ROOT / cfg["data_mode"]["outputs_dir"] / "02_eo_biophysical"
     )
+
+    # Optional permanent field-plot table for VM0047 Eq. (28); `evidence_class` travels into every output.
+    fp_cfg = cfg.get("field_plots") or {}
+    field_inputs = None
+    if fp_cfg.get("path"):
+        olofsson_mod = _load_sibling("m02_olofsson", "olofsson_uncertainty.py")
+        fp_table = pd.read_csv(REPO_ROOT / fp_cfg["path"])
+        field_inputs = olofsson_mod.field_plot_stock_inputs_from_table(
+            fp_table,
+            stock_t0_col=fp_cfg.get("stock_t0_col", "stock_t0_tco2e_ha"),
+            stock_t_col=fp_cfg.get("stock_t_col", "stock_t_tco2e_ha"),
+        )
     res = run_module_02(
         project_id=cfg["project"]["id"],
         hls_path=hls_path,
         s1_path=s1_path,
         topography_path=topo_path,
         canopy_height_path=canopy_path,
+        historic_si_path=historic_si_path if historic_si_path and historic_si_path.exists() else None,
         prims_peat_gdf=gpd.read_parquet(prims_path) if prims_path else None,
         klhk_peat_gdf=gpd.read_parquet(klhk_peat_path) if klhk_peat_path else None,
         klhk_landcover_gdf=gpd.read_parquet(klhk_lc_path) if klhk_lc_path else None,
+        jurisdiction_gdf=jurisdiction_gdf,
+        ecoregion_gdf=ecoregion_gdf,
+        tenure_gdf=tenure_gdf,
+        policy_gdf=policy_gdf,
+        external_donor_points=donor_points,
+        oil_palm_path=oil_palm_path if oil_palm_path and oil_palm_path.exists() else None,
+        policy_sources=("PRIMS BRGM implementasi_revegetasi_v2 (R2 revegetation, APBN)",),
+        policy_sources_unavailable=(
+            "Kemenhut Rehabilitasi Hutan dan Lahan (RHL) plantings",
+            "Perhutanan Sosial / PIAPS permits (vector query refused)",
+        ),
         leakage_belt_buffer_m=float(cfg["aoi"]["leakage_belt_buffer_m"]),
         peat_edge_warn_buffer_m=float(cfg["aoi"]["peatland_edge_warn_buffer_m"]),
         max_covariate_smd=float(cfg["stress_test"]["max_covariate_smd"]),
         confidence_level=float(cfg["stress_test"]["uncertainty_confidence_level"]),
         project_start_year=int(str(cfg["time_windows"]["project_start_date"])[:4]),
+        field_plot_stock_inputs=field_inputs,
+        field_plot_evidence_class=fp_cfg.get("evidence_class") if field_inputs else None,
         output_dir=out_dir,
     )
     print(json.dumps(res["twin_track"], indent=2, allow_nan=False))

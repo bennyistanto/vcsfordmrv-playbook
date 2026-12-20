@@ -27,15 +27,15 @@ The parcels, the matched control-plot locations, the Olofsson confusion matrix a
 :::
 
 ::: {.story-hook}
-**The VM0047 Verdict:** Across Chapters 1 to 4, our automated Red-Team Stress-Tests logged **`15 CAR` (`FAIL`)** and **`10 CL` (`WARN`)** findings across boundaries, satellites, fire/climate, and village governance [@verra_vcs_v5; @verra_vm0047; @verra_nprt; @verra_vmd0054]. Now comes the hardest job in carbon verification: **an auditor only has budget and days in the field to visit ~30 plots across a 54,143 ha landscape. Where should they go first?**  
-By fusing EO, Climate/Fire, and Socio-Economic signals onto our canonical **`250 m` (`8,910`-cell)** forensic grid, Module 05 exposes **`16.3%` of mineral cells where domains actively contradict each other** (e.g., greening satellites sitting right on top of contested state forest, monocultures, or burn scars), and builds a risk-stratified **30-plot VVB field battle plan** that captures `P1_CRITICAL` hotspots **`1.97×` faster than random sampling**, complete with peat-edge soil augers and village-specific PODES FPIC/logistics checklists [@bps_podes2024; @olofsson2014].
+**The VM0047 Verdict:** Across Chapters 1 to 4, our automated Red-Team Stress-Tests logged **${reg.counts.CAR} CAR (`FAIL`)** and **${reg.counts.CL} CL (`WARN`)** findings across boundaries, satellites, fire/climate, and village governance [@verra_vcs_v5; @verra_vm0047; @verra_nprt; @verra_vmd0054]. Now comes the hardest job in carbon verification: **suppose an auditor has budget and days in the field for about 30 plots across a 54,143 ha landscape (a playbook assumption, not a Verra rule). Where should they go first?**  
+By fusing EO, Climate/Fire, and Socio-Economic signals onto our canonical **`250 m` (`8,910`-cell)** forensic grid, Module 05 exposes **`16.3%` of mineral cells where domains actively contradict each other** (e.g., greening satellites sitting right on top of contested state forest, monocultures, or burn scars), and builds a risk-stratified **30-plot VVB field battle plan** that puts `18` plots in `P1_CRITICAL` cells, `1.97×` what a random draw would expect (by design, since the allocation targets P1, so this is not an efficiency gain), complete with peat-edge soil augers and village-specific PODES FPIC/logistics checklists [@bps_podes2024].
 :::
 
 ```{ojs}
 html`<div class="kpi-row">
   <div class="kpi kpi-fail"><div class="v">${reg.counts.CAR} CAR / ${reg.counts.CL} CL</div><div class="l">upstream findings rolled up across Modules 01–04</div></div>
   <div class="kpi kpi-warn"><div class="v">${fmt.pct1(m05m.triangulation_grid.mineral_contradiction_pct)}</div><div class="l">mineral AOI with true cross-domain contradictions</div></div>
-  <div class="kpi"><div class="v">${m05m.vvb_sampling_summary.srs_comparison.p1_capture_efficiency_vs_srs}×</div><div class="l">P1-critical capture efficiency vs. simple random sampling</div></div>
+  <div class="kpi"><div class="v">${m05m.vvb_sampling_summary.srs_comparison.p1_capture_efficiency_vs_srs}×</div><div class="l">P1-critical plots vs. a random draw (by design: the allocation targets P1)</div></div>
   <div class="kpi"><div class="v">${m05m.vvb_sampling_summary.peat_edge_auger_samples}</div><div class="l">mineral–peat edge (&le;250 m) soil-auger plots scheduled</div></div>
   <div class="kpi kpi-fail"><div class="v">${m05.stress_test.checks.find(c => c.check_id === "ST-05-ISSUANCE-READINESS-GATE").observed_value.open_issuance_blockers_count} blockers</div><div class="l">open issuance gates (inherited: ${m05m.inherited_portfolio_compliance_level})</div></div>
 </div>`
@@ -48,7 +48,7 @@ html`<div class="kpi-row">
 ::: {.claim-box}
 [Track 1 - Integrated Audit Dossier]{.track-pill .track-pill-claim}
 
-"Module 05 fuses all `17` bundled Jambi layers + `4` upstream module reports into a portable, `SHA-256`-hashed `audit_manifest.json`, separates **VM0047 uncertainty**, **AFOLU NPRT buffer**, and **VMD0054 leakage** into three clean ledgers, and generates a spatially spaced (`≥ 500 m`) **30-plot VVB field-verification plan** covering all 4 mineral quadrants."
+"Module 05 fuses `13` bundled Jambi layers, `3` upstream output files and `4` upstream module reports into a portable, `SHA-256`-hashed `audit_manifest.json`, separates **VM0047 uncertainty**, **AFOLU NPRT buffer**, and **VMD0054 leakage** into three clean ledgers, and generates a spatially spaced (`≥ 500 m`) **30-plot VVB field-verification plan** covering all 4 mineral quadrants."
 :::
 
 ::: {.redteam-box}
@@ -99,7 +99,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.barY(modFindRows, {fx: "mod", x: "type", y: "n", fill: "type", rx: 3, tip: true}),
       Plot.ruleY([0])
     ]
-  }), "module05-upstream-finding-funnel", "Stage A1: Rollup of 15 CAR (FAIL) and 10 CL (WARN) findings across upstream Modules 01-04.")}</div>
+  }), "module05-upstream-finding-funnel", `Stage A1: Rollup of ${reg.counts.CAR} CAR (FAIL) and ${reg.counts.CL} CL (WARN) findings across upstream Modules 01-04.`)}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 245, marginLeft: 48,
     fx: {label: null},
@@ -317,7 +317,7 @@ Inputs.table(
 )
 ```
 
-## VCS-v5-dMRV-Lineage: Portable Provenance Manifest
+## Data Lineage (Playbook Practice): Portable Provenance Manifest
 
 ```{ojs}
 html`<ul>

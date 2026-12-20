@@ -41,13 +41,20 @@ def test_hls_indices_sar_linear_power_sensor_modes_and_aspect() -> None:
     assert 0.4 < idx["evi"][0, 0] < 1.0
     assert idx["nbr"][0, 0] > 0.6
 
-    # SAR linear power & bounded RVI [0, 1]
+    # SAR linear power; RVI is not clipped (audit MA-20) and enters SI as is
     vv_db = np.array([[-10.0, -10.0]], dtype=np.float32)
     vh_db = np.array([[-13.0103, -20.0]], dtype=np.float32)
     sar = eo.compute_sar_linear_metrics(vv_db, vh_db)
     assert np.isclose(sar["vv_lin"][0, 0], 0.1, atol=1e-4)
     assert np.isclose(sar["vh_lin"][0, 0], 0.05, atol=1e-4)
-    assert np.isclose(sar["rvi"][0, 0], 1.0, atol=1e-4)  # Bounded [0, 1]
+    assert np.isclose(sar["rvi"][0, 0], 4.0 * 0.05 / 0.15, atol=1e-3)  # 1.333: above 1, kept
+    assert np.isclose(sar["rvi_si"][0, 0], 4.0 * 0.05 / 0.15, atol=1e-3)
+    # A change above RVI = 1 still moves the SI term (it was flattened by the old clip)
+    sar_b = eo.compute_sar_linear_metrics(np.array([[-10.0]], dtype=np.float32), np.array([[-12.0]], dtype=np.float32))
+    assert sar_b["rvi"][0, 0] > sar["rvi"][0, 0] > 1.0 and sar_b["rvi_si"][0, 0] > sar["rvi_si"][0, 0]
+    # Nothing is capped, even where VH > VV
+    sar_c = eo.compute_sar_linear_metrics(np.array([[-12.0]], dtype=np.float32), np.array([[-10.0]], dtype=np.float32))
+    assert sar_c["rvi"][0, 0] > 2.0 and np.isclose(sar_c["rvi_si"][0, 0], sar_c["rvi"][0, 0])
     assert np.isclose(sar["rvi"][0, 1], 4.0 * 0.01 / 0.11, atol=1e-3)
     assert np.isclose(sar["vh_vv_ratio"][0, 0], 0.5, atol=1e-3)
 
@@ -57,6 +64,9 @@ def test_hls_indices_sar_linear_power_sensor_modes_and_aspect() -> None:
     si, mode = eo.compute_fused_stocking_index(evi, rvi)
     assert list(mode[0]) == [eo.SENSOR_BOTH, eo.SENSOR_ONLY_SAR, eo.SENSOR_ONLY_OPT]
     assert np.isclose(si[0, 0], 0.6)
+    assert np.isclose(si[0, 1], 0.8)  # SAR-only pixel uses RVI as is
+    si_hi, _ = eo.compute_fused_stocking_index(np.array([0.5], dtype=np.float32), np.array([1.3], dtype=np.float32))
+    assert np.isclose(si_hi[0], 0.9)  # RVI above 1 is kept (was 0.75 with the old clip)
 
     # Analytical slope & cardinal aspect + flat terrain -> NaN aspect
     x = np.arange(10, dtype=np.float32) * 30.0
@@ -321,6 +331,24 @@ def test_matched_parallel_trends_greenwash_and_separated_monoculture() -> None:
     assert checks["ST-02-MONOCULTURE-CONTAMINATION"]["observed_value"]["project_plantation_pct"] == 20.0
     assert "ST-02-DONOR-REUSE-ESS" not in checks
 
+    # Descals oil palm v1_2 at the plots: smallholder palm that KLHK maps as mosaic still counts as plantation,
+    # and the KLHK-only and Descals-only shares are reported separately (union = 6 KLHK + 2 Descals-only = 8/30).
+    proj_palm = proj_geoms.assign(oil_palm_class=[0] * 4 + [2] * 4 + [0] * 22)  # plots 4-5 overlap KLHK too
+    ctrl_palm = ctrl_geoms.assign(oil_palm_class=0)
+    mono = {
+        c["check_id"]: c
+        for c in match_mod.run_matching_stress_tests(
+            primary_match=res, project_df=proj_df, control_pool_df=ctrl_df, si_epoch_times=times,
+            performance_benchmark=pb, table_a2=a2, covariates=covs, klhk_landcover_gdf=klhk_lc,
+            project_geometries_gdf=proj_palm, control_geometries_gdf=ctrl_palm, gem15_vs_meta_canopy_corr=0.80,
+        )
+    }["ST-02-MONOCULTURE-CONTAMINATION"]["observed_value"]
+    assert mono["project_klhk_plantation_pct"] == 20.0
+    assert mono["project_oil_palm_descals_pct"] == round(100 * 4 / 30, 2)
+    assert mono["project_oil_palm_descals_by_type_pct"] == {"industrial": 0.0, "smallholder": round(100 * 4 / 30, 2)}
+    assert mono["project_plantation_pct"] == round(100 * 8 / 30, 2)
+    assert mono["matched_control_oil_palm_descals_pct"] == 0.0
+
 
 def test_parallel_trends_equivalence_and_inconclusive() -> None:
     m = _load("m02_matching", "matching_benchmark.py")
@@ -464,9 +492,14 @@ def test_module_02_runs_offline_on_real_staged_jambi_data_strict_json(tmp_path: 
     metrics = twin["claim"]["metrics"]
     assert metrics["max_control_reuse"] == 1
     assert metrics["n_unique_controls_used"] == metrics["k_neighbors"] * metrics["n_project_matched"]
-    # Bundled data hold one pre-project SI epoch: Table A2 cannot be met and this must be reported.
-    assert metrics["table_a2_si_covariates"]["satisfied"] is False
-    assert metrics["performance_benchmark"]["status"] == "insufficient_data"
+    # Bundled data hold historic SI epochs 2015 (t=-8) and 2018 (t=-5) plus 2023 (t=0): Table A2 windows filled,
+    # each from the same HLS/S1 recipe; historic epochs enter matching only (PB slopes use t >= 0).
+    a2 = metrics["table_a2_si_covariates"]
+    assert a2["satisfied"] is True
+    assert a2["window_assignment"] == {"t-10_to_t-8": "si_2015", "t-8_to_t-1": "si_2018", "t0": "si_2023"}
+    assert {"si_2015", "si_2018", "si_2023"} <= set(metrics["matching_covariates"])
+    assert metrics["performance_benchmark"]["status"] == "computed"
+    assert all(v["both_sensor_pct"] > 95.0 for v in metrics["historic_si_epoch_coverage"].values())
     assert metrics["vm0047_uncertainty_eq28"]["status"] == "not_computable_no_field_plots"
     assert metrics["vm0047_uncertainty_eq28"]["unc_t_pct"] is None
     assert "uncertainty_budget" not in metrics
@@ -487,3 +520,192 @@ def test_module_02_runs_offline_on_real_staged_jambi_data_strict_json(tmp_path: 
         "ST-02-VM0047-UNCERTAINTY-EQ28",
     }.issubset(check_ids)
     assert "ST-02-DONOR-REUSE-ESS" not in check_ids and "ST-02-MDE-UNCERTAINTY" not in check_ids
+
+    # VM0047 Table A1: every required factor applied to the donor pool; policy sources are partial (WARN).
+    checks = {c["check_id"]: c for c in twin["stress_test"]["checks"]}
+    a1 = checks["ST-02-DONOR-POOL-TABLE-A1"]
+    assert [st["filter"] for st in a1["observed_value"]["filters_applied"]] == [
+        "jurisdictional_boundary", "ecoregion_biome", "policy_environment", "land_tenure", "distance_100km",
+    ]
+    assert a1["observed_value"]["filters_not_evaluated"] == [] and a1["observed_value"]["tenure_unrepresented"] == []
+    assert a1["status"] == "WARN"
+    # A1.4 Step 3 remedy (1): the donor pool spans 100 km (staged points beyond the AOI), so the SI covariates
+    # pass at the configured k=3; elevation/slope (playbook covariates) stay visible as a WARN diagnostic.
+    bal = checks["ST-02-COVARIATE-BALANCE"]["observed_value"]
+    assert bal["step3_remedy"]["k_configured"] == 3 and bal["step3_remedy"]["k_selected"] == metrics["k_neighbors"] == 3
+    assert bal["step3_remedy"]["radius_expansion"].startswith("applied")
+    assert bal["si_max_post_smd"] <= 0.25 < bal["supplementary_max_post_smd"]
+    assert "elevation_m" in bal["supplementary_imbalanced"]
+    assert checks["ST-02-COVARIATE-BALANCE"]["status"] == "WARN"
+    obs = a1["observed_value"]
+    assert obs["matched_by_source"].get("wider_100km", 0) > 0 and obs["source_biased_covariates"] == []
+    # Earth Engine point samples must reproduce the bundled rasters at the in-AOI check points.
+    agree = obs["external_source_agreement"]
+    assert all(abs(agree[k]["bias_in_sd"]) < 0.01 for k in ("si_2015", "si_2018", "si_2023", "elevation_m"))
+
+
+def test_point_covariates_from_raw_bands_match_stack_formulas() -> None:
+    """Donor points beyond the AOI use the stack's EVI, linear-power RVI and fused-SI formulas."""
+    eo = _load("m02_eo_fusion_pts", "eo_fusion.py")
+    raw = pd.DataFrame({
+        **{f"{b}_{y}": [v] for y in (2023, 2024) for b, v in
+           (("Blue", 300), ("Red", 400), ("NIR", 3000), ("SWIR1", 1500), ("SWIR2", 800))},
+        "VV_db100_2023": [-700], "VH_db100_2023": [-1400], "VV_db100_2024": [-700], "VH_db100_2024": [-1300],
+        "VV_db100_2015": [np.nan], "VH_db100_2015": [np.nan], "EVI_x10000_2015": [5000],
+        "VV_db100_2018": [-700], "VH_db100_2018": [-1400], "EVI_x10000_2018": [np.nan],
+        "elevation_m": [12.5], "slope_deg": [1.0], "gem15_ndsm_m": [8.0], "meta_canopy_height_m": [10.0],
+    })
+    cov = eo.point_covariates_from_raw_bands(raw)
+    evi = 2.5 * (0.30 - 0.04) / (0.30 + 6 * 0.04 - 7.5 * 0.03 + 1.0)
+    vv, vh = 10 ** (-0.7), 10 ** (-1.4)
+    rvi = 4 * vh / (vv + vh)  # unclipped (audit MA-20)
+    assert np.isclose(cov.loc[0, "si_2023"], 0.5 * evi + 0.5 * rvi, atol=1e-6)
+    assert cov.loc[0, "delta_si"] > 0  # VH rose in 2024, optical unchanged
+    assert np.isclose(cov.loc[0, "si_2015"], 0.5)  # no radar: optical-only SI
+    assert np.isclose(cov.loc[0, "si_2018"], rvi, atol=1e-6)  # no optical: radar-only SI
+    assert cov.loc[0, "elevation_m"] == np.float32(12.5)
+
+
+def test_table_a1_donor_pool_filters_each_factor_and_flags_gaps() -> None:
+    """Each Table A1 factor removes exactly the candidate that breaks it; gaps are reported, not assumed."""
+    m = _load("m02_matching_a1", "matching_benchmark.py")
+    crs = "EPSG:32748"
+    proj = gpd.GeoDataFrame({"plot_id": ["P1", "P2"]}, geometry=[Point(1000, 1000), Point(1500, 1200)], crs=crs)
+    cand = gpd.GeoDataFrame(
+        {"plot_id": ["ok", "other_province", "other_biome", "planting_programme", "state_forest", "far"]},
+        geometry=[Point(5000, 5000), Point(-5000, 5000), Point(5000, -5000), Point(8000, 8000),
+                  Point(12000, 2000), Point(150_000, 1000)],
+        crs=crs,
+    )
+    juris = gpd.GeoDataFrame({"WADMPR": ["Jambi", "Riau"]},
+                             geometry=[box(0, -10000, 200_000, 20000), box(-10000, -10000, 0, 20000)], crs=crs)
+    eco = gpd.GeoDataFrame({"BIOME_NUM": [1, 14], "ECO_NAME": ["lowland", "mangrove"]},
+                           geometry=[box(-10000, 0, 200_000, 20000), box(-10000, -10000, 200_000, 0)], crs=crs)
+    policy = gpd.GeoDataFrame(geometry=[Point(8000, 8000).buffer(300)], crs=crs)
+    tenure = gpd.GeoDataFrame({"kh_code": ["HP"]}, geometry=[box(11000, 1000, 13000, 3000)], crs=crs)
+
+    kept, rep = m.delineate_table_a1_donor_pool(
+        proj, cand, metric_crs=crs, jurisdiction_gdf=juris, ecoregion_gdf=eco, tenure_gdf=tenure,
+        policy_gdf=policy, policy_sources=("demo",),
+    )
+    assert kept["plot_id"].tolist() == ["ok"]
+    assert [(st["filter"], st["n_after"]) for st in rep["steps"]] == [
+        ("jurisdictional_boundary", 5), ("ecoregion_biome", 4), ("policy_environment", 3),
+        ("land_tenure", 2), ("distance_100km", 1),
+    ]
+    assert rep["tenure_unrepresented"] == [] and rep["not_evaluated"] == [] and rep["partial"] == []
+
+    # A project tenure class with no donor, and a missing layer, both fail the check.
+    proj_hp = gpd.GeoDataFrame({"plot_id": ["P3"]}, geometry=[Point(12000, 2500)], crs=crs)
+    only_apl = cand[cand["plot_id"] == "ok"]
+    _, rep2 = m.delineate_table_a1_donor_pool(proj_hp, only_apl, metric_crs=crs, tenure_gdf=tenure)
+    assert rep2["tenure_unrepresented"] == ["HP"]
+    assert set(rep2["not_evaluated"]) == {"jurisdictional_boundary", "ecoregion_biome", "policy_environment"}
+    match = m.match_control_plots(
+        pd.DataFrame({"plot_id": ["A", "B"], "si_2023": [0.5, 0.6]}),
+        pd.DataFrame({"plot_id": ["c1", "c2", "c3", "c4"], "si_2023": [0.5, 0.6, 0.55, 0.52]}),
+        covariates=["si_2023"], k_neighbors=1,
+    )
+    chk = m.evaluate_donor_pool_table_a1_check(match, None, None, metric_crs=crs, donor_pool_report=rep2)
+    assert chk["status"] == "FAIL" and chk["observed_value"]["tenure_unrepresented"] == ["HP"]
+
+
+def test_historic_si_layers_read_year_triplets_and_fall_back_to_optical(tmp_path: Path) -> None:
+    """Historic SI years come from `EVI_x10000_Y` / `VV_db100_Y` / `VH_db100_Y` band names.
+
+    A year without Sentinel-1 (all VV/VH nodata, as 2013 over Jambi) must give an optical-only SI
+    (sensor mode 2), never a fabricated radar term.
+    """
+    import rasterio
+    from rasterio.transform import from_origin
+
+    eo = _load("m02_eo_fusion_hist", "eo_fusion.py")
+    h = w = 4
+    transform = from_origin(400000.0, 9850000.0, 30.0, 30.0)
+    evi = np.full((h, w), 5000, dtype=np.int16)  # EVI 0.5
+    vv = np.full((h, w), -700, dtype=np.int16)  # -7 dB
+    vh = np.full((h, w), -1400, dtype=np.int16)  # -14 dB
+    nod = np.full((h, w), -9999, dtype=np.int16)
+    path = tmp_path / "hist.tif"
+    names = ["EVI_x10000_2013", "VV_db100_2013", "VH_db100_2013", "EVI_x10000_2018", "VV_db100_2018", "VH_db100_2018"]
+    with rasterio.open(
+        path, "w", driver="GTiff", height=h, width=w, count=6, dtype="int16",
+        crs="EPSG:32748", transform=transform, nodata=-9999,
+    ) as dst:
+        for i, arr in enumerate([evi, nod, nod, evi, vv, vh], start=1):
+            dst.write(arr, i)
+            dst.set_band_description(i, names[i - 1])
+
+    layers: dict[str, np.ndarray] = {}
+    meta = eo.load_historic_si_layers(path, layers, (h, w), transform, "EPSG:32748")
+    assert set(meta) == {"si_2013", "si_2018"}
+    assert np.allclose(layers["si_2013"], 0.5)  # optical only: SI = EVI
+    assert np.all(layers["sensor_mode_2013"] == eo.SENSOR_ONLY_OPT)
+    assert meta["si_2013"]["both_sensor_pct"] == 0.0
+    vv_l, vh_l = 10 ** (-0.7), 10 ** (-1.4)
+    rvi = 4 * vh_l / (vv_l + vh_l)  # unclipped (audit MA-20)
+    assert np.allclose(layers["si_2018"], 0.5 * 0.5 + 0.5 * rvi, atol=1e-5)
+    assert meta["si_2018"]["both_sensor_pct"] == 100.0
+
+
+def test_field_plot_table_gives_eq28_inputs_and_synthetic_never_passes() -> None:
+    """Permanent-plot table -> Eq. (28) inputs; `synthetic_demo` evidence can never PASS the check."""
+    olof = _load("m02_olofsson_fp", "olofsson_uncertainty.py")
+    t0 = np.array([100.0, 120.0, 140.0, 160.0])
+    t1 = t0 + np.array([10.0, 12.0, 8.0, 10.0])
+    fi = olof.field_plot_stock_inputs_from_table(pd.DataFrame({"stock_t0_tco2e_ha": t0, "stock_t_tco2e_ha": t1}))
+    assert fi["n_field_plots"] == 4
+    assert fi["mean_stock_change"] == pytest.approx(10.0)
+    assert fi["se_stock_t0"] == pytest.approx(t0.std(ddof=1) / 2.0)
+    assert fi["rho"] == pytest.approx(np.corrcoef(t0, t1)[0, 1])
+
+    unc = olof.compute_vm0047_unc_eq28(**{k: fi[k] for k in ("se_stock_t0", "se_stock_t", "mean_stock_change", "n_field_plots", "rho")})
+    assert unc["status"] == "computed"
+    real = olof.evaluate_vm0047_uncertainty_check({**unc, "unc_t_pct": 0.0, "crediting_blocked_halfwidth_exceeds_100pct": False})
+    synth = olof.evaluate_vm0047_uncertainty_check(
+        {**unc, "unc_t_pct": 0.0, "crediting_blocked_halfwidth_exceeds_100pct": False}, evidence_class="synthetic_demo"
+    )
+    assert real["status"] == "PASS"
+    assert synth["status"] == "WARN"
+    assert synth["interpretation"].startswith("SYNTHETIC DEMO INPUTS")
+    assert synth["observed_value"]["field_plot_evidence_class"] == "synthetic_demo"
+
+
+def test_bundled_synthetic_field_plots_are_labelled_and_derived_from_esa_cci() -> None:
+    """Every synthetic plot row is labelled, and its map columns equal the bundled ESA CCI v7 pixel values."""
+    import rasterio
+
+    csv = REPO_ROOT / "synthetic_demo" / "jambi_vm0047_field_plots_synthetic.csv"
+    meta = json.loads(csv.with_suffix(".json").read_text(encoding="utf-8"))
+    df = pd.read_csv(csv)
+    assert meta["evidence_class"] == "synthetic_demo" and meta["seed"] == 20240101
+    assert (df["evidence_class"] == "synthetic_demo").all() and len(df) == meta["n_plots"] == 40
+
+    with rasterio.open(REPO_ROOT / "data" / "eo" / "esa_cci_biomass_v7.tif") as src:
+        bands = {d: src.read(i) for i, d in enumerate(src.descriptions, start=1)}
+        rows, cols = rasterio.transform.rowcol(src.transform, df["lon"].to_numpy(), df["lat"].to_numpy())
+    rows, cols = np.asarray(rows), np.asarray(cols)
+    for y in (2023, 2024):
+        assert np.array_equal(df[f"map_agb_{y}_mg_ha"].to_numpy(), bands[f"AGB_{y}"][rows, cols].astype(float))
+        assert np.array_equal(df[f"map_sd_{y}_mg_ha"].to_numpy(), bands[f"SD_{y}"][rows, cols].astype(float))
+
+    # Draw rule and unit conversion are what the metadata says.
+    plot0 = np.clip(df["map_agb_2023_mg_ha"] + df["z_seeded"] * df["map_sd_2023_mg_ha"], 0.0, None)
+    assert np.allclose(df["plot_agb_t0_mg_ha"], plot0, atol=2e-3)
+    assert np.allclose(df["stock_t0_tco2e_ha"], df["plot_agb_t0_mg_ha"] * 0.47 * 44.0 / 12.0, atol=5e-3)
+
+
+def test_equal_area_pixel_ha_matches_epsg6933_polygons() -> None:
+    """MA-04: Olofsson map-area weights use ellipsoidal (EPSG:6933) pixel areas, not nominal UTM cells."""
+    from rasterio.transform import from_origin
+    from shapely.geometry import box
+
+    m02_run = _load("m02_run", "run.py")
+    t = from_origin(200_000.0, 9_900_000.0, 30.0, 30.0)  # far from the UTM 48S central meridian (500 km)
+    ha = m02_run._equal_area_pixel_ha(t, "EPSG:32748", (3, 3))
+    for r, c in ((0, 0), (2, 2)):
+        x0, y0 = t * (c, r)
+        x1, y1 = t * (c + 1, r + 1)
+        cell = gpd.GeoSeries([box(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)).segmentize(1.0)], crs="EPSG:32748")
+        assert ha[r, c] == pytest.approx(cell.to_crs("EPSG:6933").area.iloc[0] / 10_000.0, rel=1e-5)
+    assert not np.allclose(ha, 0.09)  # UTM nominal 30 m cell would be 0.09 ha

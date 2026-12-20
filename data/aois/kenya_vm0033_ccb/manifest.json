@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.1.0",
-  "generated_at_utc": "2026-12-19T08:49:11.200925+00:00",
-  "git_commit_sha": "f790f8b19786f00f04f3201b85e941b8de166d10",
+  "generated_at_utc": "2026-12-20T12:07:31.550527+00:00",
+  "git_commit_sha": "f268b3e444ddd3e0a5473f76aee1c667b9b8ae8e",
   "aoi_id": "kwale_gazi_bay_mangrove_corridor",
   "bbox_wgs84": [
     39.42,
@@ -10,7 +10,7 @@
     -4.35
   ],
   "size_budget_mb": 35.0,
-  "total_size_mb": 17.2932,
+  "total_size_mb": 17.7248,
   "status": "staged_ready",
   "files": [
     {
@@ -24,14 +24,34 @@
       "source_provenance": "local:WorldBank-CCKP(cmip6-x0.25)"
     },
     {
+      "dataset_id": "firms_viirs_snpp_375m",
+      "path": "data/aois/kenya_vm0033_ccb/climate/firms_viirs_snpp_375m.parquet",
+      "size_mb": 0.0353,
+      "sha256": "3d504750e15e767b3d42ea8beebc2b050a2b24903fa0566e6805bac1feb81022",
+      "license": "NASA EOSDIS data: openly shared without restriction (EOSDIS Data Use and Citation Guidance). Acknowledge NASA FIRMS (LANCE / ESDIS) and cite Schroeder et al. (2014) Remote Sensing of Environment 143:85-96, doi:10.1016/j.rse.2013.12.008",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_Kenya.csv (2012-2025; AOI bbox)"
+    },
+    {
       "dataset_id": "climate_historical_fire",
       "path": "data/aois/kenya_vm0033_ccb/climate/historical_climate_fire.parquet",
-      "size_mb": 0.027,
-      "sha256": "dc424206e65486154b9503bd5471b1f69832da018092476b096b162dd40ecc28",
-      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS (UCSB CHC): open, no restriction",
+      "size_mb": 0.0287,
+      "sha256": "09d07c7a516b5b1d2ca4606182bb4000533a37769a7f73aff6479bfd5473036d",
+      "license": "ERA5-Land: Copernicus C3S licence (attribute: Contains modified Copernicus Climate Change Service information) / CHIRPS v3 (UCSB CHC; CC BY 4.0 per chc.ucsb.edu/data/chirps3, public domain per the GEE page; cite doi:10.15780/G2JQ0P)",
       "compliance_level": "forensic_signal",
       "vertical_datum": null,
-      "source_provenance": "GEE:ERA5_LAND+CHIRPS+MCD64A1(2000-2025)"
+      "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL+MCD64A1+NASA/VIIRS/002/VNP64A1(2000-2025)"
+    },
+    {
+      "dataset_id": "gmw_v4112_extent",
+      "path": "data/aois/kenya_vm0033_ccb/eo/gmw_v4112_extent.parquet",
+      "size_mb": 0.2601,
+      "sha256": "5173c26b794abd3a2240b632d9ccdbfbc13d0ed25c771bccf7245bb316c046a8",
+      "license": "CC BY 4.0; cite Bunting et al. (2022) Remote Sensing 14:3657, doi:10.3390/rs14153657, and the GMW v4.1.12 dataset, doi:10.5281/zenodo.21346457",
+      "compliance_level": "screening_proxy",
+      "vertical_datum": null,
+      "source_provenance": "Zenodo doi:10.5281/zenodo.21346457 GMW v4.1.12 gmw_v4112_<year>_mng_ext_cntry_info_vec.gpkg (1996, 2020, 2025; AOI + 40 km)"
     },
     {
       "dataset_id": "hls_optical_merged",
@@ -46,22 +66,22 @@
     {
       "dataset_id": "mangrove_extent_and_water",
       "path": "data/aois/kenya_vm0033_ccb/eo/mangrove_water_stack.tif",
-      "size_mb": 0.2268,
-      "sha256": "8b7e1094c5a4c46796e8f848d26dea240bc84b26a07d2d447335f53a03628baf",
-      "license": "CC BY 4.0 (ESA WorldCover / JRC GSW) + USGS Public Domain",
+      "size_mb": 0.2692,
+      "sha256": "2622d13a6c09536dd0596add3a50658bc81d0e92d4df7b1f50dbca20919ce528",
+      "license": "CC BY 4.0 (ESA WorldCover / JRC GSW / GMW v3) + USGS Public Domain",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4"
+      "source_provenance": "GEE:ESA/WorldCover/v200+LANDSAT/MANGROVE_FORESTS+JRC/GSW1_4+GMW_V3(1996,2020)"
     },
     {
       "dataset_id": "sentinel1_sar_rtc",
       "path": "data/aois/kenya_vm0033_ccb/eo/sentinel1_rtc_composites.tif",
-      "size_mb": 3.693,
-      "sha256": "cc93e11df483ef060d28b364e4f1506a603efb04a36290b6e9faf8957e946073",
+      "size_mb": 3.7668,
+      "sha256": "1508e70265210b9450d0e4f21a85be0ccf43cb57fbbf623a74c0c608763ce33a",
       "license": "Copernicus Sentinel data terms (free, full and open; data are COPERNICUS/S1_GRD sigma0, not RTC, despite the id)",
       "compliance_level": "screening_proxy",
       "vertical_datum": null,
-      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024)"
+      "source_provenance": "GEE:COPERNICUS/S1_GRD(linear_power_2023-2024, ASCENDING relative orbit 57)"
     },
     {
       "dataset_id": "worldpop_population_2024",
@@ -76,8 +96,8 @@
     {
       "dataset_id": "topography_gem15_copdem",
       "path": "data/aois/kenya_vm0033_ccb/topography/gem15_copdem_fused.tif",
-      "size_mb": 2.8706,
-      "sha256": "a0c3edca9ff4bc80a96273f7176e4d0161e5a157c559ea38210bf4d55032d1dc",
+      "size_mb": 2.8889,
+      "sha256": "a58fb744cad04ebc02f977564c347a8794337cb5cc84d89a1f19f93ccd89e01f",
       "license": "CC BY 4.0 (GEM-15) + Licence for the use of the Copernicus WorldDEM-30 (GLO-30)",
       "compliance_level": "screening_proxy",
       "vertical_datum": "EGM2008_harmonized",

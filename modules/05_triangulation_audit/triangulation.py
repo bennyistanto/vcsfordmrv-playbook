@@ -5,12 +5,14 @@ Architectural Separation (Zero-MAUP Compromise):
   Peatland Screening Gate exclusions, EO matching/Olofsson statistics, climate anomalies,
   and tenure overlaps.
 - This module projects heterogeneous EO (15-30 m), Climate/Fire (burn scars, canals, peat
-  edges), and Socio-Economic (KLHK Kawasan Hutan 2025, PRIMS concessions, KLHK 2024 land
+  edges), and Socio-Economic (Kemenhut Kawasan Hutan 2025, PRIMS concessions, KLHK 2024 land
   cover, WorldPop 100 m, OSM roads/waterways) layers onto a canonical **250 m x 250 m
   (6.25 ha nominal UTM)** regular metric grid (`EPSG:32748`) strictly for cross-domain
   conflict detection, VVB risk-based field targeting, and interactive browser visualization.
 
 NOTE (Verra Methodological Honesty & Proxy Caveats):
+- Domain weights, within-domain sub-score weights and tier thresholds are playbook heuristics (no published source
+  or calibration); Chapter 05 exposes the domain weights as sliders.
 - All triangulation grid scores and conflict flags carry ``compliance_level = "forensic_signal"``
   and NEVER replace native-resolution Verra area accounting or independent VVB ground audits.
 - ``meta_ch_m``, ``gem15_ndsm_m``, ``hansen_tc_pct``, ``si_2023/2024``, and ``worldpop_2024``
@@ -62,6 +64,10 @@ INT_TO_KH_CODE = {v: k for k, v in KH_CODE_TO_INT.items()}
 
 # KLHK 2024 industrial/estate monoculture classes (Hutan Tanaman 2006 + Perkebunan 2010)
 KLHK_MONOCULTURE_CODES = {2006, 2010}
+# Managed-forest (wood production) proxy, same class as Module 01 `validator.KLHK_MANAGED_FOREST_CLASSES`
+# (VM0047 v1.1 Sec 4.4.1(1)); code 2006 is the fallback when the class-name column is absent.
+KLHK_MANAGED_FOREST_CLASSES = ("Hutan Tanaman",)
+KLHK_MANAGED_FOREST_CODES = {2006}
 # KLHK 2024 smallholder dryland-agriculture / mixed shrub mosaic (flagged in Module 02 ST-02-MONOCULTURE)
 KLHK_SMALLHOLDER_MOSAIC_CODES = {20091, 20092}
 
@@ -554,6 +560,7 @@ def build_canonical_audit_grid_250m(
     # KLHK 2024 land-cover fractions (strictly dissolved unions — zero double-counting of class 2010!)
     klhk_2024_code = np.zeros(coarse_shape, dtype=np.int32)
     monoculture_pct = np.zeros(coarse_shape, dtype=np.float32)
+    managed_forest_proxy_pct = np.zeros(coarse_shape, dtype=np.float32)
     smallholder_mosaic_pct = np.zeros(coarse_shape, dtype=np.float32)
     livelihood_pct = np.zeros(coarse_shape, dtype=np.float32)
     swidden_fallow_pct = np.zeros(coarse_shape, dtype=np.float32)
@@ -573,6 +580,17 @@ def build_canonical_audit_grid_250m(
         )
         monoculture_pct = _rasterize_fraction_pct(
             klhk_lc_tagged[lc_codes.isin(KLHK_MONOCULTURE_CODES)],
+            fine_shape=fine_shape,
+            fine_transform=fine_transform,
+            sub_factor=sub_factor,
+        )
+        managed_sel = (
+            klhk_lc_tagged["KELAS_PL"].isin(KLHK_MANAGED_FOREST_CLASSES)
+            if "KELAS_PL" in klhk_lc_tagged.columns
+            else lc_codes.isin(KLHK_MANAGED_FOREST_CODES)
+        )
+        managed_forest_proxy_pct = _rasterize_fraction_pct(
+            klhk_lc_tagged[managed_sel],
             fine_shape=fine_shape,
             fine_transform=fine_transform,
             sub_factor=sub_factor,
@@ -908,6 +926,7 @@ def build_canonical_audit_grid_250m(
             "forest_def_drift_pct": _r1(forest_def_drift_pct, 1),
             "klhk_2024_code": klhk_2024_code.ravel().astype(int),
             "monoculture_pct": _r1(monoculture_pct, 1),
+            "managed_forest_proxy_pct": _r1(managed_forest_proxy_pct, 1),
             "smallholder_mosaic_pct": _r1(smallholder_mosaic_pct, 1),
             "natural_forest_pct": _r1(natural_forest_pct, 1),
             "anthropogenic_pct": _r1(anthropogenic_pct, 1),
