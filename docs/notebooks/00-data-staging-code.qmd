@@ -1,6 +1,6 @@
 ---
 title: "Notebook 00: Data Acquisition, Earth Engine & Bundled Staging"
-subtitle: "How all 28 Jambi datasets are fetched from Google Earth Engine, Overpass OSM, and national Indonesian archives: clipped, datum-aligned, SHA-256 verified, and previewed live"
+subtitle: "How all 29 Jambi datasets are fetched from Google Earth Engine, Overpass OSM, and national Indonesian archives: clipped, datum-aligned, SHA-256 verified, and previewed live"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -10,7 +10,7 @@ execute:
 
 ::: {.story-hook}
 **Why this notebook exists:** Most dMRV tutorials hand you a mystery `data/` folder and skip the hardest 60% of real geospatial engineering, **where every layer came from, how cloud pixels were masked, how SAR power and vertical datums were handled, and how licensing + SHA-256 integrity are enforced**.  
-This notebook documents **every acquisition recipe** from `scripts/stage_aoi_data.py` alongside **live executable cells** that inspect, verify, and visualize all **28 bundled layers** right here!
+This notebook documents **every acquisition recipe** from `scripts/stage_aoi_data.py` alongside **live executable cells** that inspect, verify, and visualize all **29 bundled layers** right here!
 :::
 
 ## 1. Live Audit of the Bundled `data/` Archive & `manifest.json`
@@ -61,7 +61,7 @@ df_manifest = pd.DataFrame(rows).sort_values(["domain", "size_mb"], ascending=[T
 df_manifest
 ```
 
-Let's visualize how our **33.69 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
+Let's visualize how our **33.95 MB** GitHub-friendly bundle is distributed across domains, individual datasets, and Verra compliance tiers (`audit_ready` vs. `screening_proxy` vs. `forensic_signal`):
 
 ```{python}
 import matplotlib.pyplot as plt
@@ -445,7 +445,7 @@ plt.show()
 
 ## Re-Staging for Your Own AOI
 
-Want to clip all 28 layers for a completely different project geography? Copy `.env.example` to git-ignored `.env`, set `aoi.bbox_wgs84` and `aoi.local_metric_crs` in `config/project_template.yaml`, and run:
+Want to clip all 29 layers for a completely different project geography? Copy `.env.example` to git-ignored `.env`, set `aoi.bbox_wgs84` and `aoi.local_metric_crs` in `config/project_template.yaml`, and run:
 
 ```bash
 # Stage local national layers (requires .env local dirs)

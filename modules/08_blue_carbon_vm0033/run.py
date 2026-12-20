@@ -165,6 +165,22 @@ def _summarize_cckp_kenya(cckp: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _soilgrids_kenya(catalog) -> dict | None:
+    """SoilGrids 2.0 diagnostic over the AOI box and inside the GMW v4.1.12 2025 mangrove extent.
+
+    Status-neutral context only: SoilGrids is a global 250 m model and has not been compared here with
+    Kenyan mangrove soil cores, so no number from it enters the VM0033 budget.
+    """
+    from vcsdmrv.soilgrids import soilgrids_diagnostic
+
+    sg = Path(catalog.resolve("soilgrids_v2", resolution_order=["bundled"]).uri)
+    if not sg.exists():
+        return None
+    gmw = _gmw_v4112_layers(catalog)
+    zone = gmw[gmw["year"] == 2025] if gmw is not None and not gmw.empty else None
+    return soilgrids_diagnostic(sg, zone_gdf=zone, zone_label="gmw_2025_mangrove")
+
+
 def _gmw_v4112_layers(catalog) -> gpd.GeoDataFrame | None:
     """Bundled Global Mangrove Watch v4.1.12 polygons (column `year`), or None when this AOI does not bundle them."""
     if "gmw_v4112_extent" not in catalog.dataset_ids:
@@ -655,6 +671,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                 "aoi_summary": aoi_summary,
                 "vm0033_gate0": gate0,
                 "vm0033_screening_carbon_budget": aoi_budget,
+                **({"soilgrids_diagnostic": _soilgrids_kenya(catalog)} if "soilgrids_v2" in catalog.dataset_ids else {}),
                 "climate_and_slr": {
                     **climate_summary,
                     "slr_ssp245_2065_m": bc_params.get("slr_ssp245_2065_m", 0.34),

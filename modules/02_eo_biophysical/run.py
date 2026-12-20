@@ -379,6 +379,7 @@ def run_module_02(
     s1_path: Path,
     topography_path: Path,
     canopy_height_path: Path | None = None,
+    cci_biomass_path: Path | None = None,
     historic_si_path: Path | None = None,
     prims_peat_gdf: gpd.GeoDataFrame | None = None,
     klhk_peat_gdf: gpd.GeoDataFrame | None = None,
@@ -429,6 +430,20 @@ def run_module_02(
     )
     historic_si_meta: dict[str, dict[str, Any]] = stack.metadata.get("historic_si_epochs") or {}
     peat_union_metric = _build_peat_union(prims_peat_gdf, klhk_peat_gdf, stack.crs)
+
+    # Audit MA-10: status-neutral agreement of the SI with ESA CCI Biomass and CHMv2 (models, not field data).
+    si_ref = None
+    if cci_biomass_path is not None and Path(cci_biomass_path).exists():
+        from vcsdmrv.si_reference import si_reference_agreement
+
+        _peat = (
+            gpd.GeoDataFrame(geometry=[peat_union_metric], crs=stack.crs)
+            if peat_union_metric is not None and not peat_union_metric.is_empty else None
+        )
+        si_ref = si_reference_agreement(
+            stack.layers["si_2024"], stack.transform, stack.crs,
+            cci_biomass_path=Path(cci_biomass_path), canopy_height_path=canopy_height_path, peat_gdf=_peat,
+        )
 
     donor_pool_report: dict[str, Any] = {}
 
@@ -569,7 +584,9 @@ def run_module_02(
     table_a2 = matching.assess_table_a2_si_covariates(si_epoch_times)
 
     # VM0047 v1.1 A1.4 Step 3: where SDM > 0.25 on any SI covariate, repeat matching with a wider donor
-    # radius and/or a lower k until valid. The radius cannot grow past the bundled AOI here, so k is lowered.
+    # radius and/or a lower k until valid. Remedy (1) is the staged 100 km donor pool (when bundled); beyond
+    # that, further 100 km increments are not staged, so k is lowered. With the Jambi bundle the SI balance
+    # already holds at the configured k, so neither step is triggered.
     remedy_attempts: list[dict[str, Any]] = []
     match_res = None
     for k_try in range(int(k_neighbors), 0, -1):
@@ -792,6 +809,7 @@ def run_module_02(
             f"Olofsson OA = {olof_res.overall_accuracy:.3f} ({olof_res.reference_source_type}, diagnostic only)."
         ),
         claim_metrics={
+            **({"si_reference_agreement": si_ref} if si_ref else {}),
             "n_project_matched": match_res.n_project_matched,
             "n_control_pool": match_res.n_control_pool,
             "n_unique_controls_used": match_res.n_unique_controls_used,
@@ -971,6 +989,7 @@ def main(argv: list[str] | None = None) -> int:
         s1_path=s1_path,
         topography_path=topo_path,
         canopy_height_path=canopy_path,
+        cci_biomass_path=_bundled("esa_cci_biomass_v7") if "esa_cci_biomass_v7" in catalog.dataset_ids else None,
         historic_si_path=historic_si_path if historic_si_path and historic_si_path.exists() else None,
         prims_peat_gdf=gpd.read_parquet(prims_path) if prims_path else None,
         klhk_peat_gdf=gpd.read_parquet(klhk_peat_path) if klhk_peat_path else None,

@@ -212,3 +212,17 @@ def test_module_07_cross_aoi_transferability_on_jambi_flagship() -> None:
     assert res["selected_allocation_model"] in ("benchmark_distance_to_edge", "alternative_logistic")
     assert res["aoi_defor_ad_ha_yr"] > 100.0
     assert 0.5 < res["oos_roc_auc_confirmation"] < 1.0
+
+
+def test_vmd0055_v12_annualized_schedule_textbook() -> None:
+    """v1.2 Eq. (18) shape: aboveground in year of loss, belowground 1/10 a year, SOC/WP 1/20 a year."""
+    s = jnr.vmd0055_v12_annualized_schedule(ad_ha_yr=1.0, ef_tco2e_ha=100.0, belowground_share=0.2,
+                                            buffer_pct=0.0, leakage_pct=0.0)
+    yrs = [r["baseline_tco2e"] for r in s["years"]]
+    assert yrs[0] == pytest.approx(82.0)  # 80 + 1 x 20/10
+    assert yrs[9] == pytest.approx(100.0)  # steady state equals the per-year screen
+    assert s["cumulative_share_pct"] == pytest.approx(91.0)  # (800 + 2 x 55) / 1000
+    s2 = jnr.vmd0055_v12_annualized_schedule(ad_ha_yr=1.0, ef_tco2e_ha=100.0, belowground_share=0.0,
+                                             soc_wp_tco2e_ha=20.0, years=20, buffer_pct=0.0, leakage_pct=0.0)
+    assert s2["years"][0]["baseline_tco2e"] == pytest.approx(101.0)  # 100 + 20/20
+    assert s2["years"][19]["baseline_tco2e"] == pytest.approx(120.0)

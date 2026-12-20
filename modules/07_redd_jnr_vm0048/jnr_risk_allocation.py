@@ -426,6 +426,67 @@ def delineate_vmd0055_leakage_belt(
 # ---------------------------------------------------------------------------------------------------------------
 
 
+def vmd0055_v12_annualized_schedule(
+    *,
+    ad_ha_yr: float,
+    ef_tco2e_ha: float,
+    belowground_share: float,
+    soc_wp_tco2e_ha: float = 0.0,
+    years: int = 10,
+    buffer_pct: float = 20.0,
+    leakage_pct: float = 15.0,
+) -> dict[str, Any]:
+    """Annual baseline emissions in the shape of VMD0055 v1.2 Eq. (18), for a constant allocated AD.
+
+    v1.2 Sect. 5.4.1.3 Step 6: the aboveground and litter stock change is emitted in the year of deforestation;
+    belowground biomass and dead wood at 1/10 of the change per year; soil organic carbon and wood products at
+    1/20 per year. Here the EF (a living-biomass stock difference) is split into an aboveground part,
+    `ef x (1 - belowground_share)`, and a belowground part, `ef x belowground_share`; `soc_wp_tco2e_ha` is 0 when
+    the EF covers living biomass only.
+
+    Interpretation, stated in the output: each deforested hectare emits its belowground change in ten equal
+    shares (years t-9..t) and its SOC/WP change in twenty (t-19..t). Eq. (18) prints the bounds as t-10..t and
+    t-20..t, which would emit 11/10 and 21/20 of the change. Only deforestation from project year 1 is counted.
+
+    Not modelled: the uncertainty discount DF_WC (Eqs. 12-14; carbon-stock uncertainty is not quantified here),
+    project-scenario emissions (100% effectiveness assumed, so Eqs. 51-53 give zero), and leakage-belt
+    emissions (Eqs. 19, 54). Buffer and leakage percentages are the same illustrative values as the per-year screen.
+    """
+    ab = ef_tco2e_ha * (1.0 - belowground_share)
+    bb = ef_tco2e_ha * belowground_share
+    per_year_screen = ad_ha_yr * ef_tco2e_ha
+    rows = []
+    for t in range(1, years + 1):
+        n_bb = min(t, 10)
+        n_soc = min(t, 20)
+        be = ad_ha_yr * ab + n_bb * ad_ha_yr * bb / 10.0 + n_soc * ad_ha_yr * soc_wp_tco2e_ha / 20.0
+        rows.append({
+            "year": t,
+            "baseline_tco2e": round(be, 1),
+            "share_of_per_year_screen_pct": round(100.0 * be / per_year_screen, 1) if per_year_screen else None,
+            "net_after_buffer_and_leakage_tco2e": round(be * (1 - buffer_pct / 100.0) * (1 - leakage_pct / 100.0), 1),
+        })
+    cum_v12 = sum(r["baseline_tco2e"] for r in rows)
+    return {
+        "equation": "VMD0055 v1.2 Eq. (18), UDef PA only, constant allocated AD",
+        "ad_ha_yr": round(ad_ha_yr, 2),
+        "ef_tco2e_ha": ef_tco2e_ha,
+        "aboveground_litter_tco2e_ha": round(ab, 1),
+        "belowground_deadwood_tco2e_ha": round(bb, 1),
+        "soc_wood_products_tco2e_ha": soc_wp_tco2e_ha,
+        "belowground_share": belowground_share,
+        "years": rows,
+        "cumulative_v12_tco2e": round(cum_v12, 1),
+        "cumulative_per_year_screen_tco2e": round(per_year_screen * years, 1),
+        "cumulative_share_pct": round(100.0 * cum_v12 / (per_year_screen * years), 1) if per_year_screen else None,
+        "interpretation": (
+            "Belowground change emitted in 10 equal shares (t-9..t), SOC/WP in 20 (t-19..t); Eq. (18) prints t-10..t and "
+            "t-20..t. Only post-start deforestation counted. Not modelled: DF_WC uncertainty discount, project-scenario "
+            "emissions (100% effectiveness), leakage-belt emissions."
+        ),
+    }
+
+
 def compute_jnr_nesting_reconciliation(
     *,
     parcel_records: list[dict[str, Any]],
@@ -439,6 +500,8 @@ def compute_jnr_nesting_reconciliation(
     ef_basis: str = "illustrative_placeholder",
     ef_source_status: str | None = None,
     degradation_ef_basis: str | None = None,
+    ef_belowground_share: float | None = None,
+    ef_belowground_share_source: str | None = None,
 ) -> dict[str, Any]:
     """Screening baseline for VM0048 v1.0 + VMD0055: AVOIDED UNPLANNED DEFORESTATION ONLY.
 
@@ -470,6 +533,13 @@ def compute_jnr_nesting_reconciliation(
     sum_alloc_ad = sum(float(r["allocated_defor_ad_ha_yr"]) for r in parcel_records)
     sum_naive_ad = sum(float(r["naive_uniform_ad_ha_yr"]) for r in parcel_records)
 
+    v12 = None
+    if ef_belowground_share is not None:
+        v12 = vmd0055_v12_annualized_schedule(
+            ad_ha_yr=sum_alloc_ad, ef_tco2e_ha=ef_tco2e_ha, belowground_share=float(ef_belowground_share),
+            buffer_pct=buffer_pct, leakage_pct=leakage_pct,
+        )
+        v12["belowground_share_source"] = ef_belowground_share_source
     aoi_aud_tco2e_yr = aoi_defor_ad_ha_yr * ef_tco2e_ha
     gross_nested_aud = sum_alloc_ad * ef_tco2e_ha
     net_after_buffer_leakage = gross_nested_aud * (1.0 - buffer_pct / 100.0) * (1.0 - leakage_pct / 100.0)
@@ -492,12 +562,14 @@ def compute_jnr_nesting_reconciliation(
         "degradation_ef_basis": degradation_ef_basis,
         "ef_source_status": ef_source_status,
         "vmd0055_version_emulated": (
-            "Per-year screening rate (annual AD x EF), not the VMD0055 equations. v1.2 (active 2026-12-09) moved project ER "
-            "accounting from cumulative to annualized (Sect. 5.3, Eq. 51-52), and v1.1 stays active with mandatory Corrections and "
-            "Clarifications of 2026-05-13 (verra.org VMD0055 page and v1.2 PDF, read 2026-12-20). The leakage rules used here "
-            "match v1.2: DLF 100% where agents do not join mitigation (Sect. 5.4.4.1), 5-year BVP (5.1.4.2), 10 km belt "
-            "reduced to >= 2 km (A1.2.2). This screen is not re-cast in the v1.2 annualized equations."
+            "Headline: per-year screening rate (annual AD x EF). v1.2 (active 2026-12-09) replaced cumulative with annualized "
+            "accounting; vmd0055_v1_2_annualized_schedule re-casts the nested baseline in the shape of v1.2 Eq. (18) "
+            "(aboveground change in the year of loss, belowground over 10 years, SOC/WP over 20), without the DF_WC uncertainty "
+            "discount, project-scenario or leakage-belt terms. v1.1 stays active with mandatory Corrections and Clarifications "
+            "of 2026-05-13 (verra.org VMD0055 page and v1.2 PDF, read 2026-12-20). Leakage rules match v1.2: DLF 100% where "
+            "agents do not join mitigation (Sect. 5.4.4.1), 5-year BVP (5.1.4.2), 10 km belt reduced to >= 2 km (A1.2.2)."
         ),
+        **({"vmd0055_v1_2_annualized_schedule": v12} if v12 else {}),
         "gross_nested_aud_tco2e_yr": round(gross_nested_aud, 1),
         "assumed_project_effectiveness_pct": 100.0,
         "net_screening_after_buffer_and_leakage_tco2e_yr": round(net_after_buffer_leakage, 1),
@@ -515,9 +587,9 @@ def compute_jnr_nesting_reconciliation(
         "note": (
             "NOTE (screening_proxy): Headline is avoided unplanned DEFORESTATION only (VM0048 v1.0 + VMD0055); degradation is "
             "reported separately and is not creditable under VM0048 v1.0. AD comes from pixel-counted JRC TMF, not Verra's "
-            f"sample-based jurisdictional AD. {ef_sentence}; VMD0055 requires stratum-specific stocks. The arithmetic is a "
-            "per-year rate and is not re-cast in the VMD0055 v1.2 annualized equations or checked against the v1.1 2026-05-13 "
-            "Corrections and Clarifications. VMD0055 has no 15% default leakage rate (unmitigated "
+            f"sample-based jurisdictional AD. {ef_sentence}; VMD0055 requires stratum-specific stocks. The headline is a "
+            "per-year rate; a v1.2 Eq. (18)-shaped annual schedule is reported alongside it, and neither is checked against the "
+            "v1.1 2026-05-13 Corrections and Clarifications. VMD0055 has no 15% default leakage rate (unmitigated "
             "displacement factor = 100%); the buffer, leakage and contribution percentages are illustrative; net_screening_* "
             "assumes 100% effectiveness. Indonesian requirements (Perpres 110/2025; Permenhut No. 6 Tahun 2026, promulgated "
             "2026-04-13 per BPK): units and trades recorded in SRUK and the action in SRN PPI (Pasal 59, 65, 87), project "

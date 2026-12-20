@@ -64,8 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--parcels",
         type=Path,
-        required=True,
-        help="Path to candidate project/control parcels (GeoParquet or GeoJSON).",
+        default=REPO_ROOT / "config" / "parcels" / "jambi_arr_pilot_parcels.geojson",
+        help="Path to candidate project/control parcels (GeoParquet or GeoJSON). Default: the four synthetic "
+        "Jambi diagnostic parcels JAMBI-ARR-01..04 (config/parcels/).",
     )
     parser.add_argument(
         "--prims-peat",
@@ -159,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         output_dir=out_dir,
         managed_forest_gdf=managed_forest_gdf,
         eligibility_rule=args.eligibility_rule,
+        soilgrids_raster_path=_resolve_local_file(catalog, "soilgrids_v2", res_order),
     )
     print(json.dumps(result["twin_track"], indent=2))
     return 0

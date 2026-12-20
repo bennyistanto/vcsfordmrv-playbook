@@ -500,6 +500,8 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         buffer_pct=float(redd_params.get("illustrative_buffer_pct", 20.0)),
         leakage_pct=float(redd_params.get("illustrative_leakage_assumption_pct", 15.0)),
         jurisdictional_contribution_pct=float(redd_params.get("illustrative_jurisdictional_contribution_pct", 20.0)),
+        ef_belowground_share=(float(redd_params["ef_belowground_share"]) if "ef_belowground_share" in redd_params else None),
+        ef_belowground_share_source=redd_params.get("ef_belowground_share_source"),
     )
 
     podes_core = podes[podes.intersects(aoi_wgs)].copy()

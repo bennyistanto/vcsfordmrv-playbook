@@ -23,7 +23,7 @@ m01ForestThr = (m01.stress_test.checks.find(c => c.check_id === "ST-01-FOREST-PR
 ```
 
 ::: {.callout-warning title="Synthetic analysis units"}
-The four `JAMBI-ARR-*` parcels are **hand-drawn demonstration rectangles**, not a real project boundary. The land-cover, peat and forest-history layers they are screened against are real extracts. Geolocation files submitted to Verra must be KML/KMZ (Geolocation File Requirements v5.0, Sec 2.1.3) [@verra_geolocation_v5]; the playbook's GeoJSON/Parquet outputs are working formats only.
+The four `JAMBI-ARR-*` parcels are **hand-drawn demonstration rectangles**, not a real project boundary. The land-cover, peat and forest-history layers they are screened against are real extracts. Geolocation files submitted to Verra must be KML/KMZ (Geolocation File Requirements v5.0, Sec 2.1.3) [@verra_geolocation_v5]; the playbook's GeoJSON/Parquet outputs are working formats only. `scripts/export_geolocation_kml.py` writes the KMZ to that document's folder structure, names and attribute tables, using the folder set of its VM0047 area-based example (Box 2): the eligible parcels, the project plots, the donor pool and the matched control plots. The pilot's file is [`IDN-JAMBI-ARR-PILOT-01_KML_20DEC2026.kmz`](data/geolocation/IDN-JAMBI-ARR-PILOT-01_KML_20DEC2026.kmz); its project ID is the pilot config ID, not a registry ID, and its plots are the demonstration plots.
 :::
 
 ::: {.story-hook}
@@ -135,6 +135,15 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
   }), "module01-peat-edge-bands", "Stage A2: Mineral cells binned by distance to mapped PRIMS ∪ KLHK peat. Red 0-250 m band triggers mandatory field soil-auger cores.")}</div>
 </div>`
 ```
+
+### Side check: can a global soil map stand in for the peat maps?
+
+```{ojs}
+//| echo: false
+sg01 = m01m.soilgrids_diagnostic
+```
+
+No. The playbook also clips ISRIC SoilGrids 2.0 (250 m) [@poggio2021_soilgrids] to the AOI and compares it with the mapped PRIMS ∪ KLHK peat. On mapped peat versus mineral soil, SoilGrids gives a median 0-30 cm organic carbon stock of **${sg01.peat_vs_mineral.ocs_0_30cm_t_ha[0]} vs ${sg01.peat_vs_mineral.ocs_0_30cm_t_ha[1]} t/ha**, topsoil organic carbon of **${sg01.peat_vs_mineral.soc_0_5cm_g_kg[0]} vs ${sg01.peat_vs_mineral.soc_0_5cm_g_kg[1]} g/kg**, and bulk density of **${sg01.peat_vs_mineral.bdod_0_5cm_g_cm3[0]} vs ${sg01.peat_vs_mineral.bdod_0_5cm_g_cm3[1]} g/cm³**. The map does not separate the two, and its bulk density on peat is about ten times the `0.1 g/cm³` that Module 06's IPCC Table 2.6 comparison assumes for tropical peat. Its own layers also disagree with its stock product: rebuilding the 0-30 cm stock from the layer bands gives a median **${sg01.consistency.median_ratio_layer_rebuilt_to_ocs}×** the published stock, with a correlation of **${sg01.consistency.pearson_r}**. SoilGrids is therefore reported as a status-neutral diagnostic (`soilgrids_diagnostic` in the Module 01 output) and never enters the peat gate; the 2021 paper itself lists carbon stocks among the properties that need further work.
 
 ## Intermediate Stage B: What Actually Sits on Mineral Soil? (`KLHK 2024` Land Cover)
 

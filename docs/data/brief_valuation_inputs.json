@@ -1,0 +1,44 @@
+{
+  "_note": "Hand-entered reference values for the Jambi Decision Brief, Section 10. Each value is copied from the cited primary source; nothing here is computed. Read 2026-12-20.",
+  "rbp_price_usd_per_tco2e": {
+    "value": 5,
+    "unit": "USD/tCO2e",
+    "what": "Unit price of results-based payments the World Bank carbon funds agreed with these two provinces",
+    "sources": [
+      {"bib": "isfl_jambi_erpd2023", "locator": "ER-PD p. 58: BioCF-ISFL Letter of Intent, maximum 14 MtCO2e, up to USD 70 million (= USD 5/tCO2e)"},
+      {"bib": "wb_ekjer_pad2020", "locator": "PAD para. 32: ERPA up to US$110 million for 22 MtCO2e at a unit price of US$5/tCO2e"}
+    ]
+  },
+  "economic_cost_of_carbon_usd_per_tco2e": {
+    "value": 40,
+    "unit": "USD/tCO2e",
+    "what": "The 'conservative cost of carbon' the World Bank used in the EK-JERP economic analysis: a social value, not a market price",
+    "sources": [{"bib": "wb_ekjer_pad2020", "locator": "PAD para. 56"}]
+  },
+  "usd_idr_jisdor": {
+    "value": 18423,
+    "unit": "IDR per USD",
+    "date": "2026-12-18",
+    "what": "Bank Indonesia JISDOR reference rate",
+    "sources": [{"bib": "bi_jisdor", "locator": "JISDOR table, 18 Desember 2026, Rp 18.423,00"}]
+  },
+  "indonesia_2015_fire_cost_usd_bn": {
+    "value": 16,
+    "unit": "USD billion (lower bound, 'over')",
+    "what": "Economic cost of Indonesia's 2015 fires, World Bank (2016) The Cost of Fire, as cited in the PAD",
+    "sources": [{"bib": "wb_ekjer_pad2020", "locator": "PAD para. 7 and footnote 7"}]
+  },
+  "jambi_erp_cost_usd_m": {
+    "value": 40.9,
+    "unit": "USD million",
+    "what": "Estimated cost of the Jambi ER Program actions and interventions",
+    "sources": [{"bib": "isfl_jambi_erpd2023", "locator": "ER-PD p. 20, Table 3"}]
+  },
+  "jambi_erp_target_mtco2e": {
+    "value": 19,
+    "unit": "MtCO2e",
+    "period": "2020-07-01 to 2025-06-30",
+    "what": "Jambi ER Program emission-reduction target",
+    "sources": [{"bib": "isfl_jambi_erpd2023", "locator": "ER-PD p. 20 and p. 58"}]
+  }
+}

@@ -30,11 +30,11 @@ No. Every output emitted by the pipeline carries an explicit compliance label: `
 
 The site is organized into two tiers so you can learn the full workflow in one place and still verify cross-region portability:
 
-1. **Flagship Full Package (Jambi, Sumatra, Chapters 01 to 08):** Uses one bundled `33.69 MB` archive to run the entire suite end to end: mineral-soil ARR (`VM0047`, Ch 01 to 05), drained peatland rewetting (`VM0007 WRC`, Ch 06), jurisdictional REDD+ (`JNR + VM0048`, Ch 07), and a coastal applicability gate plus 29-village `CCB` and `SD VISta` screening (Ch 08).
+1. **Flagship Full Package (Jambi, Sumatra, Chapters 01 to 08):** Uses one bundled `33.95 MB` archive to run the entire suite end to end: mineral-soil ARR (`VM0047`, Ch 01 to 05), drained peatland rewetting (`VM0007 WRC`, Ch 06), jurisdictional REDD+ (`JNR + VM0048`, Ch 07), and a coastal applicability gate plus 29-village `CCB` and `SD VISta` screening (Ch 08).
 2. **Cross-AOI Transferability Extensions (Extensions A, B, and C):** Run the same core Python modules on three completely different regions and UTM zones to confirm nothing is hardcoded to Jambi:
    - **Extension A (Central Kalimantan, `EPSG:32750`):** Ex-Mega Rice Project Block C with `128` built canal blocks (`KSE`), `1,025` fire boreholes (`SBO`), and `7` groundwater-level station locations (`GWL`; locations only, no water-table readings are bundled).
    - **Extension B (East Kalimantan Berau, `EPSG:32650`, Northern Hemisphere):** Nested `PBPH` forest concessions (`8` anonymized polygons) collaborating under the East Kalimantan FCPF Carbon Fund provincial ER-P (provinces host the FREL and public BPDLH RBP, while authorized `PBPH` license holders conduct commercial nested VCU trading with provincial/community contributions).
-   - **Extension C (Kwale / Gazi Bay, Kenya, `EPSG:32737`, East Africa):** True intertidal mangroves on 100% open global data (`17.7 MB`), with zero Indonesian national files required.
+   - **Extension C (Kwale / Gazi Bay, Kenya, `EPSG:32737`, East Africa):** True intertidal mangroves on 100% open global data (`17.8 MB`), with zero Indonesian national files required.
 
 ### Why are the test polygons (`ARR-01` to `ARR-04`, etc.) neat squares?
 
@@ -46,7 +46,7 @@ They are synthetic diagnostic test parcels placed intentionally across contrasti
 
 ### Do I need Earth Engine credentials or API keys to run the notebooks?
 
-No. All four pilot bundles (`66` clipped, compressed datasets totaling `103.5 MB`, each under a `35 MB` per-AOI budget with SHA-256 manifests) are tracked inside `data/`. You only need Google Earth Engine or local national archives if you want to refresh raw inputs or stage a brand-new Area of Interest using `scripts/stage_aoi_data.py` (documented in [Notebook 00](../notebooks/00-data-staging-code.qmd)).
+No. All four pilot bundles (`70` clipped, compressed datasets totaling `104.4 MB`, each under a `35 MB` per-AOI budget with SHA-256 manifests) are tracked inside `data/`. You only need Google Earth Engine or local national archives if you want to refresh raw inputs or stage a brand-new Area of Interest using `scripts/stage_aoi_data.py` (documented in [Notebook 00](../notebooks/00-data-staging-code.qmd)).
 
 ### How do I run the tests and rebuild this website?
 

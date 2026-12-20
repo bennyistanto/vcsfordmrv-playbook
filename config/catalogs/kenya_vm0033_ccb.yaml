@@ -24,6 +24,20 @@ datasets:
     note: "Screens intertidal mangrove extent, GMW v3 1996-2020 change (USGS 2000 vs WorldCover 2021 as a cross-check), permanent water, and inland built-up barriers; issuance-ready VM0033 requires field soil-core organic carbon (1 m cores), salinity logs, and local allometric plots."
     modules: ["08_blue_carbon_vm0033"]
 
+  soilgrids_v2:
+    domain: "soil"
+    description: "ISRIC SoilGrids 2.0 at 250 m: organic carbon stock 0-30 cm (mean, Q0.05, Q0.95; t/ha), and organic carbon (dg/kg), bulk density (cg/cm3) and coarse fragments (cm3/dm3) at six depths to 200 cm, clipped to the AOI box"
+    bundled_path: "data/aois/kenya_vm0033_ccb/soil/soilgrids_v2.tif"
+    local_env_var: "VCS_LOCAL_SOILGRIDS_DIR"
+    cloud_fallback: "GEE:projects/soilgrids-isric/<property>_mean (means only)"
+    format: "geotiff"
+    crs: "project local metric CRS"
+    temporal_coverage: "2020 release (profiles from WoSIS, no reference year)"
+    license: "CC BY 4.0; cite Poggio et al. (2021) SOIL 7:217-240, doi:10.5194/soil-7-217-2021"
+    compliance_level: "screening_proxy"
+    note: "Diagnostic only. On the Jambi and Kalteng AOIs it does not separate mapped peat from mineral soil, and its 0-30 cm stock disagrees with the stock rebuilt from its own layer bands (src/vcsdmrv/soilgrids.py). Staged with --layers local_soilgrids; the band_source tag records which bands came from the local copy and which from GEE. Quantile bands are nodata where the local tiles are missing."
+    modules: ["08_blue_carbon_vm0033"]
+
   gmw_v4112_extent:
     domain: "eo"
     description: "Global Mangrove Watch v4.1.12 annual mangrove extent polygons for 1996, 2020 and 2025 (column `year`), clipped to the AOI box plus 40 km"

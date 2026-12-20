@@ -369,6 +369,15 @@ withDownload(Plot.plot({
 
 ---
 
+**Side check, SoilGrids 2.0:**
+
+```{ojs}
+//| echo: false
+sg08 = m08.soilgrids_diagnostic
+```
+
+SoilGrids [@poggio2021_soilgrids] gives a median 0-30 cm organic carbon stock of **${sg08.gmw_2025_mangrove_median.ocs_0_30cm_t_ha} t/ha** inside the GMW 2025 mangrove extent, against **${sg08.aoi_median.ocs_0_30cm_t_ha} t/ha** over the whole box. It is not used in the budget: SoilGrids defines soil as excluding subaqueous and tidally exposed soils (Sect. 2.1.1 of the paper), so intertidal mangrove soil is outside its scope, and no Kenyan mangrove cores have been compared with it here. On this mineral coast its own layers and stock product agree better than on the Indonesian peat (ratio **${sg08.consistency.median_ratio_layer_rebuilt_to_ocs}×**, correlation **${sg08.consistency.pearson_r}**), but they still differ by about a factor of two.
+
 ## 6. Four Kwale Strata, Coastal Squeeze & `CCB Gold` / `SD VISta` Co-Benefits
 
 ```{ojs}

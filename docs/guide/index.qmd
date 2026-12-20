@@ -45,7 +45,7 @@ Every module (`01` through `08`) takes real geospatial data, computes the standa
 
 ```{mermaid}
 flowchart TD
-  D["<b>Bundled Jambi Data</b><br/>28 layers • 33.69 MB • SHA-256 Verified"]
+  D["<b>Bundled Jambi Data</b><br/>29 layers • 33.95 MB • SHA-256 Verified"]
 
   M1["<b>Ch 01: Boundaries & Peatland Gate</b><br/>EPSG:6933 Math • PRIMS ∪ KLHK • 10-Yr JRC"]
   M2["<b>Ch 02: EO Biophysical Fusion</b><br/>HLS + Linear-Power S1 + GEM-15 • Olofsson"]

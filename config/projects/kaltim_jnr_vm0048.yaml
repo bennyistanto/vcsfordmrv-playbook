@@ -55,6 +55,9 @@ redd_parameters:
   #   degradation    2,391,882.73 tCO2e/yr x 10 / 140,974 ha                          = 169.7
   # Program averages across six forest classes; VMD0055 still requires project-area stratum stocks (VMD0001-0005).
   # Degradation is used ONLY for the out-of-scope diagnostic (not creditable under VM0048 v1.0).
+  # VMD0055 v1.2 Eq. (18) schedule: share of the EF emitted over 10 years (belowground biomass)
+  ef_belowground_share: 0.194
+  ef_belowground_share_source: "Forest R:S 0.24 (dryland forest, IPCC GPG LULUCF Table 3A.1.8, as used in the FCPF EK-JER ER-MR1 Sect. 3.1.1; swamp and mangrove use 0.36): 0.24 / 1.24 = 0.194. Applied to the whole stock difference; non-forest R:S is higher (0.32-1.58), so the true belowground share of the difference is lower and this split errs toward later, smaller early-year baseline emissions."
   defor_ef_tco2e_ha: 321.3
   degradation_ef_tco2e_ha: 169.7
   ef_basis: "ekjer_ermr1_program_average"

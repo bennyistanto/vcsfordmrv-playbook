@@ -60,12 +60,12 @@ Moving the entire pipeline from **Jambi** to **Central Kalimantan**, **East Kali
 
 | Project Profile YAML | AOI & UTM Zone | Modules Executed | Governance Adapter Mode | Offline Bundle |
 | :--- | :--- | :--- | :--- | :---: |
-| `config/project_template.yaml` | **Jambi Flagship** (`EPSG:32748`) | `01`–`05` (`VM0047` ARR, `VMD0054`, `NPRT`, `VVB`) | Indonesia National + Global Duel | `33.69 MB` (`28` layers) |
+| `config/project_template.yaml` | **Jambi Flagship** (`EPSG:32748`) | `01`–`05` (`VM0047` ARR, `VMD0054`, `NPRT`, `VVB`) | Indonesia National + Global Duel | `33.95 MB` (`29` layers) |
 | `config/projects/jambi_wrc_ccb.yaml` | **Jambi Londerang** (`EPSG:32748`) | `06` (`VM0007` WRC + `CCB`) | Reuses Jambi `data/` plus PRIMS rewetting assets (`0.11` MB) | Shared |
 | `config/projects/jambi_jnr_vm0048.yaml` | **Jambi BioCF-ISFL** (`EPSG:32748`) | `07` (`JNR + VM0048 / VT0007`, nested `PBPH`) | Reuses Jambi `data/` (`0` extra MB) | Shared (`0 MB` added) |
-| `config/projects/kalteng_wrc_ccb.yaml` | **Pulang Pisau Block C** (`EPSG:32750`) | `06` (`VM0007` WRC, `128 KSE` vs `1,025 SBO`) | Indonesia National (`PRIMS` + `KLHK` + `PODES`) | `22.60 MB` (`16` layers) |
-| `config/projects/kaltim_jnr_vm0048.yaml` | **Berau FCPF Corridor** (`EPSG:32650` N) | `07` (`JNR + VM0048 / VT0007`, nested `PBPH`) | Indonesia National (`PBPH` + `KLHK` + `PODES`) | `29.50 MB` (`13` layers) |
-| `config/projects/kenya_vm0033_ccb.yaml` | **Kwale / Gazi Bay** (`EPSG:32737` Africa) | `08` (`VM0033 v2.1` Blue Carbon + `CCB` + `SD VISta`) | `GlobalFallback` (`100%` open global data) | `17.72 MB` (`9` layers) |
+| `config/projects/kalteng_wrc_ccb.yaml` | **Pulang Pisau Block C** (`EPSG:32750`) | `06` (`VM0007` WRC, `128 KSE` vs `1,025 SBO`) | Indonesia National (`PRIMS` + `KLHK` + `PODES`) | `22.87 MB` (`17` layers) |
+| `config/projects/kaltim_jnr_vm0048.yaml` | **Berau FCPF Corridor** (`EPSG:32650` N) | `07` (`JNR + VM0048 / VT0007`, nested `PBPH`) | Indonesia National (`PBPH` + `KLHK` + `PODES`) | `29.78 MB` (`14` layers) |
+| `config/projects/kenya_vm0033_ccb.yaml` | **Kwale / Gazi Bay** (`EPSG:32737` Africa) | `08` (`VM0033 v2.1` Blue Carbon + `CCB` + `SD VISta`) | `GlobalFallback` (`100%` open global data) | `17.84 MB` (`10` layers) |
 
 ### Running Any Module From the Command Line
 
@@ -206,7 +206,7 @@ withDownload(Plot.plot({
 
 Why does this interactive playbook load instantly on GitHub Pages with **zero cloud hosting bills**?
 
-1. **Heavy geospatial Python runs offline** against the four SHA-256-verified bundles (`103.52 MB` total) and passes **`91` `pytest` unit, schema, manifest, and cross-AOI transferability tests**.
+1. **Heavy geospatial Python runs offline** against the four SHA-256-verified bundles (`104.44 MB` total) and passes **`97` `pytest` unit, schema, manifest, and cross-AOI transferability tests**.
 2. **Compact web-export distillation (`docs/scripts/export_site_data.py` + per-module exporters)** writes lightweight JSON, CSV, and simplified GeoJSON bundles under `docs/data/`.
 3. **Quarto + Observable JS + Observable Plot + D3** execute every interactive threshold slider, zoomable `250 m` map, and audit table client-side in the reader's browser, while `Notebooks 00–08` preserve full reproducible Python execution logs.
 

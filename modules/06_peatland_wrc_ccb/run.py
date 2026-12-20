@@ -479,6 +479,17 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
 
     prims_peat = gpd.read_parquet(_res("peatland_prims_brgm"))
     klhk_peat = gpd.read_parquet(_res("peatland_klhk_khg"))
+    # SoilGrids 2.0: status-neutral diagnostic of whether a global soil map can stand in for the peat maps.
+    soilgrids_diag = None
+    _sg_path = _res("soilgrids_v2")
+    if _sg_path is not None:
+        from vcsdmrv.soilgrids import soilgrids_diagnostic
+
+        _peat_union = gpd.GeoDataFrame(
+            geometry=pd.concat([prims_peat.to_crs("EPSG:4326").geometry, klhk_peat.to_crs("EPSG:4326").geometry]),
+            crs="EPSG:4326",
+        )
+        soilgrids_diag = soilgrids_diagnostic(_sg_path, peat_gdf=_peat_union)
     infra_path = _res("peat_rewetting_infra")
     if infra_path is not None:
         infra = gpd.read_parquet(infra_path)
@@ -760,6 +771,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
                 ),
                 "climate_and_cmip6": climate_summary,
                 "ccb_community_podes": podes_summary,
+                **({"soilgrids_diagnostic": soilgrids_diag} if soilgrids_diag else {}),
                 "parcels": parcel_records,
             }
         ),

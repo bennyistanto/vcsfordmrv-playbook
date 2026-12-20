@@ -1,0 +1,12 @@
+{
+"type": "FeatureCollection",
+"name": "jambi_arr_pilot_parcels",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-07,
+"features": [
+{ "type": "Feature", "properties": { "parcel_id": "JAMBI-ARR-01", "role": "project_area", "stratum": "APL_Settled_Smallholder_Road" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 103.707, -1.495 ], [ 103.707, -1.48 ], [ 103.692, -1.48 ], [ 103.692, -1.495 ], [ 103.707, -1.495 ] ] ] } },
+{ "type": "Feature", "properties": { "parcel_id": "JAMBI-ARR-02", "role": "project_area", "stratum": "APL_Concession_Mosaic" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 103.71, -1.53 ], [ 103.71, -1.515 ], [ 103.695, -1.515 ], [ 103.695, -1.53 ], [ 103.71, -1.53 ] ] ] } },
+{ "type": "Feature", "properties": { "parcel_id": "JAMBI-ARR-03", "role": "project_area", "stratum": "HP_State_Forest_Mineral" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 103.75, -1.41 ], [ 103.75, -1.395 ], [ 103.735, -1.395 ], [ 103.735, -1.41 ], [ 103.75, -1.41 ] ] ] } },
+{ "type": "Feature", "properties": { "parcel_id": "JAMBI-ARR-04", "role": "project_area", "stratum": "HP_SK_Overlap_Edge" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 103.733, -1.358 ], [ 103.733, -1.343 ], [ 103.718, -1.343 ], [ 103.718, -1.358 ], [ 103.733, -1.358 ] ] ] } }
+]
+}

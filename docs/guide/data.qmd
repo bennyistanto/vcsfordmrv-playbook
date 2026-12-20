@@ -16,7 +16,7 @@ Every dMRV analysis has an **ideal issuance-ready condition** (the exact ground 
 
 ```{ojs}
 html`<div class="kpi-row">
-  <div class="kpi"><div class="v">4 AOIs / 103.5 MB</div><div class="l">tracked offline bundles: Jambi (33.7), Kalteng (22.6), Kaltim (29.5), Kenya (17.7 MB)</div></div>
+  <div class="kpi"><div class="v">4 AOIs / 104.4 MB</div><div class="l">tracked offline bundles: Jambi (34.0), Kalteng (22.9), Kaltim (29.8), Kenya (17.8 MB)</div></div>
   <div class="kpi"><div class="v">9 Domains</div><div class="l">mapped from ideal target variable to IDN, Kenya, and global fallback</div></div>
   <div class="kpi"><div class="v">0 Secrets</div><div class="l">zero hardcoded local paths, API keys, PII, or restricted commercial licenses</div></div>
   <div class="kpi"><div class="v">3 Tiers</div><div class="l">deterministic catalog lookup: <code>bundled -> local_env -> cloud</code></div></div>
@@ -49,8 +49,8 @@ varMatrix = [
     ideal_var: "Continuous dipwell/piezometer water-table depth WTD (cm, dry & wet season), grid soil-auger peat thickness (cm, >=50 cm organic), & verified weir/canal-block crest elevations (m)",
     idn_used: "PRIMS BRGM (incl. KHG unit boundaries) + Kemenhut SIMONTANA peat depth (peat_depth_cm, canal_length_km, R1.2 KSE canal blocks separated from R1.1 SBO fire boreholes, groundwater-level station points: 7 in Pulang Pisau, none in the Jambi AOI)",
     ken_used: "Not applicable in coastal Kwale (mineral/intertidal mangrove); Gate-0 skips tropical peat dome modules",
-    fallback_var: "Global Peatlands Map / PEATMAP peat extent + SoilGrids 250 m SOC (g/kg) & bulk density (UNEP-WCMC, ISRIC SoilGrids, Global Peatlands Database)",
-    audit_impact: "screening_proxy: Global ~1 km peat edges miss shallow domes; widen mandatory field soil-auger buffer to >=500 m. WTD lift remains unverified without dipwells."
+    fallback_var: "Global Peatlands Map / PEATMAP peat extent (UNEP-WCMC, Global Peatlands Database). NOT SoilGrids 2.0: staged and measured on both peat AOIs, it gives the same 0-30 cm stock on and off mapped peat (Jambi 48 vs 49 t/ha) and about 1.0 g/cm3 bulk density on peat",
+    audit_impact: "screening_proxy: Global ~1 km peat edges miss shallow domes; widen mandatory field soil-auger buffer to >=500 m. WTD lift remains unverified without dipwells. SoilGrids is kept as a status-neutral diagnostic only (Ch 01, Ch 06)."
   },
   {
     domain: "3. 10-Yr Forest & Deforestation AD",
@@ -97,7 +97,7 @@ varMatrix = [
     ideal_var: "Stratified 1 m intertidal sediment cores (bulk density g/cm3, %OC, LOI/d13C allochthonous carbon fraction %) + seasonal porewater salinity logs (ppt, 18 ppt CH4 cliff)",
     idn_used: "Automated Gate-0 blocks VM0033 on Jambi (0.0 ha mapped mangrove; 35.4 km ± 5 km from the coast) and redirects coastal projects to Extension C",
     ken_used: "VM0033 v2.1 Eq. 33 soil default (1.46 t C/ha/yr, cover-gated), illustrative 25% allochthonous deduction, VM0033 Eq. 60 saline CH4 0.308 vs. IPCC Table 4.14 brackish 5.42 tCO2e/ha/yr (sensitivity)",
-    fallback_var: "Global Mangrove Watch v3 + Allen Coral Atlas seagrass + IPCC (2014) Wetlands Ch. 4 default factors (GlobalMangroveWatch.org, AllenCoralAtlas.org, IPCC)",
+    fallback_var: "Global Mangrove Watch v3 + Allen Coral Atlas seagrass + IPCC (2014) Wetlands Ch. 4 default factors (GlobalMangroveWatch.org, AllenCoralAtlas.org, IPCC). SoilGrids 2.0 is staged for context only: it excludes tidally exposed soils by definition",
     audit_impact: "screening_proxy: 70-85% of mangrove carbon sits belowground; ST-08-NO-SOIL-CORES-OR-SALINITY-LOGS stays FAIL until 1 m soil cores & salinity logs are collected."
   },
   {
@@ -208,10 +208,10 @@ Every bundled raster and vector is compressed (DEFLATE COGs with overviews, ZSTD
 
 ```{ojs}
 aoiBundles = [
-  {aoi: "Jambi (IDN, Ch 1-8)", mb: 33.69, mode: "Indonesia National + Global"},
-  {aoi: "Berau (IDN, Ext B)", mb: 29.50, mode: "Indonesia National + Global"},
-  {aoi: "Pulang Pisau (Ext A)", mb: 22.60, mode: "Indonesia National + Global"},
-  {aoi: "Kwale (Kenya, Ext C)", mb: 17.72, mode: "100% Open Global Only"}
+  {aoi: "Jambi (IDN, Ch 1-8)", mb: 33.95, mode: "Indonesia National + Global"},
+  {aoi: "Berau (IDN, Ext B)", mb: 29.78, mode: "Indonesia National + Global"},
+  {aoi: "Pulang Pisau (Ext A)", mb: 22.87, mode: "Indonesia National + Global"},
+  {aoi: "Kwale (Kenya, Ext C)", mb: 17.84, mode: "100% Open Global Only"}
 ]
 
 byDomJambi = Array.from(

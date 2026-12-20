@@ -1501,6 +1501,96 @@ def stage_local_firms_viirs(
     }
 
 
+SOILGRIDS_DEPTHS: tuple[str, ...] = ("0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm")
+SOILGRIDS_BANDS: tuple[str, ...] = (
+    "ocs_0-30cm_mean", "ocs_0-30cm_Q0.05", "ocs_0-30cm_Q0.95",
+    *(f"{p}_{d}_mean" for p in ("soc", "bdod", "cfvo") for d in SOILGRIDS_DEPTHS),
+)
+SOILGRIDS_NODATA = -32768
+
+
+def stage_local_soilgrids(
+    bbox_wgs84: list[float],
+    output_path: Path,
+    soilgrids_dir: Path | None,
+    metric_crs: str,
+    scale_m: float = 250.0,
+) -> dict[str, Any]:
+    """Clip ISRIC SoilGrids 2.0 (Poggio et al. 2021, doi:10.5194/soil-7-217-2021, CC BY 4.0) to the AOI box.
+
+    Bands (`SOILGRIDS_BANDS`, int16, ISRIC mapped units, nodata -32768):
+    - `ocs_0-30cm_mean`, `_Q0.05`, `_Q0.95`: organic carbon stock 0-30 cm, t/ha (90% prediction interval);
+    - `soc_<depth>_mean`: organic carbon content, dg/kg; `bdod_<depth>_mean`: bulk density of the fine
+      earth, cg/cm3; `cfvo_<depth>_mean`: coarse fragments, cm3/dm3, for the six standard depths.
+
+    Each band is read from the local VRT copy first, warped (nearest) onto a `scale_m` grid in `metric_crs`.
+    A band whose local tiles are missing is read from the GEE asset `projects/soilgrids-isric/<prop>_mean`
+    (means only; GEE has no quantiles), and a quantile band with no local tiles is left as nodata. The
+    source of every band is returned in `band_source`.
+    """
+    from rasterio.vrt import WarpedVRT
+    from rasterio.warp import reproject, transform_bounds
+
+    left, bottom, right, top = transform_bounds("EPSG:4326", metric_crs, *bbox_wgs84, densify_pts=21)
+    left, bottom = math.floor(left / scale_m) * scale_m, math.floor(bottom / scale_m) * scale_m
+    right, top = math.ceil(right / scale_m) * scale_m, math.ceil(top / scale_m) * scale_m
+    width, height = int(round((right - left) / scale_m)), int(round((top - bottom) / scale_m))
+    transform = rasterio.transform.from_origin(left, top, scale_m, scale_m)
+    stack = np.full((len(SOILGRIDS_BANDS), height, width), SOILGRIDS_NODATA, dtype=np.int16)
+    band_source: dict[str, str] = {}
+    ee = None
+    for i, band in enumerate(SOILGRIDS_BANDS):
+        prop = band.split("_", 1)[0]
+        vrt = Path(soilgrids_dir) / prop / f"{band}.vrt" if soilgrids_dir else None
+        if vrt is not None and vrt.exists():
+            try:
+                with rasterio.open(vrt) as src, WarpedVRT(
+                    src, crs=metric_crs, transform=transform, width=width, height=height,
+                    resampling=Resampling.nearest, src_nodata=src.nodata, nodata=SOILGRIDS_NODATA,
+                ) as v:
+                    stack[i] = v.read(1).astype(np.int16)
+                band_source[band] = f"local:{prop}/{band}.vrt"
+                continue
+            except rasterio.errors.RasterioIOError:
+                pass
+        if not band.endswith("_mean"):
+            band_source[band] = "missing (local tiles absent; GEE has no quantiles)"
+            continue
+        if ee is None:
+            ee = _init_ee()
+        asset = f"projects/soilgrids-isric/{prop}_mean"
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td) / "sg.tif"
+            _download_ee_image_to_cog(
+                ee.Image(asset).select([band]).unmask(SOILGRIDS_NODATA).toInt16(),
+                bbox_wgs84, tmp, scale=int(scale_m), crs=metric_crs, nodata=SOILGRIDS_NODATA,
+                resampling=Resampling.nearest,
+            )
+            with rasterio.open(tmp) as src:
+                dst = np.full((height, width), SOILGRIDS_NODATA, dtype=np.int16)
+                reproject(
+                    rasterio.band(src, 1), dst, dst_transform=transform, dst_crs=metric_crs,
+                    src_nodata=SOILGRIDS_NODATA, dst_nodata=SOILGRIDS_NODATA, resampling=Resampling.nearest,
+                )
+        stack[i] = dst
+        band_source[band] = f"GEE:{asset}"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    res = _write_tiled_cog(
+        stack, transform, metric_crs, output_path, nodata=SOILGRIDS_NODATA,
+        band_descriptions=list(SOILGRIDS_BANDS),
+        tags={
+            "source": "ISRIC SoilGrids 2.0 (Poggio et al. 2021, doi:10.5194/soil-7-217-2021)",
+            "license": "CC BY 4.0",
+            "units": "ocs t/ha; soc dg/kg; bdod cg/cm3; cfvo cm3/dm3",
+            "band_source": json.dumps(band_source),
+        },
+        resampling=Resampling.nearest,
+    )
+    res["band_source"] = band_source
+    res["valid_pixels"] = int((stack[0] != SOILGRIDS_NODATA).sum())
+    return res
+
+
 def stage_local_gmw_v4112(
     bbox_wgs84: list[float],
     output_path: Path,
@@ -2816,6 +2906,7 @@ def main(argv: list[str] | None = None) -> int:
             "local_gmw_v4112",
             "s3_chmv2_canopy",
             "local_firms_viirs",
+            "local_soilgrids",
             "gee_topography_gem15_copdem",
             "gee_climate_historical",
             "gee_climate_reference",
@@ -3144,6 +3235,18 @@ def main(argv: list[str] | None = None) -> int:
         provenance_overrides["firms_viirs_snpp_375m"] = (
             f"NASA FIRMS VIIRS S-NPP 375 m archive viirs-snpp_<year>_{country}.csv "
             f"({results['firms_viirs_snpp_375m']['years'][0]}-{results['firms_viirs_snpp_375m']['years'][1]}; AOI bbox)"
+        )
+
+    if "local_soilgrids" in selected:
+        sg_raw = (os.environ.get("VCS_LOCAL_SOILGRIDS_DIR") or "").strip()
+        results["soilgrids_v2"] = stage_local_soilgrids(
+            bbox, data_dir / "soil" / "soilgrids_v2.tif",
+            Path(sg_raw) if sg_raw else None, metric_crs=metric_crs,
+        )
+        n_local = sum(v.startswith("local") for v in results["soilgrids_v2"]["band_source"].values())
+        provenance_overrides["soilgrids_v2"] = (
+            f"ISRIC SoilGrids 2.0 250 m; {n_local} of {len(SOILGRIDS_BANDS)} bands from the local copy "
+            "(files.isric.org/soilgrids/latest/data), the rest from GEE projects/soilgrids-isric (see band_source tag)"
         )
 
     if "local_gmw_v4112" in selected:

@@ -181,6 +181,15 @@ withDownload(Plot.plot({
 
 ---
 
+**Side check, SoilGrids 2.0:**
+
+```{ojs}
+//| echo: false
+sg06 = m06.soilgrids_diagnostic
+```
+
+The global soil map [@poggio2021_soilgrids] cannot replace the peat maps here either. On mapped peat versus the rest of the box it gives 0-30 cm stocks of **${sg06.peat_vs_mineral.ocs_0_30cm_t_ha[0]} vs ${sg06.peat_vs_mineral.ocs_0_30cm_t_ha[1]} t/ha** and topsoil bulk density of **${sg06.peat_vs_mineral.bdod_0_5cm_g_cm3[0].toFixed(2)} vs ${sg06.peat_vs_mineral.bdod_0_5cm_g_cm3[1].toFixed(2)} g/cm³**, about ten times the `0.1 g/cm³` used for the Table 2.6 comparison below. Rebuilding the stock from its own layers gives **${sg06.consistency.median_ratio_layer_rebuilt_to_ocs}×** its published stock (correlation **${sg06.consistency.pearson_r}**). It is reported, not used.
+
 ## 3. Interactive `250 m` Pulang Pisau Peatland X-Ray Map
 
 Explore all **`8,722` AOI-clipped `250 m` cells** (`EPSG:32750`, peat-gated so non-peat mineral cells are labelled `Non_Peat_Mineral`) overlaid with the **Ex-Mega Rice drainage canals**, **`128` built `KSE` canal blocks** (green dots), **`7` PRIMS GWL station point locations without readings** (cyan), and the **4 synthetic diagnostic strata (`WRC-01`–`WRC-04`)**. Switch layers below and scroll/drag to zoom.

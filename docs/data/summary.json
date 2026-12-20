@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-20 13:31 UTC",
+  "generated_utc": "2026-12-20 14:27 UTC",
   "project": {
     "id": "IDN-JAMBI-ARR-PILOT-01",
     "name": "Muaro Jambi / Batanghari Mineral-Upland to Peat-Edge ARR dMRV Pilot",
@@ -53,15 +53,15 @@
     "nprt_future_horizon_end": 2065
   },
   "data_bundle": {
-    "total_size_mb": 33.6909,
+    "total_size_mb": 33.9505,
     "size_budget_mb": 35.0,
-    "file_count": 28
+    "file_count": 29
   },
   "modules": {
     "01_boundaries_eligibility": {
       "module_id": "01_boundaries_eligibility",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-20T11:04:31.699295+00:00",
+      "generated_at_utc": "2026-12-20T14:18:37.118100+00:00",
       "claim": {
         "compliance_level": "screening_proxy",
         "verra_clauses": [
@@ -80,12 +80,71 @@
           "peat_overlap_area_ha": 322.677,
           "excluded_peat_count": 2,
           "excluded_forest_count": 0,
-          "repaired_topology_count": 0
+          "repaired_topology_count": 0,
+          "soilgrids_diagnostic": {
+            "source": "ISRIC SoilGrids 2.0, 250 m (Poggio et al. 2021)",
+            "band_source": {
+              "ocs_0-30cm_mean": "GEE:projects/soilgrids-isric/ocs_mean",
+              "ocs_0-30cm_Q0.05": "missing (local tiles absent; GEE has no quantiles)",
+              "ocs_0-30cm_Q0.95": "missing (local tiles absent; GEE has no quantiles)",
+              "soc_0-5cm_mean": "local:soc/soc_0-5cm_mean.vrt",
+              "soc_5-15cm_mean": "local:soc/soc_5-15cm_mean.vrt",
+              "soc_15-30cm_mean": "local:soc/soc_15-30cm_mean.vrt",
+              "soc_30-60cm_mean": "local:soc/soc_30-60cm_mean.vrt",
+              "soc_60-100cm_mean": "local:soc/soc_60-100cm_mean.vrt",
+              "soc_100-200cm_mean": "local:soc/soc_100-200cm_mean.vrt",
+              "bdod_0-5cm_mean": "local:bdod/bdod_0-5cm_mean.vrt",
+              "bdod_5-15cm_mean": "local:bdod/bdod_5-15cm_mean.vrt",
+              "bdod_15-30cm_mean": "local:bdod/bdod_15-30cm_mean.vrt",
+              "bdod_30-60cm_mean": "local:bdod/bdod_30-60cm_mean.vrt",
+              "bdod_60-100cm_mean": "local:bdod/bdod_60-100cm_mean.vrt",
+              "bdod_100-200cm_mean": "local:bdod/bdod_100-200cm_mean.vrt",
+              "cfvo_0-5cm_mean": "local:cfvo/cfvo_0-5cm_mean.vrt",
+              "cfvo_5-15cm_mean": "local:cfvo/cfvo_5-15cm_mean.vrt",
+              "cfvo_15-30cm_mean": "local:cfvo/cfvo_15-30cm_mean.vrt",
+              "cfvo_30-60cm_mean": "local:cfvo/cfvo_30-60cm_mean.vrt",
+              "cfvo_60-100cm_mean": "local:cfvo/cfvo_60-100cm_mean.vrt",
+              "cfvo_100-200cm_mean": "local:cfvo/cfvo_100-200cm_mean.vrt"
+            },
+            "valid_pixels": 8531,
+            "aoi_median": {
+              "ocs_0_30cm_t_ha": 48.0,
+              "soc_0_5cm_g_kg": 232.0,
+              "bdod_0_5cm_g_cm3": 1.06,
+              "layer_rebuilt_stock_0_30cm_t_ha": 809.35
+            },
+            "consistency": {
+              "median_ratio_layer_rebuilt_to_ocs": 16.52,
+              "pearson_r": 0.034,
+              "formula": "sum over 0-5, 5-15, 15-30 cm of SOC(g/kg) x BD(g/cm3) x (1 - CF) x thickness(cm) x 0.1"
+            },
+            "peat_vs_mineral": {
+              "peat_pixels": 4958,
+              "mineral_pixels": 3952,
+              "soc_0_5cm_g_kg": [
+                250.1,
+                217.9
+              ],
+              "soc_30_60cm_g_kg": [
+                333.3,
+                307.1
+              ],
+              "bdod_0_5cm_g_cm3": [
+                1.06,
+                1.07
+              ],
+              "ocs_0_30cm_t_ha": [
+                48.0,
+                49.0
+              ],
+              "order": "[on mapped peat, off mapped peat]"
+            }
+          }
         },
         "assumptions": [
           "Area math computed strictly in EPSG:6933; edge distances & compactness computed in EPSG:32748.",
           "Peatland Screening Gate applied strictly (max_peat_overlap_pct=0.0%) using ['PRIMS_BRGM', 'KLHK_KHG'].",
-          "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification or VCS v5 KML/KMZ folder/attribute packaging.",
+          "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification. The VCS v5 KML/KMZ geolocation file is written by scripts/export_geolocation_kml.py after Modules 01 and 02 run.",
           "NOTE: Forest-history screening (rule=vm0047_v1_1_area_based) uses medium-resolution JRC TMF (forest = classes 1/2/4) and, if supplied, a land-cover managed-forest proxy; management records plus high-resolution interpretation (e.g., Planet NICFI) or field evidence are required for issuance-ready VM0047 audit."
         ]
       },
@@ -154,7 +213,7 @@
     "02_eo_biophysical": {
       "module_id": "02_eo_biophysical",
       "project_id": "IDN-JAMBI-ARR-PILOT-01",
-      "generated_at_utc": "2026-12-20T13:31:05.902207+00:00",
+      "generated_at_utc": "2026-12-20T14:03:45.360845+00:00",
       "claim": {
         "compliance_level": "screening_proxy",
         "verra_clauses": [
@@ -164,6 +223,35 @@
         ],
         "summary": "Matched 40 project plots to k=3 controls each without replacement (120 distinct controls from a pool of 2494; max post-match |SDM|=0.990). VM0047 Eqs. (A5)-(A8): dSI_wp=-0.00216, dSI_control=-0.023513, Z=1.1401, PB_t=1.0 (a_not_significant_pb_equals_1); benchmark status=computed. UNC_t (Eq. 28): not_computable_no_field_plots. Olofsson OA = 0.889 (unverified_synthetic_demo, diagnostic only).",
         "metrics": {
+          "si_reference_agreement": {
+            "method": "Spearman rank correlation on the ESA CCI Biomass ~100 m grid; SI and CHMv2 averaged onto it",
+            "si_layer": "si_2024",
+            "references": {
+              "agb": "ESA CCI Biomass v7 AGB_2024 (Mg/ha)",
+              "canopy_height": "Meta/WRI CHMv2 10 m mean (m)"
+            },
+            "caveat": "Both references are models, not direct measurements; this is not the VM0047 SI validation.",
+            "by_mask": {
+              "all": {
+                "n_cells": 56048,
+                "rho_si_agb": 0.405,
+                "rho_si_canopy_height": 0.093,
+                "rho_canopy_height_agb": 0.418
+              },
+              "mineral": {
+                "n_cells": 24587,
+                "rho_si_agb": 0.572,
+                "rho_si_canopy_height": 0.065,
+                "rho_canopy_height_agb": 0.455
+              },
+              "peat": {
+                "n_cells": 31461,
+                "rho_si_agb": 0.27,
+                "rho_si_canopy_height": 0.102,
+                "rho_canopy_height_agb": 0.433
+              }
+            }
+          },
           "n_project_matched": 40,
           "n_control_pool": 2494,
           "n_unique_controls_used": 120,

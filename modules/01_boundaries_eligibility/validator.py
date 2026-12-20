@@ -21,8 +21,9 @@ Implements the Adversarial Twin-Track contract for Module 01:
 NOTE:
 - Internal topology checks + authoritative PRIMS BRGM / KLHK peatland screening are tagged
   `audit_ready` strictly for *internal parcel geometry & national peatland screening*; formal
-  VCS v5 Registry submission still requires Registry cross-project overlap checks and Verra's
-  v5 KML/KMZ folder/attribute package.
+  VCS v5 Registry submission still requires Registry cross-project overlap checks. The KML/KMZ
+  geolocation file (folders, names and attribute tables of the Geolocation File Requirements v5.0)
+  is built from Module 01 and 02 outputs by `scripts/export_geolocation_kml.py`.
 - Whenever `GLOBAL_PEATMAP_FALLBACK` is used instead of PRIMS BRGM / KLHK KHG, OR whenever
   historical forest eligibility relies on medium-resolution satellite maps (JRC TMF / Hansen)
   without independent high-resolution visual interpretation or field evidence, `compliance_level`
@@ -690,8 +691,14 @@ def run_module_01(
     output_dir: Path | None = None,
     managed_forest_gdf: gpd.GeoDataFrame | None = None,
     eligibility_rule: str = "vm0047_v1_1_area_based",
+    soilgrids_raster_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute full Module 01 Twin-Track pipeline and optionally write validated outputs."""
+    """Execute full Module 01 Twin-Track pipeline and optionally write validated outputs.
+
+    `soilgrids_raster_path` (optional) adds a status-neutral SoilGrids 2.0 diagnostic to the claim metrics:
+    whether the global soil map separates the mapped PRIMS/KLHK peat from mineral soil, and whether its
+    0-30 cm stock agrees with the stock rebuilt from its own layers. It never changes eligibility.
+    """
     topo = validate_vcs_boundaries(
         parcels_gdf,
         equal_area_crs=equal_area_crs,
@@ -827,7 +834,7 @@ def run_module_01(
     assumptions = [
         f"Area math computed strictly in {equal_area_crs}; edge distances & compactness computed in {local_metric_crs}.",
         f"Peatland Screening Gate applied strictly (max_peat_overlap_pct={max_peat_overlap_pct}%) using {gate_summary['sources_checked']}.",
-        "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification or VCS v5 KML/KMZ folder/attribute packaging.",
+        "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification. The VCS v5 KML/KMZ geolocation file is written by scripts/export_geolocation_kml.py after Modules 01 and 02 run.",
     ]
     if used_global_peat_fallback:
         assumptions.append(
@@ -850,6 +857,14 @@ def run_module_01(
     if used_raster_proxy:
         summary_parts.append(f"excluded {excluded_forest_count} managed-forest/forest-history/NoData parcel(s)")
 
+    soilgrids_diag = None
+    if soilgrids_raster_path is not None and Path(soilgrids_raster_path).exists():
+        from vcsdmrv.soilgrids import soilgrids_diagnostic
+
+        peat_parts = [g.to_crs("EPSG:4326") for g in (prims_brgm_gdf, klhk_khg_gdf) if g is not None and not g.empty]
+        peat_union = gpd.GeoDataFrame(geometry=pd.concat([g.geometry for g in peat_parts]), crs="EPSG:4326") if peat_parts else None
+        soilgrids_diag = soilgrids_diagnostic(Path(soilgrids_raster_path), peat_gdf=peat_union)
+
     twin_track = build_twin_track_envelope(
         module_id="01_boundaries_eligibility",
         project_id=project_id,
@@ -864,6 +879,7 @@ def run_module_01(
             "excluded_peat_count": excluded_peat_count,
             "excluded_forest_count": excluded_forest_count,
             "repaired_topology_count": len(topo.repaired_parcel_ids),
+            **({"soilgrids_diagnostic": soilgrids_diag} if soilgrids_diag else {}),
         },
         assumptions=assumptions,
         stress_checks=all_stress_checks,
