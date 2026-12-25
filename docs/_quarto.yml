@@ -231,7 +231,7 @@ website:
   page-footer:
     left: |
       [License: MPL-2.0](https://github.com/bennyistanto/vcsfordmrv-playbook/blob/main/LICENSE) · [Not an official Verra product](/about/acknowledgements.qmd)<br>
-      Built on weekends by [Benny Istanto](https://benny.istan.to)
+      Built on weekends with ❤️ by [Benny Istanto](https://benny.istan.to)
     center: "Built with [Quarto](https://quarto.org/)"
     right:
       # Quarto drops `icon:` when the item also has text here, so the icon is inline HTML.
