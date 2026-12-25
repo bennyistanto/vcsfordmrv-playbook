@@ -1,6 +1,6 @@
 ---
-title: "Notebook 08: Jambi VM0033 Applicability Gate & CCB / SD VISta Analytics"
-subtitle: "Live executable Python walkthrough proving automated VM0033 coastal-applicability rejection on inland Jambi, followed by CCB Gold & SD VISta (SDG 1, 13, 15) village analytics across all 29 BPS PODES 2024 villages"
+title: "Notebook 08: Jambi VM0033 Applicability Check and Village Data"
+subtitle: "Why VM0033 does not apply in inland Jambi, and PODES 2024 data for 29 villages as input for CCB and SD VISta"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Completing Jambi's full 8-notebook package:** First we run **Module 08 in Gate-0 mode** on Jambi (KLHK land cover plus distance to the coast), showing `VM0033 v2.1` **fails closed** on mapped evidence (no mangrove or aquaculture ponds, about `35 km` inland, handing off to [Extension Notebook C - Kwale, Kenya](08-blue-carbon-code.qmd)). Then we execute **`CCB v3.1` & `SD VISta`** village vulnerability analytics across Jambi's **`29` real BPS PODES 2024 villages**! See [Chapter 08](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) for the interactive web story.
+The first step runs **Module 08** on Jambi. It stops at the applicability check, because the KLHK map shows no mangrove or aquaculture ponds and the AOI is about `35 km` from the coast. For a site with mangroves, see [Extension Notebook C - Kwale, Kenya](08-blue-carbon-code.qmd). The second step looks at the **`29` PODES 2024 villages** that a `CCB` or `SD VISta` assessment would start from. See [Chapter 08](../jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd) for the interactive page.
 :::
 
-## Step 1 - Automated `VM0033 v2.1` Coastal/Tidal Applicability Gate on Jambi
+## Step 1 - `VM0033 v2.1` Applicability Check
 
 ```{python}
 from pathlib import Path
@@ -35,7 +35,7 @@ with rasterio.open(REPO_ROOT / "data" / "topography" / "gem15_copdem_fused.tif")
     dtm = src.read(1).astype("float32")
     valid_m = dtm[(dtm != src.nodata) & np.isfinite(dtm)] * 0.1
 
-# Run the real Module 08 in Gate-0 mode (config/projects/jambi_vm0033_gate.yaml); no web export from the notebook
+# Run Module 08 in Gate-0 mode (config/projects/jambi_vm0033_gate.yaml); no web export from the notebook
 import importlib
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -50,7 +50,7 @@ gate_report = pd.DataFrame([
     {"gate_check": "KLHK 2024 aquaculture ponds (20094)", "jambi_observed": f"{gate['aquaculture_pond_ha']:.1f} ha", "vm0033_status": "FAIL" if gate["aquaculture_pond_ha"] == 0 else "PASS"},
     {"gate_check": "Distance to coast", "jambi_observed": f"{gate['coast_distance_km']:.1f} km (+/- {gate['coast_tolerance_km']:.0f} km)", "vm0033_status": f"rule: block beyond {gate['min_coast_distance_km_rule']:.0f} km"},
     {"gate_check": "GEM-15 elevation (EGM2008), context only", "jambi_observed": f"{np.nanmin(valid_m):.1f} m to {np.nanmax(valid_m):.1f} m", "vm0033_status": "NOT DECISIVE"},
-    {"gate_check": "Gate 0 outcome", "jambi_observed": gate["outcome"], "vm0033_status": "REDIRECT -> Extension C (Kenya)"},
+    {"gate_check": "Gate 0 outcome", "jambi_observed": gate["outcome"], "vm0033_status": "see Extension C (Kenya)"},
 ])
 display(gate_report)
 pd.DataFrame(rep["claim"]["metrics"]["landcover_by_class"])
@@ -58,7 +58,7 @@ pd.DataFrame(rep["claim"]["metrics"]["landcover_by_class"])
 
 ---
 
-## Step 2 - `CCB Gold` & `SD VISta` (`SDG 1, 13, 15`) Village Analytics Across Jambi's 29 PODES Villages
+## Step 2 - Village Data from PODES 2024
 
 ```{python}
 podes = gpd.read_parquet(REPO_ROOT / "data" / "socio" / "bps_podes_2024_desa.parquet")
@@ -71,12 +71,12 @@ core["karhutla"] = core["karhutla_occurred_2023_2024"].fillna(False).astype(bool
 
 print(f"Matched Jambi Core Villages : {len(core)}")
 print(f"Flooded 2023-24 (SDG 13)    : {int(core['flood'].sum())} / {len(core)} villages")
-print(f"Customary / TKD (CCB FPIC)  : {int(core['tkd'].sum())} / {len(core)} villages")
+print(f"Village or customary land   : {int(core['tkd'].sum())} / {len(core)} villages")
 print(f"2023 SKTM Poverty (SDG 1)   : {int(core['sktm'].sum()):,} certificates")
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.8))
 
-# Panel 1: Choropleth of 29 villages colored by SKTM poverty burden + flood hatch
+# Panel 1: villages by number of SKTM certificates, flooded villages outlined
 core_m = core.to_crs("EPSG:32748")
 core_m.plot(column="sktm", ax=ax1, cmap="YlOrRd", edgecolor="#334155", linewidth=0.7, legend=True,
             legend_kwds={"label": "2023 SKTM Poverty Letters", "shrink": 0.78})
@@ -84,13 +84,13 @@ core_m[core_m["flood"]].boundary.plot(ax=ax1, color="#0284c7", linewidth=1.6)
 ax1.set_title("Jambi 29 Villages: SKTM Poverty (Fill) & 2023–24 Floods (Blue Outline)", fontweight="bold", fontsize=9)
 ax1.set_xticks([]); ax1.set_yticks([])
 
-# Panel 2: Top 12 priority villages for SD VISta & CCB participatory benefit-sharing
+# Panel 2: the 12 villages with the most poverty certificates
 top12 = core.sort_values("sktm", ascending=True).tail(12)
 colors = ["#b91c1c" if fl else "#2d6a4f" for fl in top12["flood"]]
 name_col = "desa_name" if "desa_name" in top12.columns else top12.columns[0]
 ax2.barh(top12[name_col], top12["sktm"], color=colors)
 ax2.set_xlabel("2023 SKTM Poverty Certificates (SDG 1 Proxy)")
-ax2.set_title("Top 12 SD VISta / CCB Priority Villages (Red = Flooded 2023–24)", fontweight="bold", fontsize=9)
+ax2.set_title("12 Villages with Most SKTM (Red = Flooded 2023–24)", fontweight="bold", fontsize=9)
 ax2.grid(axis="x", linestyle="--", alpha=0.35)
 
 plt.tight_layout()
@@ -99,5 +99,5 @@ plt.show()
 core[[name_col, "sktm", "flood", "tkd", "karhutla"]].sort_values("sktm", ascending=False).head(10)
 ```
 
-**See live `VM0033 v2.1` execution on real intertidal mangroves:** [Extension Notebook C - Kwale / Gazi Bay, Kenya](08-blue-carbon-code.qmd)  
-**Next up (flagship complete):** [Extension Notebook A - Central Kalimantan Peatland WRC & CCB](06-peatland-wrc-code.qmd)
+**`VM0033 v2.1` on a site with mangroves:** [Extension Notebook C - Kwale / Gazi Bay, Kenya](08-blue-carbon-code.qmd)  
+**Next:** [Extension Notebook A - Central Kalimantan Peatland WRC & CCB](06-peatland-wrc-code.qmd)

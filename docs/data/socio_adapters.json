@@ -141,7 +141,7 @@
     "project_id": "IDN-JAMBI-ARR-PILOT-01",
     "compliance_level": "forensic_signal",
     "surrounding_frontier_sensitivity": {
-      "methodology_framing": "Surrounding-frontier spatial forensic proxy (and v2 VMD0055 REDD+ leakage-belt hook); does NOT replace VMD0054 foregone-production household surveys inside the project area.",
+      "methodology_framing": "Screening proxy for the area around the parcels (could also serve a VMD0055 REDD+ leakage belt); does not replace VMD0054 foregone-production household surveys inside the project area.",
       "distance_proxy_note": "Belt road/waterway distances use the Crofton/Poisson-line-process mean-distance proxy (500 m / density_km_per_km2, capped at 25 km).",
       "nominal_radius_m": 5000,
       "nominal_belt": {

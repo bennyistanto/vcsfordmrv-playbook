@@ -1,6 +1,6 @@
 ---
-title: "Notebook 05: 250 m Grid, Conflict Scoring & SHA-256 Lineage"
-subtitle: "Live executable Python walkthrough of 50 m → 250 m sub-grid triangulation, orthogonal EO × Climate × Socio conflict scoring, non-compensatory red-line gating, 30-plot VVB field sampling, and cryptographic audit lineage"
+title: "Notebook 05: The 250 m Grid, Field Plan and Checksums"
+subtitle: "The 250 m grid, conflict scores for three domains, priority tiers, the 30-plot VVB field plan, and checksum verification"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,12 +9,12 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Inspect the full **8,910-cell × 77-attribute** canonical `250 m` forensic grid produced by Module 05, plot all three orthogonal domain conflict surfaces (`EO`, `Climate/Fire`, `Socio/Safeguards`), prove with a live assertion that **zero red-line cells leak into Low Priority (`P3`)**, map the **30-plot VVB field-verification plan**, and cryptographically verify upstream SHA-256 lineage! For the narrative verdict, see [Case Study Ch 05](../05-audit-package.qmd).
+This notebook reads the `250 m` grid from Module 05 (**8,910 cells, 78 columns**), maps the three conflict scores (`EO`, `Climate/Fire`, `Socio/Safeguards`), checks that no cell with a red-line issue is in the lowest priority tier, maps the **30-plot VVB field plan**, and verifies the checksums of the earlier reports. The results are explained in [Chapter 05](../05-audit-package.qmd).
 :::
 
-## Step 1 - Load the Canonical `250 m` Forensic Grid (`8,910 × 77`)
+## Step 1 - Load the `250 m` Grid
 
-Modules 01–04 always perform Verra legal accounting at native resolution. Module 05 then builds a `50 m` internal sub-grid (`5 × 5 = 25` sub-cells per `250 m` cell in `EPSG:32748`) to fuse **EO, Climate/Fire, Socio/Tenure, and BPS PODES 2024** cleanly without sloppy nearest-neighbor distortion:
+Modules 01–04 compute areas and statistics on the original data. Module 05 then builds a `50 m` internal sub-grid (`5 × 5 = 25` sub-cells per `250 m` cell in `EPSG:32748`) to summarise the satellite, climate, fire, tenure and village data in each cell:
 
 ```{python}
 from pathlib import Path
@@ -40,7 +40,7 @@ samples = gpd.read_parquet(REPO_ROOT / "outputs" / "05_triangulation_audit" / "v
 parcels = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson").to_crs(grid.crs)
 
 print(f"Grid dimensions : {grid.shape[0]:,} cells × {grid.shape[1]} attributes ({grid.crs})")
-print(f"VVB field plots : {len(samples)} targeted verification plots")
+print(f"VVB field plots : {len(samples)} verification plots")
 print("Priority tiers  :", grid["vvb_priority_tier"].value_counts().to_dict())
 
 grid[[
@@ -51,9 +51,9 @@ grid[[
 
 ---
 
-## Step 2 - Orthogonal `EO × Climate × Socio` Conflict Surfaces
+## Step 2 - Three Conflict Scores
 
-Instead of throwing everything into an opaque black-box score, Module 05 preserves **three orthogonal domain scores** (`[0, 1]`) so an auditor can immediately see *which* evidence stream triggered a red flag at every `6.25 ha` cell:
+Module 05 keeps **three separate scores** (`0` to `1`), so an auditor can see which domain caused a flag in each `6.25 ha` cell:
 
 ```{python}
 # Rasterize cell scores into a fast 2D matrix using (row, col)
@@ -79,12 +79,12 @@ for ax, col, title, cmap in [
     ax.set_title(title, fontweight="bold", fontsize=9.5)
     ax.set_xticks([]); ax.set_yticks([])
 
-plt.suptitle("Three Orthogonal Conflict Surfaces Across the 250 m Jambi Audit Grid", fontsize=12, fontweight="bold", y=0.99)
+plt.suptitle("Conflict Scores on the 250 m Jambi Grid", fontsize=12, fontweight="bold", y=0.99)
 plt.tight_layout()
 plt.show()
 ```
 
-Before locking the final `P1 / P2 / P3` priority strata, Module 05 runs a **Weight-Perturbation Sensitivity Stress-Test (`ST-05-WEIGHT-SENSITIVITY`)** across all `3,770` mineral cells, comparing equal weights (`33/33/34`) against EO-heavy, Climate-heavy, and Socio-heavy schemes:
+Module 05 also tests how the ranking of the `3,770` mineral cells changes with the weights (`ST-05-WEIGHT-RANKING-SENSITIVITY`). It compares equal weights with EO-heavy, climate-heavy and socio-heavy weights:
 
 ```{python}
 m05_tmp = json.loads((REPO_ROOT / "outputs" / "05_triangulation_audit" / "twin_track_report.json").read_text(encoding="utf-8"))
@@ -105,8 +105,8 @@ for i in range(len(schemes)):
     ax1.text(i + w/2, jacs[i] + 0.02, f"{jacs[i]:.2f}", ha="center", fontsize=8.5, fontweight="bold")
 ax1.set_xticks(x); ax1.set_xticklabels(schemes, fontsize=8.5)
 ax1.set_ylim(0, 1.15)
-ax1.set_ylabel("Stability Index [0-1]")
-ax1.set_title("Weight Sensitivity: Rank Correlation vs. Top-10% Turnover", fontweight="bold", fontsize=9.5)
+ax1.set_ylabel("Agreement [0-1]")
+ax1.set_title("Rank Correlation and Top-10% Overlap by Weights", fontweight="bold", fontsize=9.5)
 ax1.legend(fontsize=8)
 ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
@@ -114,8 +114,8 @@ ax2.bar(schemes, flips, color="#d97706", width=0.48)
 for i, v in enumerate(flips):
     ax2.text(i, v + 0.3, f"{v:.1f}%", ha="center", fontsize=8.5, fontweight="bold")
 ax2.set_ylim(0, max(flips) * 1.3)
-ax2.set_ylabel("Mineral Cells Flipping P1 Tier (%)")
-ax2.set_title("P1 Critical Tier Flip Rate Under Weight Perturbation", fontweight="bold", fontsize=9.5)
+ax2.set_ylabel("Mineral Cells (%)")
+ax2.set_title("Cells That Enter or Leave P1 When Weights Change", fontweight="bold", fontsize=9.5)
 ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
 plt.tight_layout()
@@ -124,21 +124,22 @@ plt.show()
 
 ---
 
-## Step 3 - Non-Compensatory Red-Line Gate & 30-Plot VVB Field Sampling Map
+## Step 3 - Red-Line Rule and the 30-Plot Field Map
 
-A classic weakness of weighted averages is **compensatory dilution** (e.g., a cell sitting on `100%` deep peat with zero EO conflict averaging down to "Low Risk"). Module 05 enforces a **non-compensatory red-line gate**: any cell triggering a severe single-domain red line (`peat`, `burn scar`, `statutory protection/SK conflict`, or `cross-domain contradiction`) is **blocked from ever entering `P3 (Low Priority)`**. Let's prove that with a live Python assertion and plot the final **Priority Strata + 30 VVB Verification Plots**:
+A weighted average can hide a severe issue in one domain (for example, `100%` peat with no satellite conflict). Module 05 therefore applies a rule: a cell with a severe issue in any single domain (peat, burn scar, protected forest or SK overlap, or a cross-domain contradiction) cannot be placed in `P3`. The cell checks this and maps the **priority tiers and the 30 field plots**:
 
 ```{python}
-# Non-compensatory safety proof: zero red-line cells may leak into P3_Low
+# Check: no cell with a single-domain red line is in P3
 leaked_p3 = grid[(grid["single_domain_redline_flag"]) & (grid["vvb_priority_tier"].str.startswith("P3"))]
-print(f"Total single-domain red-line cells : {int(grid['single_domain_redline_flag'].sum()):,}")
-print(f"Red-line cells leaked into P3_Low  : {len(leaked_p3)}  (MUST BE 0!)")
-assert len(leaked_p3) == 0, "Non-compensatory red-line gate violated!"
+print(f"Cells with a red-line issue : {int(grid['single_domain_redline_flag'].sum()):,}")
+print(f"Of these, in tier P3        : {len(leaked_p3)}  (expected 0)")
+assert len(leaked_p3) == 0, "A red-line cell is in tier P3"
 
-# Encode priority tiers for crisp categorical mapping
-tier_map = {"P1_Critical": 2, "P2_Elevated": 1, "P3_Standard": 0}
+# Encode the priority tiers for the map
+tier_map = {"EXCLUDED_PEAT": 0, "P3_ROUTINE": 1, "P2_ELEVATED": 2, "P1_CRITICAL": 3}
 tier_arr = np.full((n_rows, n_cols), np.nan)
-tier_codes = grid["vvb_priority_tier"].map(lambda s: 2 if "P1" in str(s) else (1 if "P2" in str(s) else 0))
+tier_codes = grid["vvb_priority_tier"].map(tier_map)
+assert tier_codes.notna().all(), "Unknown priority tier"
 tier_arr[grid["row"].values, grid["col"].values] = tier_codes.values
 
 from matplotlib.colors import ListedColormap
@@ -146,41 +147,42 @@ from matplotlib.patches import Patch
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 5.2), gridspec_kw={"width_ratios": [1.25, 1.0]})
 
-cmap_p = ListedColormap(["#15803d", "#f59e0b", "#b91c1c"])
-ax1.imshow(tier_arr, extent=ext, cmap=cmap_p, vmin=0, vmax=2, origin="upper")
+cmap_p = ListedColormap(["#d6c3a5", "#15803d", "#f59e0b", "#b91c1c"])
+ax1.imshow(tier_arr, extent=ext, cmap=cmap_p, vmin=0, vmax=3, origin="upper")
 parcels.boundary.plot(ax=ax1, color="#0f172a", linewidth=2.0)
 samples.plot(ax=ax1, color="#0ea5e9", edgecolor="black", markersize=36, zorder=5, label="30 VVB Field Plots")
 for _, r in parcels.iterrows():
     c = r.geometry.centroid
     ax1.text(c.x, c.y, r["unit_id"].replace("JAMBI-", ""), ha="center", va="center", fontsize=7.5, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.88, edgecolor="none"))
-ax1.set_title("VVB Priority Strata (P1/P2/P3) + 30 Targeted Field Plots", fontweight="bold", fontsize=9.8)
+ax1.set_title("Priority Tiers and the 30 Field Plots", fontweight="bold", fontsize=9.8)
 ax1.set_xticks([]); ax1.set_yticks([])
 ax1.legend(
     handles=[
-        Patch(facecolor="#b91c1c", label="P1 Critical (Red-Line / High Conflict)"),
-        Patch(facecolor="#f59e0b", label="P2 Elevated (Targeted Check)"),
-        Patch(facecolor="#15803d", label="P3 Standard (Baseline Audit)"),
+        Patch(facecolor="#b91c1c", label="P1 Critical"),
+        Patch(facecolor="#f59e0b", label="P2 Elevated"),
+        Patch(facecolor="#15803d", label="P3 Routine"),
+        Patch(facecolor="#d6c3a5", label="Excluded peat"),
         plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#0ea5e9", markeredgecolor="black", markersize=7, label="30 VVB Field Plots"),
     ],
     loc="lower right", fontsize=7.5, framealpha=0.92,
 )
 
-# Right panel: Primary Conflict Drivers across P1 & P2 cells
+# Right panel: main conflict driver, all cells
 drivers = grid["primary_conflict_driver"].value_counts().head(8)
 ax2.barh(drivers.index[::-1], drivers.values[::-1], color="#334155")
 for i, v in enumerate(drivers.values[::-1]):
     ax2.text(v + 60, i, f"{v:,}", va="center", fontsize=8)
 ax2.set_xlim(0, drivers.values.max() * 1.18)
 ax2.set_xlabel("250 m Grid Cell Count")
-ax2.set_title("Dominant Conflict Drivers Across Landscape", fontweight="bold", fontsize=9.8)
+ax2.set_title("Main Conflict Driver per Cell", fontweight="bold", fontsize=9.8)
 ax2.grid(axis="x", linestyle="--", alpha=0.35)
 
 plt.tight_layout()
 plt.show()
 ```
 
-Let's preview the first 8 plots of the **30-plot VVB Field Sampling Plan** (notice every plot carries its exact `priority_tier`, `inclusion_probability` for Horvitz-Thompson unbiased design inference, and `primary_conflict_driver`):
+The first 8 plots of the field plan. The `inclusion_probability` is nominal: plots are chosen with a minimum spacing and on purpose for some roles, so it does not support an unbiased (Horvitz-Thompson) estimate:
 
 ```{python}
 samples[[
@@ -191,11 +193,11 @@ samples[[
 
 ---
 
-## Step 4 - Unified VVB Finding Register (`CAR` / `CL` / `FAR`) & Cryptographic SHA-256 Lineage
+## Step 4 - Finding Register (`CAR` / `CL` / `FAR`) and Checksums
 
-Every audit package concludes with two verification artifacts aligned with **Verra VCS v5** [@verra_vcs_v5]:
-1. **`vvb_finding_register.json`** - rolls up every upstream Module `01`–`05` check into formal VVB **Corrective Action Requests (`CAR`)**, **Clarification Requests (`CL`)**, and **Forward Action Requests (`FAR`)**.
-2. **`audit_manifest.json`** - records exact git commit SHA, software versions, runtime parameters, and **SHA-256 checksums** for every input and upstream report so any auditor can verify zero silent tampering!
+Module 05 writes two files for the auditor:
+1. **`vvb_finding_register.json`** - lists the open checks from Modules `01`–`04` as VVB **Corrective Action Requests (`CAR`)**, **Clarification Requests (`CL`)**, and **Forward Action Requests (`FAR`)**.
+2. **`audit_manifest.json`** - records exact git commit SHA, software versions, runtime parameters, and **SHA-256 checksums** for the inputs and upstream reports, so a changed file can be detected.
 
 ```{python}
 reg = json.loads((REPO_ROOT / "outputs" / "05_triangulation_audit" / "vvb_finding_register.json").read_text(encoding="utf-8"))
@@ -204,7 +206,7 @@ m05_rep = json.loads((REPO_ROOT / "outputs" / "05_triangulation_audit" / "twin_t
 
 validate_against_schema(m05_rep, "stress_test_schema.json")
 
-# Re-verify live SHA-256 hashes of all upstream Twin-Track reports recorded in audit_manifest.json
+# Recompute the SHA-256 of each upstream report recorded in audit_manifest.json
 lineage_rows = []
 for mod_id, info in am["upstream_modules"]["report_checksums"].items():
     rel_p = info["report_path"]
@@ -238,7 +240,7 @@ pd.DataFrame([
 ])
 ```
 
-**Run full Module 05 CLI:** `python -m modules.05_triangulation_audit.run --config config/project_template.yaml`  
-**Explore the interactive web verdict:** [Case Study Ch 05 - The VVB Verdict & 30-Plot Field Plan](../05-audit-package.qmd).
+**Run Module 05:** `python -m modules.05_triangulation_audit.run --config config/project_template.yaml`  
+**Interactive page:** [Chapter 05 - Combined Audit and 30-Plot Field Plan](../05-audit-package.qmd).
 
-**Next up:** [Notebook 06 - Jambi Peatland Rewetting (VM0007 WRC & CCB)](jambi-06-peatland-wrc-code.qmd)
+**Next:** [Notebook 06 - Jambi Peatland Rewetting (VM0007 WRC & CCB)](jambi-06-peatland-wrc-code.qmd)

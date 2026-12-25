@@ -557,7 +557,7 @@ def build_canonical_audit_grid_250m(
     )
     eo_height_diff_m = np.abs(gem15_ndsm_m - meta_ch_m).astype(np.float32)
 
-    # KLHK 2024 land-cover fractions (strictly dissolved unions — zero double-counting of class 2010!)
+    # KLHK 2024 land-cover fractions (dissolved unions, so class 2010 is not counted twice)
     klhk_2024_code = np.zeros(coarse_shape, dtype=np.int32)
     monoculture_pct = np.zeros(coarse_shape, dtype=np.float32)
     managed_forest_proxy_pct = np.zeros(coarse_shape, dtype=np.float32)
@@ -626,7 +626,7 @@ def build_canonical_audit_grid_250m(
             sub_factor=sub_factor,
         )
 
-    # --- Domain 3: Climate & Fire Spatial Forensics (PRIMS Burn Scars + Padded Canal & Peat-Edge EDT) ---
+    # --- Domain 3: Climate and Fire (PRIMS Burn Scars + Padded Canal & Peat-Edge EDT) ---
     burnscar_m = None
     concession_m = None
     canal_m = None
@@ -1088,7 +1088,7 @@ def build_canonical_audit_grid_250m(
         "crs_export": "EPSG:4326",
         "cell_size_m": float(cell_size_m),
         "nominal_utm_cell_area_ha": round((cell_size_m * cell_size_m) / 10_000.0, 4),
-        "area_note": "Nominal UTM cell area (~0.03% conformal distortion vs EPSG:6933 at Jambi); non-accounting forensic grid.",
+        "area_note": "Nominal UTM cell area (~0.03% conformal distortion vs EPSG:6933 at Jambi); not used for accounting.",
         "sub_factor": int(sub_factor),
         "nx": int(nx),
         "ny": int(ny),

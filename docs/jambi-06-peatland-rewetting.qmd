@@ -1,6 +1,6 @@
 ---
-title: "Chapter 06: Peatland Rewetting (VM0007 v1.8 WRC) & CCB - Jambi Londerang"
-subtitle: "Flipping Jambi's 56.2% Excluded Batanghari Peat (KHG Sungai Batanghari - Sungai Kampeh and Sungai Mendahara - Sungai Batanghari) into a Rewetting & CCB v3.1 Screening Case Using Zero Extra Datasets"
+title: "Chapter 06: Peatland Rewetting (VM0007 v1.8 WRC) and CCB - Jambi"
+subtitle: "A rewetting and CCB v3.1 screen on the 56.2% of the Jambi AOI that Chapter 01 excluded as peat (KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari)"
 sidebar: cases
 ---
 
@@ -27,19 +27,19 @@ fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {mi
 ```
 
 ::: {.story-hook}
-**Answering Chapter 01's cliffhanger right inside Jambi:** In [Chapter 01](01-boundaries-and-eligibility.qmd), our Peatland Screening Gate excluded **`56–58%`** of our Jambi AOI because mineral-soil `VM0047` ARR cannot credit organic peatlands. Now we flip that exact excluded eastern peat dome (**KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari**) into a **Verra VCS v5 `VM0007` v1.8 (WRC-RWE: `VMD0042` v1.1 `BL-PEAT` / `VMD0046` v1.1 `M-PEAT`) + `CCB v3.1`** screening audit, running the same Python module on Jambi's existing `data/` bundle with **no extra files**.
+[Chapter 01](01-boundaries-and-eligibility.qmd) excluded peat from tree planting, because `VM0047` on mineral soil cannot credit peatland. Mapped peat covers **`56.2%`** of the Jambi AOI. This chapter asks what that peat could offer under a different methodology: rewetting drained peat under **`VM0007` v1.8** (WRC-RWE, with `VMD0042` v1.1 `BL-PEAT` and `VMD0046` v1.1 `M-PEAT`), with a **`CCB v3.1`** community screen. The peat lies in the east of the AOI, in KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari. Module 06 is the same code used for Central Kalimantan, and all its inputs are in the Jambi `data/` folder.
 :::
 
 ::: {.callout-important}
-**Verra Methodological Scope & Proxy-Honesty Notice (`screening_proxy`):**
+**Scope and limits (`screening_proxy`):**
 
-* **Why `VM0007`, NOT `VM0036`:** Under Verra VCS, `VM0036` applies to *temperate* drained peatlands [@verra_vm0036]; *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) WRC-RWE modules [@verra_vm0007_wrc]. Verra is developing a replacement, the Methodology for Tropical Peatland Conservation and Restoration (development ID `M0252`, at Step 2, Concept Note, as of 20 December 2026), which will replace the `VM0007` peat modules once completed [@verra_m0252]. A land-cover pre-screen of the v1.8 Sect. 4.3 rewetting conditions (wording as read in the 2026-12-19 audit) finds no mapped forest on the rewetted peat but `87.7%` under estate crops or farming in 2024, so abandonment or non-displacement (Sect. 4.3.2(13)) must be shown before stand-alone rewetting applies.
+* **Why `VM0007` and not `VM0036`:** Under Verra VCS, `VM0036` applies to *temperate* drained peatlands [@verra_vm0036]; *tropical* peatland rewetting anchors on **`VM0007` v1.8** (active since 4 June 2024) WRC-RWE modules [@verra_vm0007_wrc]. Verra is developing a replacement, the Methodology for Tropical Peatland Conservation and Restoration (development ID `M0252`, at Step 2, Concept Note, as of 20 December 2026), which will replace the `VM0007` peat modules once completed [@verra_m0252]. A land-cover pre-screen of the v1.8 Sect. 4.3 rewetting conditions (wording as read in the 2026-12-19 audit) finds no mapped forest on the rewetted peat but `87.7%` under estate crops or farming in 2024, so abandonment or non-displacement (Sect. 4.3.2(13)) must be shown before stand-alone rewetting applies.
 * **The four strata are synthetic** hand-drawn boxes chosen to exercise the stress tests, not project parcels.
 * **Baseline class and Hooijer:** the baseline mix comes from KLHK 2024 land cover on the rewetted peat, mapped to IPCC Table 2.1 classes (estate crops, `Perkebunan`, as oil palm, the lowest plantation factor; water and settlement as no avoided emission); Hooijer et al. (2010) [@hooijer2010] is applied only to the hectares inside its fitted domain (agricultural land, water table deeper than 0.3 m), with Hooijer's shrubland baseline water table (`0.33 m`) kept as an unrevised assumption.
-* **Built blocks exist, but few work on paper:** PRIMS BRGM maps `44` built `R1.2 KSE` canal blocks (2021 and 2024) inside the Jambi AOI. Their SISFO field checks rate `22` as good, never checked `11`, and record `11` as missing ("belum ada sekat") or not holding water. The playbook drops those `11` from rewetting coverage. A further `2,002` blocks from the 2017 to 2018 BRGM plan are mapped but unbuilt, so they are a scenario, never evidence. No groundwater-level station sits inside the AOI (the nearest is `3.2 km` away), so no mapped block is backed by a water-table record. Counts from PRIMS layers staged on 2026-12-19 (`data/peatland/peat_rewetting_infra.parquet`).
+* **Built blocks exist, but few work on paper:** PRIMS BRGM maps `44` built `R1.2 KSE` canal blocks (2021 and 2024) inside the Jambi AOI. Their SISFO field checks rate `22` as good, never checked `11`, and record `11` as missing ("belum ada sekat") or not holding water. The playbook drops those `11` from rewetting coverage. A further `2,002` blocks from the 2017 to 2018 BRGM plan are mapped but not built, so they are used only as a scenario. No groundwater-level station sits inside the AOI (the nearest is `3.2 km` away), so no mapped block is backed by a water-table record. Counts from PRIMS layers staged on 2026-12-19 (`data/peatland/peat_rewetting_infra.parquet`).
 :::
 
-## 1. Jambi's Londerang Peat Dome: `3×` Denser Canals, Shallower Peat
+## 1. Peat Depth and Drainage Canals in the Jambi AOI
 
 ```{ojs}
 html`<div class="kpi-grid">
@@ -49,11 +49,11 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card danger">
     <div class="kpi-val">${Math.round(aoi.aoi_canal_length_km).toLocaleString()} km Canals</div>
-    <div class="kpi-lbl">${aoi.aoi_canal_density_km_per_km2} km/km² drainage density (&gt;3× Central Kalimantan Block C!)</div>
+    <div class="kpi-lbl">${aoi.aoi_canal_density_km_per_km2} km/km² drainage density (more than 3 times Central Kalimantan Block C)</div>
   </div>
   <div class="kpi-card warn">
     <div class="kpi-val">${Math.round(aoi.aoi_drained_peat_ha).toLocaleString()} ha Drained</div>
-    <div class="kpi-lbl">${aoi.aoi_drained_peat_share_pct}% of Jambi peat within 500 m of canals • ${aoi.unblocked_drained_share_pct}% still unblocked</div>
+    <div class="kpi-lbl">${aoi.aoi_drained_peat_share_pct}% of Jambi peat within 500 m of canals • ${aoi.unblocked_drained_share_pct}% not near a working block</div>
   </div>
   <div class="kpi-card">
     <div class="kpi-val">${aoi.kse_mapped_total} KSE • ${aoi.kse_field_failed_total} failed</div>
@@ -88,9 +88,9 @@ withDownload(Plot.plot({
 
 ---
 
-## 2. Intermediate Stage A: Hydrological Drainage Funnel & Multi-Sensor EO Wetness (`HLS` + `Sentinel-1`)
+## 2. Stage A: How Much Peat Is Drained, and Satellite Wetness
 
-In `VM0007` peatland rewetting, crediting never applies to the whole AOI or even all mapped peat. We must pass through a strict equal-area (`EPSG:6933`) hydrological funnel (`AOI → Mapped Organic Peat → Drained Peat within 500 m of Canals → Rewetted within 750 m of Built KSE Blocks that pass field checks`; planned blocks shown as a scenario only) and check whether satellite optical moisture (**HLS `NDMI`**, comparing the `2023` El Niño dry season vs. `2024` wet recovery) and radar backscatter (**Sentinel-1 `VH`**) corroborate drainage stress across our 4 synthetic diagnostic strata:
+Only part of the mapped peat counts for rewetting. The left chart narrows the area step by step in an equal-area projection (`EPSG:6933`): the whole AOI, mapped peat, drained peat within 500 m of a canal, and drained peat within 750 m of a built canal block that did not fail its field check. Planned blocks appear only as a scenario. The right chart shows satellite moisture (**HLS `NDMI`**) for the four synthetic strata in the 2023 El Niño dry season and in 2024. The table in the next section adds Sentinel-1 `VH` backscatter.
 
 ```{ojs}
 jwFunnel = [
@@ -132,9 +132,9 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 
 ---
 
-## 3. Intermediate Stage B: 26-Year Fire Replay, 40-Year CMIP6 Heat Risk & Four-Stratum Audit Table
+## 3. Stage B: Fire History, Future Heat and the Four Strata
 
-Because peat oxidation savings are fragile against fires, we evaluate **26 years of historical MODIS burned area** (`2000` to `2025`) alongside **40-year CMIP6 extreme-heat days (`HD35`)** and our four-stratum equal-area audit table before running the rewetting simulator:
+Fire can release the carbon that rewetting keeps in the peat. The charts show **26 years of MODIS burned area** (`2000` to `2025`) and projected **days above 35 °C (`HD35`)** from CMIP6. The table lists the four strata.
 
 ```{ojs}
 jwHd35 = (wrc.cmip6_rows || [])
@@ -161,7 +161,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
       Plot.dot(jwHd35, {x: "period", y: "days", fill: "scenario", r: 4, tip: true}),
       Plot.ruleY([0])
     ]
-  }), "jambi-wrc-cmip6-hd35", "SSP5-8.5 pushes Jambi extreme-heat days sharply upward across the 40-year VCS v5 longevity window (2040–2079).")}</div>
+  }), "jambi-wrc-cmip6-hd35", "Under SSP5-8.5 the number of days above 35 °C rises strongly by 2060-2079. The 40-year period from the 2024 start ends in 2063.")}</div>
 </div>`
 ```
 
@@ -196,9 +196,9 @@ html`<table class="table table-sm" style="font-size:0.83rem;margin-top:0.6rem;">
 
 ---
 
-## 4. Interactive `250 m` Jambi Peatland & Canal Drainage X-Ray Map
+## 4. Map of Peat, Canals and Canal Blocks (`250 m`)
 
-Inspect all **`8,609` AOI-clipped `250 m` cells** (`EPSG:32748`) overlaid with Jambi's **`1,983 km` PRIMS drainage canal network** and **4 diagnostic WRC strata (`WRC-01`–`WRC-04`)**, including `WRC-04` on the western mineral upland confirming non-peat cells are gated cleanly to `0 ha`!
+The map shows the **`8,609`** `250 m` cells inside the AOI box (`EPSG:32748`), the **`1,983 km`** PRIMS canal network and the 4 synthetic strata. `WRC-04` sits on mineral soil in the west as a control: cells without peat count as `0 ha`.
 
 ```{ojs}
 viewof jwLayer = Inputs.select([
@@ -207,7 +207,7 @@ viewof jwLayer = Inputs.select([
   "GEM-15 Elevation (m, EGM2008)",
   "HLS 2024 Dry-Season Moisture (NDMI)",
   "Kemenhut Kawasan Hutan 2025 Class"
-], {label: "Inspect 250 m Jambi WRC Layer:"})
+], {label: "Map layer:"})
 ```
 
 ```{ojs}
@@ -253,10 +253,10 @@ drawGridZoomMap({
 
 ---
 
-## 5. Rewetting Scenario Simulator (`IPCC` Tier 1, `Hooijer` only in its fitted domain)
+## 5. Rewetting Scenario Calculator
 
 ```{ojs}
-md`Built blocks that pass or lack a field check reach only **${fmt(aoi.aoi_rewetted_screened_ha)} ha** (${aoi.kse_covered_drained_share_pct}%) of drained peat today, and building the whole 2017 to 2018 BRGM plan would reach about **${fmt(aoi.aoi_rewetted_with_planned_scenario_ha)} ha**. Simulate a \`VM0007\` WRC project that blocks canals over **X%** of Jambi's **${fmt(aoi.aoi_drained_peat_ha)} ha** of drained peat. The IPCC Tier 1 rate depends on the baseline class mix, mapped from KLHK 2024 land cover on today's rewetted peat and assumed to hold across the scaled-up area (Table 2.1 + DOC ${fmt(ipcc.avoided_doc_tco2_ha_yr, 2)} + CH₄ ${fmt(ipcc.net_ch4_delta_tco2e_ha_yr, 2)} tCO₂e/ha/yr); Hooijer et al. (2010) is shown only for agricultural classes and its lift is capped at the baseline water-table depth minus 0.3 m.`
+md`Built blocks that pass or lack a field check reach only **${fmt(aoi.aoi_rewetted_screened_ha)} ha** (${aoi.kse_covered_drained_share_pct}%) of drained peat today, and building the whole 2017 to 2018 BRGM plan would reach about **${fmt(aoi.aoi_rewetted_with_planned_scenario_ha)} ha**. Choose the settings for a \`VM0007\` WRC project that blocks canals over **X%** of Jambi's **${fmt(aoi.aoi_drained_peat_ha)} ha** of drained peat. The IPCC Tier 1 rate depends on the baseline class mix, mapped from KLHK 2024 land cover on today's rewetted peat and assumed to hold across the scaled-up area (Table 2.1 + DOC ${fmt(ipcc.avoided_doc_tco2_ha_yr, 2)} + CH₄ ${fmt(ipcc.net_ch4_delta_tco2e_ha_yr, 2)} tCO₂e/ha/yr); Hooijer et al. (2010) is shown only for agricultural classes and its lift is capped at the baseline water-table depth minus 0.3 m.`
 ```
 
 ```{ojs}
@@ -283,7 +283,7 @@ simBars = [
 ]
 
 html`<div style="padding:10px 14px;border-radius:8px;background:rgba(45,106,79,0.08);border-left:4px solid #2d6a4f;margin-bottom:10px;font-size:0.92rem;">
-  <strong>Rewetting potential (${fmt(rewetHa)} ha rewetted):</strong> IPCC Tier 1 gives <strong>${fmt(ipccNet)} tCO₂e/yr</strong>${jwHooijerOk ? html` vs Hooijer <strong>${fmt(hooijerNet)} tCO₂e/yr</strong>` : html`; Hooijer is <strong>not applied</strong> to this class`}. One wildfire at the IPCC Table 2.6 default (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha) wipes out <strong>${jwPayback.toFixed(1)} years</strong> of that rate.
+  <strong>Rewetting potential (${fmt(rewetHa)} ha rewetted):</strong> IPCC Tier 1 gives <strong>${fmt(ipccNet)} tCO₂e/yr</strong>${jwHooijerOk ? html` vs Hooijer <strong>${fmt(hooijerNet)} tCO₂e/yr</strong>` : html`; Hooijer is <strong>not applied</strong> to this class`}. One fire at the IPCC Table 2.6 default (${fmt(fireB.single_fire_tco2e_per_ha, 1)} tCO₂e/ha) cancels <strong>${jwPayback.toFixed(1)} years</strong> of that rate.
 </div>`
 
 withDownload(Plot.plot({
@@ -294,24 +294,24 @@ withDownload(Plot.plot({
     Plot.barX(simBars, {x: "tco2e", y: "method", fill: "c", rx: 4, tip: true}),
     Plot.text(simBars, {x: "tco2e", y: "method", text: d => `${d.tco2e.toLocaleString()} t/yr`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10})
   ]
-}), "jambi-wrc-greenfield-simulator", "VM0007 screening simulator across Jambi's drained peat (IPCC Tier 1; Hooijer only inside its fitted domain).")
+}), "jambi-wrc-greenfield-simulator", "VM0007 screening estimate across Jambi's drained peat (IPCC Tier 1; Hooijer only inside its fitted domain).")
 ```
 
 ---
 
-## 6. Adversarial Twin-Track Verdict (`ST-06-*` on Jambi)
+## 6. Stress-Test Results (`ST-06-*`)
 
 ```{ojs}
 Inputs.table(checks.map(c => ({
   Check: c.check_id,
   Status: c.status,
-  "VVB Red-Team Finding (Jambi Londerang)": c.interpretation
+  "Finding": c.interpretation
 })), {layout: "auto"})
 ```
 
-**Run live Python code:** [Notebook 06 - Jambi Peatland Rewetting (VM0007 v1.8 WRC & CCB)](notebooks/jambi-06-peatland-wrc-code.qmd)  
-**Compare with Cross-AOI Extension:** [Extension A - Central Kalimantan Block C (`128` KSE blocks & `7` GWL point locations)](06-peatland-rewetting-ccb.qmd)  
-**Next Flagship Chapter:** [Chapter 07 - Jambi Avoided Unplanned Deforestation (`VM0048` + `VMD0055`)](jambi-07-redd-jnr-biocf.qmd)
+**Python code:** [Notebook 06 - Jambi Peatland Rewetting (VM0007 v1.8 WRC & CCB)](notebooks/jambi-06-peatland-wrc-code.qmd)  
+**Same module on another site:** [Extension A - Central Kalimantan Block C (`128` KSE blocks & `7` GWL point locations)](06-peatland-rewetting-ccb.qmd)  
+**Next:** [Chapter 07 - Jambi Avoided Unplanned Deforestation (`VM0048` + `VMD0055`)](jambi-07-redd-jnr-biocf.qmd)
 
 ## References
 ::: {#refs}

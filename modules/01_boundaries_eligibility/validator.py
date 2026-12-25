@@ -1,6 +1,6 @@
 """Module 01 core engine: VCS v5 Geolocation Validation, Peatland Screening Gate & VM0047 Eligibility.
 
-Implements the Adversarial Twin-Track contract for Module 01:
+Module 01 writes a claim and a stress test:
 1. Claim Artifact:
    - Internal parcel topology & equal-area CRS validation (`EPSG:6933` for area, `EPSG:32748`
      for local metric distances/compactness, `EPSG:4326` for VCS v5 export).
@@ -10,7 +10,7 @@ Implements the Adversarial Twin-Track contract for Module 01:
      in the prior 10 years (managed-forest proxy layer); JRC TMF forest presence (classes 1/2/4)
      is reported and flagged for verification. A stricter `conservative_non_forest` playbook rule
      is available but is not a VM0047 v1.1 area-based requirement.
-2. VVB Red-Team Stress-Test Artifact:
+2. Stress-test artifact (verifier's questions):
    - `ST-01-TOPOLOGY`: Invalid geometries, duplicates, overlaps, and slivers audit.
    - `ST-01-PEAT-EDGE`: Metric distance from eligible mineral parcels to nearest peat boundary.
    - `ST-01-PEAT-SOURCE-DRIFT`: Symmetric-difference disagreement between PRIMS BRGM and KLHK KHG.
@@ -656,7 +656,7 @@ def screen_historical_forest_eligibility(
         stress_checks.append(
             {
                 "check_id": "ST-01-FOREST-DEF-DRIFT",
-                "attack_vector": "Indonesia forest-definition drift (JRC TMF vs. Hansen 30% tree cover monoculture trap)",
+                "attack_vector": "Indonesia forest-definition drift (JRC TMF vs. Hansen 30% tree cover, which also counts plantations)",
                 "status": status,
                 "observed_value": drift_pct,
                 "threshold": 10.0,
@@ -664,8 +664,8 @@ def screen_historical_forest_eligibility(
                     f"JRC TMF ({jrc_elig_ha:.1f} ha) and Hansen ({hansen_elig_ha:.1f} ha) agree within {drift_pct:.1f}%."
                     if status == "PASS"
                     else f"Non-forest (non-peat) parcel area diverges by {drift_pct:.1f}% (JRC TMF={jrc_elig_ha:.1f} ha vs. "
-                    f"Hansen={hansen_elig_ha:.1f} ha), indicating likely oil palm/rubber/pulpwood monoculture "
-                    "confusion; verify against KLHK land cover and high-res Planet NICFI."
+                    f"Hansen={hansen_elig_ha:.1f} ha), probably because Hansen counts oil palm, rubber or pulpwood as "
+                    "tree cover; verify against KLHK land cover and high-resolution imagery (e.g. Planet NICFI)."
                 ),
             }
         )
@@ -693,7 +693,7 @@ def run_module_01(
     eligibility_rule: str = "vm0047_v1_1_area_based",
     soilgrids_raster_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute full Module 01 Twin-Track pipeline and optionally write validated outputs.
+    """Run Module 01 and optionally write validated outputs.
 
     `soilgrids_raster_path` (optional) adds a status-neutral SoilGrids 2.0 diagnostic to the claim metrics:
     whether the global soil map separates the mapped PRIMS/KLHK peat from mineral soil, and whether its
@@ -757,7 +757,7 @@ def run_module_01(
         },
         "threshold": {"self_intersections": 0, "overlaps": 0, "slivers": 0, "duplicates": 0},
         "interpretation": (
-            "All input parcels passed internal VCS v5 topology validation with zero repairs needed."
+            "All input parcels passed the internal VCS v5 topology validation without repairs."
             if topo_status == "PASS"
             else f"Detected {topo.self_intersections_count} invalid geometries (repaired={topo.repaired_parcel_ids}), "
             f"{topo.duplicate_count} duplicates, {topo.overlap_count} overlaps ({topo.overlap_area_ha} ha), "
@@ -832,8 +832,8 @@ def run_module_01(
     }
 
     assumptions = [
-        f"Area math computed strictly in {equal_area_crs}; edge distances & compactness computed in {local_metric_crs}.",
-        f"Peatland Screening Gate applied strictly (max_peat_overlap_pct={max_peat_overlap_pct}%) using {gate_summary['sources_checked']}.",
+        f"Areas computed in {equal_area_crs}; edge distances & compactness computed in {local_metric_crs}.",
+        f"Peatland Screening Gate applied (max_peat_overlap_pct={max_peat_overlap_pct}%) using {gate_summary['sources_checked']}.",
         "NOTE: Internal parcel topology checks do not replace Verra Registry cross-project overlap verification. The VCS v5 KML/KMZ geolocation file is written by scripts/export_geolocation_kml.py after Modules 01 and 02 run.",
     ]
     if used_global_peat_fallback:

@@ -1,5 +1,5 @@
-# Case Study 1 — Jambi, Indonesia: Mineral-Soil Area-Based ARR (VCS v5 + VM0047 + VMD0054 + NPRT v5)
-# Canonical Multi-AOI registry entry (points to the same bundled v1 `data/` and `config/catalog.yaml`).
+# Jambi, Indonesia (Chapters 01-05): Mineral-Soil Area-Based ARR (VCS v5 + VM0047 + VMD0054 + NPRT v5)
+# Same site as config/project_template.yaml (points to the same bundled v1 `data/` and `config/catalog.yaml`).
 
 project:
   id: "IDN-JAMBI-ARR-PILOT-01"

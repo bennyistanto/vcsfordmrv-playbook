@@ -1,6 +1,6 @@
 ---
 title: "Chapter 07: Avoided Unplanned Deforestation (VM0048 + VMD0055) - Jambi"
-subtitle: "Running the same VM0048 v1.0 / VMD0055 v1.2 screening, VT0007 v1.0 benchmark emulation and VMD0055 leakage-belt rule on the Jambi flagship AOI (BioCF-ISFL province)"
+subtitle: "Running the same VM0048 v1.0 / VMD0055 v1.2 screening, VT0007 v1.0 benchmark emulation and VMD0055 leakage-belt rule on the Jambi AOI (a BioCF-ISFL province)"
 sidebar: cases
 ---
 
@@ -27,7 +27,9 @@ fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {mi
 ```
 
 ::: {.story-hook}
-**Same engine, different landscape:** Jambi Province is covered by the World Bank BioCarbon Fund Initiative for Sustainable Forest Landscapes (ISFL) program. That is a World Bank results-based program, not a VCS Jurisdictional and Nested REDD+ (JNR) program; we found no evidence of a VCS-registered JNR program for Jambi (Verra registry not queried). Running the unchanged Module 07 on Jambi's bundled `data/` gives a sharp contrast with [Extension B (Berau, East Kalimantan)](07-redd-jnr-vm0048.qmd): Jambi lost most of its remaining forest in the reference period, so deforestation, not degradation, dominates.
+Jambi Province is covered by the World Bank BioCarbon Fund Initiative for Sustainable Forest Landscapes (ISFL) program. That is a World Bank results-based program, not a VCS Jurisdictional and Nested REDD+ (JNR) program, and the Verra Registry lists no Indonesian JNR program (checked 20 December 2026).
+
+This chapter runs Module 07 on the Jambi data. The result differs from [Extension B (Berau, East Kalimantan)](07-redd-jnr-vm0048.qmd): the Jambi AOI lost about 30% of its remaining forest in the reference period, and deforestation, not degradation, is the larger change.
 :::
 
 ::: {.callout-important}
@@ -41,11 +43,11 @@ fmt = (x, d = 0) => (x == null ? "n/a" : Number(x).toLocaleString(undefined, {mi
 * **The four strata are synthetic** hand-drawn rectangles, not concessions or project parcels.
 :::
 
-## 1. Where Are We? Jambi Flagship AOI
+## 1. The Jambi AOI
 
 ```{ojs}
 jbRegencies = jambiKab.features.filter(f => f.properties.is_aoi_regency).map(f => f.properties.kabupaten)
-md`The flagship window covers **${fmt(aoi.aoi_area_ha)} ha** (\`bbox = [103.68, -1.54, 103.90, -1.34]\`, \`EPSG:32748\`) in ${jbRegencies.join(" and ")}. JRC TMF shows **${fmt(aoi.forest_2014_ha)} ha** of forest at December 2014 and **${fmt(aoi.forest_2023_ha)} ha** at December 2023. The map overlays **${pbphConcessions.features.length}** anonymised concession footprints and **${podes.core_villages_matched}** matched BPS PODES 2024 villages. Hansen GFC (≥30% tree cover) calls **${aoi.hansen_vs_jrc_2023_drift_pct}%** of AOI cells forest where JRC TMF does not (possibly tree crops such as oil palm or acacia; not verified here).`
+md`The AOI covers **${fmt(aoi.aoi_area_ha)} ha** (\`bbox = [103.68, -1.54, 103.90, -1.34]\`, \`EPSG:32748\`) in ${jbRegencies.join(" and ")}. JRC TMF shows **${fmt(aoi.forest_2014_ha)} ha** of forest at December 2014 and **${fmt(aoi.forest_2023_ha)} ha** at December 2023. The map overlays **${pbphConcessions.features.length}** anonymised concession footprints and **${podes.core_villages_matched}** matched BPS PODES 2024 villages. Hansen GFC (≥30% tree cover) calls **${aoi.hansen_vs_jrc_2023_drift_pct}%** of AOI cells forest where JRC TMF does not (possibly tree crops such as oil palm or acacia; not verified here).`
 ```
 
 ```{ojs}
@@ -121,7 +123,7 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
 
 ---
 
-## 2. Intermediate Stage A: Deforestation (In Scope) vs. Degradation (Out of Scope), Dec 2014 to Dec 2023
+## 2. Stage A: Deforestation (In Scope) vs. Degradation (Out of Scope), Dec 2014 to Dec 2023
 
 All native `30 m` JRC TMF pixels are aggregated into the `250 m` lattice. Following the `VT0007` forest-cover benchmark logic, forest = JRC TMF classes 1-2; **deforestation** = forest at the start of a period that is no longer forest at its end; the **degradation diagnostic** = undisturbed forest that became degraded forest (still forest), which `VM0048` v1.0 does not credit.
 
@@ -164,7 +166,7 @@ md`Deforestation-only AD = **${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha / ${a
 
 ---
 
-## 3. Intermediate Stage B: Logistic Risk Diagnostic vs. the `VT0007` Distance-to-Edge Benchmark
+## 3. Stage B: Logistic Risk Diagnostic vs. the `VT0007` Distance-to-Edge Benchmark
 
 The logistic diagnostic is fitted on the calibration period with covariates measured at its start (distance to non-forest at Dec 2014, GEM-15 elevation and slope) and tested on the confirmation period with distance at Dec 2019. The 2025 Kawasan Hutan map and 2024 WorldPop are **not** covariates, because they postdate the periods they would predict.
 
@@ -238,10 +240,10 @@ withDownload(Plot.plot({
 
 ---
 
-## 4. Interactive `250 m` Allocation & Concession Map
+## 4. Map of Allocated Deforestation and Concessions (`250 m`)
 
 ```{ojs}
-md`Inspect all **${fmt(jnrGrid.meta.total_cells)}** AOI-clipped \`250 m\` cells (\`EPSG:32748\`) with the 4 synthetic strata. The allocation layer is the \`${bench.selected_model}\` model applied to forest and edge distance at Dec 2023, scaled to ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr over a ${aoi.baseline_validity_period_years}-year baseline validity period (adjustment ratio ${aoi.allocation_adjustment_ratio}).`
+md`The map shows the **${fmt(jnrGrid.meta.total_cells)}** \`250 m\` cells inside the AOI (\`EPSG:32748\`) with the 4 synthetic strata. The allocation layer is the \`${bench.selected_model}\` model applied to forest and edge distance at Dec 2023, scaled to ${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr over a ${aoi.baseline_validity_period_years}-year baseline validity period (adjustment ratio ${aoi.allocation_adjustment_ratio}).`
 ```
 
 ```{ojs}
@@ -252,7 +254,7 @@ viewof jnrLayer = Inputs.select([
   "Distance to Non-Forest, Dec 2023 (m)",
   "GEM-15 Elevation (m, EGM2008)",
   "Kemenhut Kawasan Hutan 2025"
-], {label: "Inspect 250 m Jambi Layer:"})
+], {label: "Map layer:"})
 ```
 
 ```{ojs}
@@ -296,7 +298,7 @@ drawGridZoomMap({
 
 ---
 
-## 5. Intermediate Stage C: Synthetic Strata, Uniform vs. Risk-Weighted Baselines, and the VMD0055 Leakage Belt
+## 5. Stage C: Synthetic Strata, Uniform vs. Risk-Weighted Baselines, and the VMD0055 Leakage Belt
 
 Each synthetic stratum is treated as a hypothetical project area. The table compares a uniform landscape rate with the risk-weighted allocation, and applies the `VMD0055` A1.2.2 belt rule on the lattice. "Truncated" means the `10 km` buffer extends beyond the AOI data window, so belt forest is undercounted.
 
@@ -337,7 +339,7 @@ ktMaxInfP = parcels.find(p => p.naive_vs_allocated_inflation_pct === ktMaxInf)
 md`Largest uniform-over-allocated gap: **${ktMaxInfP ? ktMaxInfP.parcel_id : "n/a"} (${ktMaxInf > 0 ? "+" : ""}${ktMaxInf}%)**. Belt rule outcomes: ${parcels.map(p => `${p.parcel_id}: ${p.leakage_belt_rule_applied}`).join("; ")}.`
 ```
 
-Test how the **deforestation emission factor** (default: the ER-PD-derived AOI value; the range spans its single-class conversions), **buffer (%)** and **illustrative leakage (%)** reshape the upper-bound (`100%` effectiveness) screening ceiling for the 4 synthetic strata:
+The sliders show how the **deforestation emission factor** (default: the ER-PD-derived AOI value; the range spans its single-class conversions), **buffer (%)** and **illustrative leakage (%)** change the upper-bound (`100%` effectiveness) estimate for the 4 synthetic strata:
 
 ```{ojs}
 viewof simEf = Inputs.range([110, 650], {value: nesting.defor_ef_tco2e_ha, step: 0.1, label: "Deforestation EF (tCO₂e/ha)"})
@@ -376,13 +378,13 @@ withDownload(Plot.plot({
 
 ---
 
-## 6. Adversarial Twin-Track Verdict
+## 6. Claim and Stress-Test Results
 
 ```{ojs}
 statusCount = d3.rollup(checks, v => v.length, c => c.status)
 html`<div class="twin-grid">
 <div class="claim-box">
-<h4>Track A - Deforestation-Only Screening (<code>screening_proxy</code>)</h4>
+<h4>Claim: Deforestation-Only Screening (<code>screening_proxy</code>)</h4>
 <ul>
 <li><strong>Activity data:</strong> ${fmt(aoi.observed_defor_2015_2023_ha, 1)} ha deforested over ${aoi.hrp_years} years = <strong>${fmt(aoi.aoi_defor_ad_ha_yr, 2)} ha/yr</strong>; illustrative AOI baseline <strong>${fmt(nesting.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr</strong> at the ER-PD-derived EF (${nesting.defor_ef_tco2e_ha} tCO₂e/ha).</li>
 <li><strong>Allocation:</strong> <code>${bench.selected_model}</code> after the emulated VT0007 MedAE tests; conservation error ${aoi.allocation_conservation_err_ha} ha.</li>
@@ -390,7 +392,7 @@ html`<div class="twin-grid">
 </ul>
 </div>
 <div class="redteam-box">
-<h4>Track B - Red-Team Stress-Test (<code>${jnrData.twin_track.stress_test.overall_status}</code>)</h4>
+<h4>Stress Test (<code>${jnrData.twin_track.stress_test.overall_status}</code>)</h4>
 <ul>
 <li><strong>${statusCount.get("FAIL") || 0} FAIL / ${statusCount.get("WARN") || 0} WARN / ${statusCount.get("PASS") || 0} PASS</strong> across <code>ST-07-*</code>. Verra's jurisdictional AD and allocated risk map are required; planned-vs-unplanned evidence is needed in production and conversion zones; SRUK recording, Kemenhut approval and SRN-PPI registration come before any VCS issuance.</li>
 </ul>
@@ -402,7 +404,7 @@ html`<div class="twin-grid">
 Inputs.table(checks.map(c => ({
   Check: c.check_id,
   Status: c.status,
-  "VVB Red-Team Finding": c.interpretation
+  "Finding": c.interpretation
 })), {layout: "auto"})
 ```
 
@@ -410,9 +412,9 @@ Inputs.table(checks.map(c => ({
 md`**Villages (PODES 2024) around the strata:** ${podes.villages_with_tanah_kas_or_ulayat} of ${podes.core_villages_matched} report Tanah Kas Desa / ulayat land, ${podes.villages_with_flood_2023_24} had 2023-24 floods, ${podes.villages_with_karhutla_2023_24} reported karhutla fires, ${podes.villages_with_social_forestry} hold Social Forestry permits, and ${fmt(podes.total_sktm_poverty_letters_2023)} SKTM poverty letters were issued in 2023.`
 ```
 
-**Run live Python code:** [Notebook 07 - Jambi VM0048 / VMD0055 walkthrough](notebooks/jambi-07-redd-jnr-code.qmd)  
-**Compare with Cross-AOI Extension:** [Extension B - East Kalimantan Berau (`EPSG:32650`, Northern Hemisphere)](07-redd-jnr-vm0048.qmd)  
-**Final Flagship Chapter:** [Chapter 08 - `VM0033` Applicability Gate & `CCB Gold / SD VISta` Co-Benefits](jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd)
+**Python code:** [Notebook 07 - Jambi VM0048 / VMD0055](notebooks/jambi-07-redd-jnr-code.qmd)  
+**Same module on another site:** [Extension B - East Kalimantan Berau (`EPSG:32650`, Northern Hemisphere)](07-redd-jnr-vm0048.qmd)  
+**Next:** [Chapter 08 - `VM0033` Applicability Gate and `CCB Gold / SD VISta` Co-Benefits](jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd)
 
 ## References
 ::: {#refs}

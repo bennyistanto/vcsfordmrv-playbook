@@ -1,6 +1,6 @@
 ---
-title: "Notebook 02: HLS+SAR Fusion, Matching & Olofsson (2014)"
-subtitle: "Live executable Python walkthrough of linear-power SAR averaging, GEM-15 terrain, VM0047 v1.1 matching without replacement, the SI-slope performance benchmark, and Olofsson error-adjusted area accuracy"
+title: "Notebook 02: Satellite Data, Matching and Olofsson Areas"
+subtitle: "SAR averaging in linear power, GEM-15 terrain, VM0047 v1.1 matching without replacement, the SI-slope performance benchmark, and Olofsson error-adjusted area accuracy"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,16 +9,16 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Show in live Python why Sentinel-1 backscatter must be averaged in linear power, fuse **HLS L30+S30** optical reflectance with **Sentinel-1 GRD** backscatter (`COPERNICUS/S1_GRD` sigma0, not terrain-corrected RTC) and **Google GEM-15** terrain, inspect the **VM0047 v1.1** control-plot matching (without replacement) and the performance benchmark (SI slopes, Z test, PB), and run **Olofsson et al. (2014)** error-adjusted area accuracy as a map-quality diagnostic. For the full story, see [Case Study Ch 02](../02-eo-monitoring.qmd).
+This notebook goes through Module 02. It shows why Sentinel-1 backscatter is averaged in linear power, combines **HLS** optical data, **Sentinel-1 GRD** backscatter (`COPERNICUS/S1_GRD` sigma0, not terrain-corrected) and **GEM-15** terrain, reads the **VM0047 v1.1** matching and performance benchmark results, and computes **Olofsson et al. (2014)** adjusted areas as a map-quality check. The results are explained in [Chapter 02](../02-eo-monitoring.qmd).
 :::
 
 ::: {.callout-warning}
-**NOTE (`screening_proxy`):** Remote-sensing Stocking Index (`SI`), Radar Vegetation Index (`RVI`), GEM-15 `nDSM`, and Meta/WRI canopy height are **screening proxies**. In VM0047 v1.1 the SI only drives the performance benchmark; credited removals come from field inventory, never from converting SI to tonnes [@verra_vm0047]. The `40` project plots used below are **auto-generated demonstration points**, and the Olofsson confusion matrix is a **synthetic demo**.
+**NOTE (`screening_proxy`):** Remote-sensing Stocking Index (`SI`), Radar Vegetation Index (`RVI`), GEM-15 `nDSM`, and Meta/WRI canopy height are **screening proxies**. In VM0047 v1.1 the SI only drives the performance benchmark; credited removals come from field inventory, not from converting SI to tonnes [@verra_vm0047]. The `40` project plots used below are **auto-generated demonstration points**, and the Olofsson confusion matrix is a **synthetic demo**.
 :::
 
-## Step 1 - Load Bundled EO & Topography COGs and Decode Physical Scales
+## Step 1 - Load the Rasters and Apply the Scale Factors
 
-Notice how compact COG storage packs physical values into `int16` integers (`0.0001` optical reflectance, `0.01 dB` SAR backscatter, `0.1 m` GEM-15 elevation). Forgetting a scale factor silently breaks every downstream index, so let's inspect and decode all three rasters live:
+The rasters store values as `int16` integers with a scale factor: `0.0001` for optical reflectance, `0.01 dB` for SAR backscatter and `0.1 m` for elevation. The cell applies these factors before computing any index:
 
 ```{python}
 from pathlib import Path
@@ -63,7 +63,7 @@ with rasterio.open(s1_path) as s_s1:
     ok_s1 = (vv24_raw != -9999) & (vh24_raw != -9999)
     vv24_db = np.where(ok_s1, vv24_raw * 0.01, np.nan)
     vh24_db = np.where(ok_s1, vh24_raw * 0.01, np.nan)
-    # Dual-pol Radar Vegetation Index (RVI) strictly in LINEAR POWER!
+    # Dual-pol Radar Vegetation Index (RVI) computed in linear power
     vv_lin, vh_lin = np.power(10.0, vv24_db / 10.0), np.power(10.0, vh24_db / 10.0)
     rvi24 = np.where(ok_s1 & ((vv_lin + vh_lin) > 0), 4.0 * vh_lin / (vv_lin + vh_lin), np.nan)
 
@@ -84,18 +84,18 @@ pd.DataFrame([
 
 ---
 
-## Step 2 - Optical + SAR Fusion Gallery & Linear-Power SAR Proof
+## Step 2 - SAR Averaging, and Optical, SAR and Terrain Maps
 
-First, let's prove mathematically why **averaging Sentinel-1 `dB` directly is a subtle geospatial bug** (Jensen's inequality makes the naive `dB` mean systematically lower than the true physical linear-power mean!), and plot our **3-panel Optical × SAR × Terrain Fusion Gallery** across Jambi:
+Averaging Sentinel-1 values directly in dB gives a lower result than averaging in linear power (Jensen's inequality). The cell shows this with six example values, then plots three layers for Jambi:
 
 ```{python}
-# Numerical proof: linear-power averaging vs. naive dB averaging on realistic multi-date S1 VH observations
+# Example values (illustrative): mean in dB compared with mean in linear power
 sample_vh_db = np.array([-18.5, -14.2, -12.8, -15.9, -11.4, -17.3])
 naive_db_mean = float(sample_vh_db.mean())
 linear_power_mean_db = float(10.0 * np.log10(np.power(10.0, sample_vh_db / 10.0).mean()))
-print(f"Naive dB mean         : {naive_db_mean:.3f} dB  (WRONG - geometric mean bias!)")
-print(f"Linear-power mean     : {linear_power_mean_db:.3f} dB  (CORRECT - physical backscatter average)")
-print(f"Systematic bias error : {naive_db_mean - linear_power_mean_db:+.3f} dB")
+print(f"Direct dB mean        : {naive_db_mean:.3f} dB  (geometric mean, too low)")
+print(f"Linear-power mean     : {linear_power_mean_db:.3f} dB  (arithmetic mean of backscatter)")
+print(f"Difference            : {naive_db_mean - linear_power_mean_db:+.3f} dB")
 
 parcels_utm = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson").to_crs("EPSG:32748")
 
@@ -116,7 +116,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-Now let's plot the **Optical (`NDVI`) vs. SAR (`VH dB`) Saturation & Disagreement Diagnostic** across a 10,000-pixel sample of the Jambi AOI, showing why optical greenness saturates above `NDVI ~ 0.72` while C-band SAR distinguishes woody structure from lush herbaceous/young cover:
+The next plot compares optical NDVI with SAR VH for a random sample of 8,000 pixels. The dashed line at `NDVI ≈ 0.72` marks where NDVI values bunch together. C-band SAR responds to vegetation structure, but it also saturates in dense forest:
 
 ```{python}
 rng = np.random.default_rng(42)
@@ -130,11 +130,11 @@ corr_opt_sar = float(np.corrcoef(x_ndvi, y_vh)[0, 1])
 
 fig, ax = plt.subplots(figsize=(7.6, 4.4))
 hb = ax.hexbin(x_ndvi, y_vh, gridsize=40, cmap="YlGnBu", mincnt=1)
-ax.axvline(0.72, color="#b91c1c", linestyle="--", linewidth=1.4, label="Optical saturation zone (NDVI ≈ 0.72)")
+ax.axvline(0.72, color="#b91c1c", linestyle="--", linewidth=1.4, label="NDVI ≈ 0.72")
 fig.colorbar(hb, ax=ax, label="Pixel count")
 ax.set_xlabel("HLS Optical NDVI (2024)")
 ax.set_ylabel("Sentinel-1 SAR VH Backscatter (dB)")
-ax.set_title(f"Optical vs. SAR Structural Complementarity (r = {corr_opt_sar:.2f}, n = {len(sample_idx):,} pixels)", fontweight="bold")
+ax.set_title(f"NDVI and SAR VH (r = {corr_opt_sar:.2f}, n = {len(sample_idx):,} pixels)", fontweight="bold")
 ax.legend(loc="lower right", fontsize=8.5)
 ax.grid(linestyle="--", alpha=0.3)
 plt.tight_layout()
@@ -145,7 +145,7 @@ plt.show()
 
 ## Step 3 - VM0047 v1.1 Matching Without Replacement and the Performance Benchmark
 
-Under **VM0047 v1.1 Appendix 1, A1.4** [@verra_vm0047], each project plot is matched to `k` control plots by k-nearest-neighbour optimal matching **without replacement** (Step 2): no control plot may be matched to more than one project plot. Module 02 solves this as a minimum-total-Mahalanobis-distance assignment and weights the controls of each set by Eq. (A1), `exp(−MD) / Σ exp(−MD)`. Match quality is judged by the standardized difference of means (Eq. A2, valid if every `SDM ≤ 0.25`). Table A2 requires the matching covariates to include SI from at least three pre-project time points; the bundled data have one (`2023`), and the output reports that shortfall rather than hiding it.
+Under **VM0047 v1.1 Appendix 1, A1.4** [@verra_vm0047], each project plot is matched to `k` control plots by k-nearest-neighbour optimal matching **without replacement** (Step 2): no control plot may be matched to more than one project plot. Module 02 solves this as a minimum-total-Mahalanobis-distance assignment and weights the controls of each set by Eq. (A1), `exp(−MD) / Σ exp(−MD)`. Match quality is judged by the standardized difference of means (Eq. A2, valid if every `SDM ≤ 0.25`). Table A2 requires the matching covariates to include SI from at least three pre-project time points; the bundled data have one (`2023`), and the output reports that shortfall.
 
 The benchmark itself (Steps 5 and 6) compares weighted least-squares SI slopes of project and control plots (Eqs. A5 and A6) with a Z test (Eq. A7). `PB = 1` unless `|Z| ≥ 1.96`, in which case `PB = ΔSI_control / ΔSI_project` (Eq. A8).
 
@@ -186,12 +186,12 @@ if mp_path.exists() and m02_path.exists():
 
     plt.tight_layout()
     plt.show()
-    mp[["project_plot_id", "mean_mahalanobis_dist", "project_si_2023", "control_si_2023", "paired_net_delta_si"]].head(6)
+    display(mp[["project_plot_id", "mean_mahalanobis_dist", "project_si_2023", "control_si_2023", "paired_net_delta_si"]].head(6))
 else:
     print("Run `python -m modules.02_eo_biophysical.run --config config/project_template.yaml` to populate outputs/02_eo_biophysical/.")
 ```
 
-Two further checks: **(1) zero control reuse**, recomputed live from the matched-set table, and **(2) the terrain raster metadata tags** of the fused `GEM-15 + COPDEM` COG:
+Two further checks: **(1)** that no control plot is used twice, recomputed from the matched-set table, and **(2)** the metadata tags of the elevation raster:
 
 ```{python}
 print("Fused GEM-15 + COPDEM COG Metadata Tags:")
@@ -249,34 +249,34 @@ if olo_path.exists():
     x = np.arange(len(classes))
     w = 0.36
     fig, ax = plt.subplots(figsize=(8.6, 4.2))
-    ax.bar(x - w/2, df_olo["map_area_ha"], width=w, color="#94a3b8", label="Naive Pixel Count (Biased)")
+    ax.bar(x - w/2, df_olo["map_area_ha"], width=w, color="#94a3b8", label="Pixel count")
     ax.bar(
         x + w/2, df_olo["adjusted_area_ha"], width=w, color="#2d6a4f",
         yerr=df_olo["ci_95_halfwidth_ha"], capsize=4, label="Olofsson Adjusted Area (±95% CI)"
     )
     ax.set_xticks(x); ax.set_xticklabels(classes, fontsize=8.5)
     ax.set_ylabel("Area (ha)")
-    ax.set_title("Naive Pixel Count vs. Olofsson (2014) Error-Adjusted Area", fontweight="bold")
+    ax.set_title("Pixel Count and Olofsson (2014) Error-Adjusted Area", fontweight="bold")
     ax.legend(fontsize=8.5)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     plt.tight_layout()
     plt.show()
-    df_olo
+    display(df_olo)
 ```
 
 ---
 
-## Step 5 - Validate Module 02 Twin-Track Stress-Tests
+## Step 5 - Check the Module 02 Report
 
 ```{python}
 if m02_path.exists():
     validate_against_schema(m02_rep, "stress_test_schema.json")
     print(f"Schema validation: PASSED | Compliance: {m02_rep['claim']['compliance_level']} | Overall: {m02_rep['stress_test']['overall_status']}")
-    pd.DataFrame([
+    display(pd.DataFrame([
         {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
         for c in m02_rep["stress_test"]["checks"]
-    ])
+    ]))
 ```
 
-**Run full Module 02 CLI:** `python -m modules.02_eo_biophysical.run --config config/project_template.yaml`  
-**Next up:** [Notebook 03 - Climate Forensics, Gamma SPI, MECE Fire & CMIP6 NPRT](03-climate-code.qmd).
+**Run Module 02:** `python -m modules.02_eo_biophysical.run --config config/project_template.yaml`  
+**Next:** [Notebook 03 - Drought, Fire and Climate Projections](03-climate-code.qmd).

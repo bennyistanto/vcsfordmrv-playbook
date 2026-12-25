@@ -1,6 +1,6 @@
 ---
 title: "VCS for dMRV Playbook"
-subtitle: "An Interactive Adversarial Twin-Track digital Monitoring, Reporting, and Verification (dMRV) Reference Playbook for Verra Verified Carbon Standard (VCS) Version 5"
+subtitle: "An open, interactive reference playbook for digital monitoring, reporting and verification (dMRV) under Verra Verified Carbon Standard (VCS) Version 5"
 page-layout: full
 sidebar: false
 toc: false
@@ -55,15 +55,16 @@ totalAoiHa = Math.round(54143 + m06.aoi_summary.aoi_area_ha + m07.aoi_summary.ao
 ```
 
 ::: {.story-hook}
-**Why do so many forest and wetland carbon projects look green on a satellite map, yet collapse during an independent audit?**  
-Most dMRV tutorials only walk you down the *happy path*: draw a polygon, compute a vegetation index, multiply by a global biomass map, and print a credit number. Real **Verra VCS Version 5** audits do the exact opposite. An accredited **Validation/Verification Body (VVB)** actively tries to *break* your claim: checking for hidden tropical peatlands, oil palm masquerading as forest, cloud-biased optical trends, brackish methane cliffs, inflated REDD+ baselines, overlapping concessions, and missing community consent.
+**What this site does.** It takes real satellite, climate, peat and village data, computes what a carbon project would claim under Verra VCS Version 5, and then tests that claim with the questions an independent verifier (a **Validation/Verification Body**, or **VVB**) would ask. Both results are shown on every page.
 
-**VCS for dMRV** is a casual-weekend open-source sandbox exploring digital carbon accounting the way a Lead VVB Auditor actually tests it: an **Adversarial Twin-Track** engine tested across **4 real-world landscapes on 2 continents** (Sumatra, Central Kalimantan, East Kalimantan, and Coastal Kenya), covering **4 Verra standards** (`VM0047`, `VM0007 WRC + CCB`, `JNR + VM0048`, and `VM0033 + CCB Gold + SD VISta`) and running **100% offline** with zero API keys required [@verra_vcs_v5; @verra_vm0047; @verra_vm0007_wrc; @verra_vm0048; @verra_vm0033]. See [About & FAQ](about/faq.qmd) for scope notes and independent-project disclaimers.
+Many dMRV tutorials stop at a vegetation index and a credit number. The questions here are the ones that come after that: is part of the land peat, is the "forest" oil palm, is the trend a cloud effect, is the baseline too high, does a concession overlap, and did the community agree?
+
+The playbook covers **four sites** (Jambi, Central Kalimantan and East Kalimantan in Indonesia, and the coast of Kwale, Kenya) and these standards: `VM0047`, `VM0007 WRC`, `VM0048` with `JNR`, `VM0033`, `CCB` and `SD VISta` [@verra_vcs_v5; @verra_vm0047; @verra_vm0007_wrc; @verra_vm0048; @verra_vm0033]. The modules run offline on the bundled data, without API keys. It is an independent weekend project, not a Verra product. See [About & FAQ](about/faq.qmd) for the scope.
 :::
 
 ::: {.callout-tip icon="false"}
 ## Short on time? Start with the Decision Brief
-One page that turns all eight Jambi chapters into a decision: what could be credited under each Verra standard, what blocks it today, what could undo it, and the field work needed to reach issuance. Every number on it is read live from the module outputs.
+A summary of the eight Jambi chapters for decision makers: what could be credited under each Verra standard, what blocks it today, what could reverse it, and the field work needed before issuance.
 
 [Read the Jambi Decision Brief →](jambi-decision-brief.qmd){.btn .btn-success role="button"}
 :::
@@ -76,103 +77,101 @@ html`<div class="kpi-grid">
   </div>
   <div class="kpi-card">
     <div class="kpi-val">70 Layers • 104.5 MB</div>
-    <div class="kpi-lbl">SHA-256 verified offline bundles across 4 isolated manifests (≤35 MB/AOI)</div>
+    <div class="kpi-lbl">in four offline data bundles with SHA-256 checksums (each 35 MB or less)</div>
   </div>
   <div class="kpi-card danger">
     <div class="kpi-val">${allModuleChecks.length} Stress-Tests</div>
-    <div class="kpi-lbl"><strong>${totalCar} CAR (FAIL)</strong> &amp; <strong>${totalCl} CL (WARN)</strong> red-team findings across Jambi Ch 01 to 08 and Extensions A to C</div>
+    <div class="kpi-lbl"><strong>${totalCar} CAR (FAIL)</strong> &amp; <strong>${totalCl} CL (WARN)</strong> findings in Jambi Ch 01 to 08 and Extensions A to C</div>
   </div>
   <div class="kpi-card warn">
-    <div class="kpi-val">12 Live Notebooks</div>
-    <div class="kpi-lbl">Jambi Full Package (<code>00</code>–<code>08</code>) + 3 Cross-AOI Extensions (<code>A</code>–<code>C</code>), zero proxy overclaiming</div>
+    <div class="kpi-val">12 Notebooks</div>
+    <div class="kpi-lbl">Jambi (<code>00</code> to <code>08</code>) and 3 extensions (<code>A</code> to <code>C</code>)</div>
   </div>
 </div>`
 ```
 
 ```{ojs}
 html`<div class="source-note">
-  Every number, chart, and zoomable <code>250 m</code> map below is loaded directly from pre-computed offline Python outputs in <code>docs/data/</code> (Jambi bundle refreshed <strong>${summary.generated_utc}</strong> alongside isolated Kalteng, Kaltim, and Kenya bundles). Zero backend compute runs on GitHub Pages.
+  The charts and maps on this page read pre-computed Python outputs in <code>docs/data/</code> (Jambi data generated <strong>${summary.generated_utc}</strong>). Nothing is computed on a server.
 </div>`
 ```
 
 ---
 
-## How This Playbook Is Organized: Flagship Core + Multi-AOI Extensions
+## How This Playbook Is Organized
 
-Rather than forcing four very different carbon methodologies into identical page counts, the playbook uses a **two-tier architecture** mirrored identically across **Case Studies** and **Notebooks**:
+There is one main case and three extensions. The **Case Studies** and **Notebooks** menus follow the same order.
 
 ::: {.twin-grid}
 
 ::: {.claim-box}
-[Tier 1 - Flagship Full Package: Jambi, Sumatra (Chapters 01–08)]{ .track-pill .track-pill-claim }
+[Main Case: Jambi, Sumatra (Chapters 01 to 08)]{ .track-pill .track-pill-claim }
 
-**Learn EVERY Verra standard end-to-end on one complex landscape:**  
-Our **Jambi, Sumatra** pilot runs the complete 8-chapter package on a single `33.96 MB` bundle: **Ch 01–05 (`VM0047` ARR + EO + Climate + Socio + 30-Plot VVB Plan)** plus **Ch 06 (`VM0007` Peatland Rewetting)**, **Ch 07 (`JNR + VM0048` BioCF-ISFL)**, and **Ch 08 (`VM0033` Applicability Gate + `CCB Gold / SD VISta`)**: paired with Notebooks `00`–`08`.
+Eight chapters test one landscape against all the standards above, using a single `33.96 MB` data bundle. **Ch 01 to 05** cover tree planting (`VM0047`), climate risk, village data and a 30-plot field plan. **Ch 06** covers peat rewetting (`VM0007`), **Ch 07** avoided deforestation (`VM0048`), and **Ch 08** the `VM0033` applicability check and `CCB` / `SD VISta`. Notebooks `00` to `08` hold the code.
 :::
 
 ::: {.redteam-box}
-[Tier 2 - Cross-AOI Transferability Extensions (Extensions A–C)]{ .track-pill .track-pill-redteam }
+[Extensions A to C: Other Sites]{ .track-pill .track-pill-redteam }
 
-**Prove the exact same Core Engine transfers across provinces, hemispheres & continents:**  
-Three focused single-page dossiers (and paired Extension Notebooks `A`–`C`) swap only the project config and UTM zone to run on **Central Kalimantan (`VM0007 WRC + CCB`, 128 KSE blocks)**, **East Kalimantan Berau (`JNR + VM0048`, UTM 50N)**, and **Kwale / Gazi Bay, Kenya (`VM0033 + SD VISta`, 100% open global data)**.
+Three single-page cases run the same Modules 06 to 08 on other sites, by changing only the project config: **Central Kalimantan** (`VM0007 WRC + CCB`), **Berau, East Kalimantan** (`VM0048 + JNR`) and **Kwale / Gazi Bay, Kenya** (`VM0033 + SD VISta`, using global open data only). Each has its own notebook.
 :::
 
 :::
 
 ---
 
-### Tier 1: Flagship Full Package - Jambi, Sumatra (`Chapters 01` → `08`)
+### Main Case: Jambi, Sumatra (Chapters 01 to 08)
 
-A **`54,143 ha`** upland-to-peat transition straddling the Batanghari River & edge of KHG Sungai Batanghari - Sungai Kampeh and KHG Sungai Mendahara - Sungai Batanghari (`EPSG:32748`, `29` BPS PODES 2024 villages). Click any chapter to step through the full 8-chapter package:
+The site covers **`54,143 ha`** from mineral upland to peat along the Batanghari River (`EPSG:32748`), with `29` villages in BPS PODES 2024. Select a chapter:
 
 ```{ojs}
 html`<div class="journey-strip">
   <a class="journey-card jc-fail" href="01-boundaries-and-eligibility.html">
     <div class="journey-step">Chapter 01 • Boundaries</div>
-    <div class="journey-title">The Peatland Trap</div>
-    <div class="journey-finding"><strong>${fmt.d1(m01.eligible_mineral_arr_ha)} ha</strong> eligible after the Peatland Gate &amp; VM0047 v1.1 managed-forest check; Hansen GFC disagrees with JRC TMF on monocultures.</div>
+    <div class="journey-title">Peat and Forest Definition</div>
+    <div class="journey-finding"><strong>${fmt.d1(m01.eligible_mineral_arr_ha)} ha</strong> of the test parcels are eligible after the peat and managed-forest checks. Hansen GFC and JRC TMF disagree on plantations.</div>
   </a>
   <a class="journey-card jc-warn" href="02-eo-monitoring.html">
     <div class="journey-step">Chapter 02 • Earth Observation</div>
-    <div class="journey-title">Optical vs. Radar Truth</div>
-    <div class="journey-finding">Merged HLS + S1 SAR + 15 m GEM-15; uncalibrated SI triggers <strong>100%</strong> VM0047 uncertainty deduction until ground plots arrive.</div>
+    <div class="journey-title">Satellite Monitoring of Growth</div>
+    <div class="journey-finding">Project plots do not grow significantly faster than their controls, so VM0047 sets <strong>PB = ${m02.performance_benchmark.pb_t}</strong> and nothing is credited. The uncertainty deduction needs field plots.</div>
   </a>
   <a class="journey-card jc-fail" href="03-climate-context.html">
     <div class="journey-step">Chapter 03 • Climate &amp; NPRT</div>
-    <div class="journey-title">The 40-Year Gamble</div>
-    <div class="journey-finding"><strong>${fmt.int(m03.el_nino_replay.worst_historical_burn_ha)} ha</strong> worst burn (${m03.el_nino_replay.worst_historical_burn_year}); non-drought fires + SSP5-8.5 heat &amp; flood extremes trigger <strong>HIGH</strong> risk.</div>
+    <div class="journey-title">Fire History and Future Climate</div>
+    <div class="journey-finding"><strong>${fmt.int(m03.el_nino_replay.worst_historical_burn_ha)} ha</strong> burned in the worst year (${m03.el_nino_replay.worst_historical_burn_year}). The fire-risk tier is <strong>${m03.nprt_screening_tiers.fire_risk}</strong>.</div>
   </a>
   <a class="journey-card jc-fail" href="04-socioeconomic-safeguards.html">
     <div class="journey-step">Chapter 04 • People &amp; Tenure</div>
-    <div class="journey-title">Maps &amp; Blind Spots</div>
-    <div class="journey-finding">Global data misses <strong>${m04.global_fallback_comparison.conflicts_hidden_vs_national}/${m04.parcel_count}</strong> legal conflicts; PODES 2024 flags <strong>${m04.podes_2024_aoi_summary.lacking_official_village_map}/29</strong> villages lacking official maps.</div>
+    <div class="journey-title">Land Tenure and Villages</div>
+    <div class="journey-finding">Global data misses land-status overlaps on <strong>${m04.global_fallback_comparison.conflicts_hidden_vs_national}/${m04.parcel_count}</strong> parcels. In PODES 2024, <strong>${m04.podes_2024_aoi_summary.lacking_official_village_map}/29</strong> villages have no official map.</div>
   </a>
   <a class="journey-card jc-warn" href="05-audit-package.html">
-    <div class="journey-step">Chapter 05 • VVB Verdict</div>
+    <div class="journey-step">Chapter 05 • Combined Audit</div>
     <div class="journey-title">30-Plot Field Plan</div>
-    <div class="journey-finding"><strong>${fmt.pct1(m05.triangulation_grid.mineral_contradiction_pct)}</strong> mineral cells show cross-domain contradictions; <strong>30</strong> spaced VVB plots capture critical hotspots at <strong>${m05.vvb_sampling_summary.srs_comparison.p1_capture_efficiency_vs_srs}×</strong> SRS efficiency.</div>
+    <div class="journey-finding"><strong>${fmt.pct1(m05.triangulation_grid.mineral_contradiction_pct)}</strong> of mineral-soil cells have contradicting evidence. The module selects <strong>30</strong> field plots, mostly in the highest-priority cells.</div>
   </a>
   <a class="journey-card jc-fail" href="jambi-06-peatland-rewetting.html">
     <div class="journey-step">Chapter 06 • Peatland WRC</div>
-    <div class="journey-title">Londerang Rewetting</div>
-    <div class="journey-finding">Flips Jambi's <strong>30,425 ha</strong> excluded peat &amp; <strong>1,983 km</strong> canals (<code>3.66 km/km²</code>) into a <code>VM0007 WRC</code> &amp; <code>CCB</code> screening case.</div>
+    <div class="journey-title">Peat Rewetting</div>
+    <div class="journey-finding">Screens the <strong>30,425 ha</strong> of peat that Chapter 01 excludes, with <strong>1,983 km</strong> of canals, under <code>VM0007 WRC</code> and <code>CCB</code>.</div>
   </a>
   <a class="journey-card jc-warn" href="jambi-07-redd-jnr-biocf.html">
-    <div class="journey-step">Chapter 07 • JNR REDD+</div>
-    <div class="journey-title">BioCF-ISFL Allocation</div>
-    <div class="journey-finding"><code>368.3 ha/yr</code> JRC TMF deforestation; a project-built risk diagnostic reaches OOS <strong>AUC 0.648</strong>, and Hansen vs. JRC drift is <strong>31.9%</strong>.</div>
+    <div class="journey-step">Chapter 07 • Avoided Deforestation</div>
+    <div class="journey-title">VM0048 Screening</div>
+    <div class="journey-finding">JRC TMF shows <code>${fmt.d1(jbJnr.twin_track.claim.metrics.aoi_summary.aoi_defor_ad_ha_yr)} ha/yr</code> of deforestation. Hansen and JRC differ by <strong>31.9%</strong>, so the choice of map changes the baseline.</div>
   </a>
   <a class="journey-card jc-fail" href="jambi-08-blue-carbon-gate-and-ccb-sdvista.html">
-    <div class="journey-step">Chapter 08 • Gate &amp; SDGs</div>
-    <div class="journey-title">VM0033 Gate &amp; CCB</div>
-    <div class="journey-finding">Fails closed on inland <code>VM0033</code> (<code>0 ha</code> mangroves) and ranks all <strong>29</strong> Jambi villages for <code>CCB</code> flood &amp; <code>SD VISta</code> SDG 1 priority.</div>
+    <div class="journey-step">Chapter 08 • Co-Benefits</div>
+    <div class="journey-title">VM0033 Check, CCB and SD VISta</div>
+    <div class="journey-finding"><code>VM0033</code> does not apply inland (<code>0 ha</code> of mangrove). The chapter screens <strong>29</strong> villages for <code>CCB</code> and <code>SD VISta</code>.</div>
   </a>
 </div>`
 ```
 
 ---
 
-### Tier 2: Cross-AOI Transferability Extensions (`Extensions A` → `C`)
+### Extensions: Other Sites
 
 ```{ojs}
 html`<div class="ext-grid">
@@ -180,7 +179,7 @@ html`<div class="ext-grid">
     <div class="ext-badge">Extension A • Central Kalimantan (EPSG:32750)</div>
     <h4>Tropical Peatland Rewetting &amp; CCB</h4>
     <div class="ext-std">VM0007 WRC-RWE (BL-PEAT / M-PEAT) • GoI PP 57/2016 • CCB v3.1</div>
-    <p><strong>${Math.round(m06.aoi_summary.aoi_peat_area_ha).toLocaleString()} ha</strong> Ex-Mega Rice Block C peat dome crossed by <strong>${m06.aoi_summary.aoi_canal_length_km.toFixed(1)} km</strong> of canals. Exposes the <code>128</code> KSE vs. <code>1,025</code> borehole fire-suppression trap and <code>-37%</code> statutory PP 57/2016 baseline additionality haircut.</p>
+    <p><strong>${Math.round(m06.aoi_summary.aoi_peat_area_ha).toLocaleString()} ha</strong> of peat in Ex-Mega Rice Block C, crossed by <strong>${m06.aoi_summary.aoi_canal_length_km.toFixed(1)} km</strong> of canals. Counts only the <code>128</code> canal blocks as rewetting, not the <code>1,025</code> firefighting boreholes, and checks how much of the peat may already be protected by PP 57/2016.</p>
     <div class="ext-links">
       <a href="06-peatland-rewetting-ccb.html">Read Extension A →</a>
       <a href="notebooks/06-peatland-wrc-code.html">Extension Notebook A →</a>
@@ -191,7 +190,7 @@ html`<div class="ext-grid">
     <div class="ext-badge">Extension B • East Kalimantan Berau (EPSG:32650)</div>
     <h4>Jurisdictional &amp; Nested REDD+</h4>
     <div class="ext-std">VM0048 v1.0 • VMD0055 v1.2 • VT0007 v1.0 • Perpres 110/2025</div>
-    <p>Northern-hemisphere FCPF ER-P corridor (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymised PRIMS concession outlines, 4 of them <code>HPH</code> (natural-forest <code>PBPH</code>)). Avoided unplanned <em>deforestation</em> only: <strong>${m07.aoi_summary.aoi_defor_ad_ha_yr} ha/yr</strong> JRC TMF deforestation (degradation reported separately, not creditable under VM0048 v1.0). A project-built logistic risk diagnostic reaches only OOS <strong>AUC ${m07.logistic_risk_diagnostic.oos_roc_auc_confirmation.toFixed(3)}</strong>, so the VT0007 distance-to-edge benchmark is retained.</p>
+    <p>A forest area in the FCPF ER-P (<strong>${Math.round(m07.aoi_summary.forest_2023_ha).toLocaleString()} ha</strong> forest, <strong>8</strong> anonymised PRIMS concession outlines, 4 of them <code>HPH</code> (natural-forest <code>PBPH</code>)). Avoided unplanned <em>deforestation</em> only: <strong>${m07.aoi_summary.aoi_defor_ad_ha_yr} ha/yr</strong> JRC TMF deforestation (degradation reported separately, not creditable under VM0048 v1.0). A project-built risk model reaches an out-of-sample <strong>AUC of ${m07.logistic_risk_diagnostic.oos_roc_auc_confirmation.toFixed(3)}</strong>, so the VT0007 distance-to-edge benchmark is used.</p>
     <div class="ext-links">
       <a href="07-redd-jnr-vm0048.html">Read Extension B →</a>
       <a href="notebooks/07-redd-jnr-code.html">Extension Notebook B →</a>
@@ -201,8 +200,8 @@ html`<div class="ext-grid">
   <div class="ext-card">
     <div class="ext-badge">Extension C • Kwale / Gazi Bay, Kenya (EPSG:32737)</div>
     <h4>Coastal Blue Carbon &amp; SD VISta</h4>
-    <div class="ext-std">VM0033 v2.1 (Restoration-Only) • CCB Gold • SD VISta • 100% Open Global</div>
-    <p>Proves cross-continent portability outside Indonesia (<strong>17.9 MB</strong> open global data): <strong>${Math.round(m08.aoi_summary.restorable_intertidal_ha)} ha</strong> restorable intertidal flats, <strong>-${m08.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}%</strong> brackish CH₄ haircut, <strong>${m08.aoi_summary.coastal_squeeze_risk_pct}%</strong> 2065 SLR squeeze, and Kenya Reg. 29 (<code>≥40%</code>) benefit-sharing gate.</p>
+    <div class="ext-std">VM0033 v2.1 (Restoration-Only) • CCB Gold • SD VISta • Global open data only</div>
+    <p>Runs the same code outside Indonesia on <strong>17.9 MB</strong> of global open data. Results: <strong>${Math.round(m08.aoi_summary.restorable_intertidal_ha)} ha</strong> of restorable intertidal land, <strong>-${m08.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}%</strong> net removals if the site is brackish (more CH₄), and <strong>${m08.aoi_summary.coastal_squeeze_risk_pct}%</strong> of the margin blocked from moving inland by 2065. It also checks Kenya Reg. 29 (<code>≥40%</code> benefit sharing).</p>
     <div class="ext-links">
       <a href="08-blue-carbon-kenya.html">Read Extension C →</a>
       <a href="notebooks/08-blue-carbon-code.html">Extension Notebook C →</a>
@@ -213,9 +212,9 @@ html`<div class="ext-grid">
 
 ---
 
-## Interactive Multi-AOI Landscape X-Ray (`250 m` Audit Grids)
+## Map of the Four Sites (`250 m` Grids)
 
-Switch between **all four real-world landscapes** right here to inspect their `250 m` audit grids, diagnostic parcel footprints, and Verra red-team layers live in your browser (scroll or click `+` / `−` to zoom, hover any cell for exact attributes):
+Choose a site and a layer. Scroll or click `+` / `−` to zoom, and point at a cell to see its values.
 
 ```{ojs}
 viewof activePilot = Inputs.radio(
@@ -225,7 +224,7 @@ viewof activePilot = Inputs.radio(
     ["3. East Kalimantan Berau (JNR + VM0048 REDD+ - 54,139 ha)", "kaltim"],
     ["4. Kwale / Gazi Bay, Kenya (VM0033 Blue Carbon - 49,092 ha)", "kenya"]
   ]),
-  {value: "jambi", label: "Select Pilot Landscape:"}
+  {value: "jambi", label: "Site:"}
 )
 ```
 
@@ -233,7 +232,7 @@ viewof activePilot = Inputs.radio(
 pilotLayerOptions = ({
   jambi: new Map([
     ["VVB Priority Tier (Module 05)", "tier"],
-    ["Peatland Screening Gate (Module 01)", "peat"],
+    ["Peat and Peat Edge (Module 01)", "peat"],
     ["Kawasan Hutan 2025 Legal Class (Module 04)", "kh"],
     ["GEM-15 Elevation, m (Module 02)", "elev"]
   ]),
@@ -250,14 +249,14 @@ pilotLayerOptions = ({
     ["Kemenhut Kawasan Hutan 2025 Class", "kh"]
   ]),
   kenya: new Map([
-    ["Blue Carbon & Coastal Squeeze Zones", "bc_zone"],
+    ["Blue Carbon Zones and Inland Barriers", "bc_zone"],
     ["HLS 2024 Mangrove Index (CMRI)", "cmri"],
     ["GEM-15 Coastal Elevation (m)", "elev"],
     ["WorldPop 2024 Kenya Population (ppl/km²)", "pop"]
   ])
 })
 
-viewof activeLayer = Inputs.select(pilotLayerOptions[activePilot], {label: "Inspect 250 m Layer:"})
+viewof activeLayer = Inputs.select(pilotLayerOptions[activePilot], {label: "Map layer:"})
 ```
 
 ```{ojs}
@@ -422,9 +421,9 @@ homeMultiMap = {
 
 ---
 
-## Automated VVB Red-Team Verdict: 8 Jambi Chapters + 3 Extensions
+## Stress-Test Results: Jambi Chapters and Extensions
 
-Every single module emits a machine-validated Twin-Track JSON report separating **PASS**, **Clarification Request (`WARN / CL`)**, and **Corrective Action Request (`FAIL / CAR`)**:
+Each module writes a JSON report with its claim and its stress-test results. A check ends as **PASS**, **Clarification Request (`WARN / CL`)** or **Corrective Action Request (`FAIL / CAR`)**:
 
 ```{ojs}
 homeVerdictAll8 = {
@@ -436,36 +435,36 @@ homeVerdictAll8 = {
   ]);
   return withDownload(Plot.plot({
     width: Math.min(width, 860), height: 400, marginLeft: 245, marginRight: 24,
-    x: {label: "Automated VVB Red-Team Checks (count)", grid: true, tickFormat: "d"},
+    x: {label: "Number of checks", grid: true, tickFormat: "d"},
     y: {label: null, domain: mods.map(m => m.label)},
     color: {legend: true, domain: ["PASS", "WARN (CL)", "FAIL (CAR)"], range: ["#2d6a4f", "#d97706", "#b91c1c"]},
     marks: [
       Plot.barX(rows, {x: "n", y: "mod", fill: "status", tip: true}),
       Plot.ruleX([0], {stroke: "#666"})
     ]
-  }), "home-audit-verdict-all-8-modules", `${allModuleChecks.length} automated VVB Red-Team Stress-Tests: ${checkGroups.slice(0, 8).flatMap(g => g.chks).length} across Jambi Ch 01 to 08 and ${checkGroups.slice(8).flatMap(g => g.chks).length} across Extensions A to C (zero silent proxy-as-compliance passes).`);
+  }), "home-audit-verdict-all-8-modules", `${allModuleChecks.length} checks: ${checkGroups.slice(0, 8).flatMap(g => g.chks).length} across Jambi Ch 01 to 08 and ${checkGroups.slice(8).flatMap(g => g.chks).length} across Extensions A to C.`);
 }
 ```
 
 ---
 
-## Three Ways to Explore This Playbook
+## Where to Go Next
 
 ::: {.grid}
 
 ::: {.g-col-12 .g-col-md-4 .track-card}
-### 1. [Guide](guide/index.qmd) - *Concepts & Data Cookbook*
-Plain-English walkthroughs of the Twin-Track philosophy, our [Four Pilot Landscapes](guide/aoi.qmd), why native Verra math stays separate from the `250 m` forensic grid, and global dataset fallback strategies.
+### 1. [Guide](guide/index.qmd)
+How the playbook works, the [four sites](guide/aoi.qmd), why areas are computed on the original data and not on the `250 m` grid, and which datasets can replace national ones elsewhere.
 :::
 
 ::: {.g-col-12 .g-col-md-4 .track-card}
-### 2. [Case Studies](01-boundaries-and-eligibility.qmd) - *Interactive Stories*
-Start with the 8-chapter **Jambi Flagship Full Package** (Ch 01 to 05 `VM0047` ARR, Ch 06 `VM0007 WRC`, Ch 07 `VM0048` REDD+, Ch 08 `VM0033` gate and `CCB` / `SD VISta`), then move to the 3 **Cross-AOI Extensions** (Central Kalimantan `WRC + CCB`, East Kalimantan `JNR + VM0048`, and Kenya `VM0033 + SD VISta`).
+### 2. [Case Studies](01-boundaries-and-eligibility.qmd)
+Start with the eight Jambi chapters, then the three extensions (Central Kalimantan, East Kalimantan and Kenya).
 :::
 
 ::: {.g-col-12 .g-col-md-4 .track-card}
-### 3. [Notebooks](notebooks/index.qmd) - *Live Executable Python*
-Run all **9 executable Python notebooks (`00`–`08`)** offline against our bundled SHA-256 manifests, starting from Google Earth Engine acquisition recipes (`Notebook 00`) all the way to coastal Blue Carbon (`Notebook 08`).
+### 3. [Notebooks](notebooks/index.qmd)
+The Python code behind each page: nine notebooks for Jambi (`00` to `08`) and three for the extensions. Notebook 00 covers data download; the others run offline on the bundled data.
 :::
 
 :::

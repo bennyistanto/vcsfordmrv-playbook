@@ -179,7 +179,7 @@ def evaluate_olofsson_validity_stress_test(
     min_stratum_samples: int = 50,
     min_class_accuracy: float = 0.70,
 ) -> dict[str, Any]:
-    """Red-Team Stress-Test (`ST-02-OLOFSSON-VALIDITY`) verifying reference independence & sample size."""
+    """Stress test (`ST-02-OLOFSSON-VALIDITY`) verifying reference independence & sample size."""
     under_sampled = {
         k: v for k, v in olof_res.row_sample_sizes.items() if v < min_stratum_samples
     }
@@ -360,7 +360,7 @@ def evaluate_vm0047_uncertainty_check(unc: dict[str, Any], evidence_class: str |
             interp = (
                 "SYNTHETIC DEMO INPUTS (seeded draws around ESA CCI Biomass map values, not field measurements): "
                 + interp
-                + " This shows the Eq. (28) arithmetic only; it says nothing about this project's real uncertainty."
+                + " This shows the Eq. (28) arithmetic only; it does not describe this project's real uncertainty."
             )
     return {
         "check_id": "ST-02-VM0047-UNCERTAINTY-EQ28",

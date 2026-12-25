@@ -1,5 +1,5 @@
-# vcsfordmrv-playbook — Project Configuration Template (v1 Pilot: Jambi, Indonesia)
-# Zero hardcoded local paths: all data assets resolve via config/catalog.yaml (bundled `data/` first).
+# vcsfordmrv-playbook: Project Configuration Template (v1 Pilot: Jambi, Indonesia)
+# No local paths here: data files are found through config/catalog.yaml (bundled `data/` first).
 
 project:
   id: "IDN-JAMBI-ARR-PILOT-01"

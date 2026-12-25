@@ -1,6 +1,6 @@
 ---
-title: "Data Cookbook & Fallback Matrix"
-subtitle: "From the ideal issuance-ready dMRV variable to what runs offline across our Indonesia and Kenya AOIs, plus exact fallback variables and providers when primary data is unavailable"
+title: "Data Sources and Substitutes"
+subtitle: "What each part of the analysis needs for issuance, what the playbook uses in Indonesia and Kenya, and what can replace it elsewhere"
 sidebar: guide
 ---
 
@@ -10,29 +10,28 @@ cat = FileAttachment("../data/catalog_summary.json").json()
 ```
 
 ::: {.story-hook}
-**Start from the physics and the standard, not from whichever shapefile is on your laptop.**  
-Every dMRV analysis has an **ideal issuance-ready condition** (the exact ground or authoritative variable a VVB requires under Verra VCS v5), a **practical operational stack** (what we run offline across our three Indonesia AOIs and our Kenya AOI), and a **fallback path** when national archives do not exist. This page documents all three tiers side by side so you always know which variable is standing in for what, where it comes from, and where screening proxies stop.
+For each part of the analysis this page lists three things: the **variable a verifier would need** under Verra VCS v5, the **data the playbook uses** in Indonesia and Kenya, and a **substitute** for places where that data does not exist. It also says what is lost when a substitute is used.
 :::
 
 ```{ojs}
 html`<div class="kpi-row">
-  <div class="kpi"><div class="v">4 AOIs / 104.5 MB</div><div class="l">tracked offline bundles: Jambi (34.0), Kalteng (22.9), Kaltim (29.8), Kenya (17.9 MB)</div></div>
-  <div class="kpi"><div class="v">9 Domains</div><div class="l">mapped from ideal target variable to IDN, Kenya, and global fallback</div></div>
-  <div class="kpi"><div class="v">0 Secrets</div><div class="l">zero hardcoded local paths, API keys, PII, or restricted commercial licenses</div></div>
-  <div class="kpi"><div class="v">3 Tiers</div><div class="l">deterministic catalog lookup: <code>bundled -> local_env -> cloud</code></div></div>
+  <div class="kpi"><div class="v">4 AOIs / 104.5 MB</div><div class="l">offline data bundles: Jambi (34.0), Kalteng (22.9), Kaltim (29.8), Kenya (17.9 MB)</div></div>
+  <div class="kpi"><div class="v">9 Topics</div><div class="l">each with the variable needed, the data used, and a substitute</div></div>
+  <div class="kpi"><div class="v">No Secrets</div><div class="l">no local paths, API keys or personal data in the repository; licence terms per layer are listed in Section 5</div></div>
+  <div class="kpi"><div class="v">3 Steps</div><div class="l">where a dataset is looked up: <code>bundled -> local_env -> cloud</code></div></div>
 </div>`
 ```
 
 ---
 
-## 1. Ideal Condition vs. Indonesia vs. Kenya vs. Fallback (Variable-First Matrix)
+## 1. What Is Needed, What Is Used, and What Can Replace It
 
-In real carbon audits, confusion happens when teams swap a global satellite proxy in place of a mandatory field variable without documenting the gap. Use the domain filter below to inspect all **9 evidence domains** across four explicit questions:
+A global satellite proxy is often used in place of a required field variable. That is acceptable for screening if the gap is documented. The table covers **9 topics** and four questions:
 
-1. **Ideal Condition & Target Variable:** What physical, statistical, or legal variable would make this domain **issuance-ready (`audit_ready`)** under Verra VCS v5, `VM0047`, `VM0007`, `VM0048`, `VM0033`, `VMD0054`, `CCB`, and `SD VISta`?
-2. **Indonesia Stack (`Jambi`, `Central Kalimantan`, `East Kalimantan`):** Which exact datasets and variables power our three Indonesian AOIs?
-3. **Kenya Stack (`Kwale / Gazi Bay`):** Which exact open global datasets and variables power our cross-continent East Africa test with zero local shapefiles?
-4. **Fallback If Unavailable (Alternative Variable & Source):** If the primary archive is missing in your country, what alternative variable replaces it, where do you download it, and what audit warning or stress-test fires?
+1. **Variable needed:** what would a verifier need for issuance (`audit_ready`)?
+2. **Used in Indonesia:** which datasets do the three Indonesian sites use?
+3. **Used in Kenya:** which global open datasets does the Kwale site use?
+4. **Substitute:** if that data is missing in your country, what can replace it, where is it available, and which check will warn or fail?
 
 ```{ojs}
 varMatrix = [
@@ -56,9 +55,9 @@ varMatrix = [
     domain: "3. 10-Yr Forest & Deforestation AD",
     ideal_var: "Independent stratified reference sample (Olofsson et al. 2014 confusion matrix) verified via <5 m Planet/Maxar time-series or field plots for unbiased class area (ha +/- 90% CI)",
     idn_used: "JRC Tropical Moist Forests 2014-2023 annual stack (undisturbed, degraded, clear-cut AUD classes) + KLHK Land Cover 2024 (monoculture oil palm / HTI mask) + Descals oil palm v1_2 (industrial + smallholder, 10 m) + Hansen GFC (drift check only)",
-    ken_used: "Global Mangrove Watch v3 1996 and 2020 (same-method loss) + ESA WorldCover 2021 (10 m class 95 mangrove & class 90 herbaceous wetland) for restoration screening; USGS 2000 (Giri et al. 2011) vs WorldCover kept as a cross-check",
+    ken_used: "Global Mangrove Watch v4.1.12, 1996 to 2025 (loss mask; v3 2020 kept as a comparison) + ESA WorldCover 2021 (10 m class 95 mangrove & class 90 herbaceous wetland) for restoration screening; USGS 2000 (Giri et al. 2011) vs WorldCover kept as a cross-check",
     fallback_var: "JRC TMF (pan-tropical), MapBiomas annual land cover (LatAm / IDN), or ESA WorldCover + Global Forest Watch (GEE, MapBiomas.org, Zenodo)",
-    audit_impact: "screening_proxy: Never use Hansen GFC alone in tropical tree-crop landscapes (oil palm/rubber mirage). Cross-sensor pixel counts never replace Olofsson sampling."
+    audit_impact: "screening_proxy: Never use Hansen GFC alone in tropical tree-crop landscapes (it counts oil palm and rubber as tree cover). Cross-sensor pixel counts never replace Olofsson sampling."
   },
   {
     domain: "4. Biomass & Canopy Structure",
@@ -77,28 +76,28 @@ varMatrix = [
     audit_impact: "screening_proxy (GEM-15 is marked experimental by its publisher); coastal tidal datum still requires local tide-gauge tie-in."
   },
   {
-    domain: "6. Historical Climate & Fire Forensics",
+    domain: "6. Climate and Fire History",
     ideal_var: "On-site automated weather station (daily precip mm, Tmax/RH -> VPD kPa) + field fire-perimeter & peat burn-depth survey (cm) + ignition attribution logs",
     idn_used: "CHIRPS v3 5 km monthly precip (mm -> pre-monitoring Gamma-MLE SPI-3/12) + ERA5-Land 2 m temp/dewpoint (C -> Magnus-Tetens VPD kPa) + MODIS MCD64A1 (ha) + PRIMS 2015-2019 burn scars + NASA FIRMS VIIRS 375 m active fires (annual counts)",
     ken_used: "CHIRPS v3 2000-2025 coastal rainfall (mm/yr, Indian Ocean Dipole wet/dry swings) + ERA5-Land 2 m mean temperature (C)",
     fallback_var: "AgERA5 / TerraClimate / GPM IMERG precip & temp (NASA FIRMS VIIRS 375 m active fire and VIIRS VNP64A1 burned area are both staged as cross-checks) (Copernicus CDS, Climatology Lab, NASA FIRMS, GEE)",
-    audit_impact: "forensic_signal: MODIS 500 m misses 4.94x of PRIMS peat burn scars under smoke; drought-vs-fire logs never auto-classify reversals as unavoidable without ground ignition proof."
+    audit_impact: "forensic_signal: PRIMS burn scars cover 4.94 times the area MODIS 500 m mapped in Jambi (2015-2019). Drought and fire data alone cannot show that a reversal was unavoidable; the cause of ignition must be checked on the ground."
   },
   {
     domain: "7. 40-Yr Future Climate & SLR (NPRT)",
-    ideal_var: "Bias-corrected regional climate ensemble (daily extreme heat, drought, flood) + site-specific tide-gauge relative SLR projection scored in the live Verra Project Hub NPRT Calculator",
+    ideal_var: "Bias-corrected regional climate ensemble (daily extreme heat, drought, flood) + site-specific tide-gauge relative SLR projection scored in the Verra Project Hub NPRT Calculator",
     idn_used: "World Bank CCKP CMIP6 0.25 deg ensemble (median, p10, p90 across SSP2-4.5 & SSP5-8.5 to 2099: hd35, txx, cdd, spei12, rx5day, tas, pr)",
     ken_used: "World Bank CCKP CMIP6 0.25 deg coastal warming (tas, hd35, cdd, rx5day) + IPCC AR6 regional relative sea-level rise (+0.34 m SSP2-4.5 / +0.48 m SSP5-8.5 by 2065)",
     fallback_var: "NASA NEX-GDDP-CMIP6 (0.25 deg daily) / ISIMIP3b bias-adjusted CMIP6 + NASA IPCC AR6 Sea Level Projection Tool (AWS Open Data, ISIMIP.org, sealevel.nasa.gov)",
-    audit_impact: "forensic_signal: Substantiates 40-year longevity risk narratives, but official buffer withholding must still be computed on the Verra Project Hub NPRT Calculator."
+    audit_impact: "forensic_signal: Supporting evidence on 40-year risk. The buffer must be calculated in the Verra Project Hub NPRT Calculator."
   },
   {
     domain: "8. Blue Carbon Soil & Salinity (VM0033)",
-    ideal_var: "Stratified 1 m intertidal sediment cores (bulk density g/cm3, %OC, LOI/d13C allochthonous carbon fraction %) + seasonal porewater salinity logs (ppt, 18 ppt CH4 cliff)",
-    idn_used: "Automated Gate-0 blocks VM0033 on Jambi (0.0 ha mapped mangrove; 35.4 km ± 5 km from the coast) and redirects coastal projects to Extension C",
+    ideal_var: "Stratified 1 m intertidal sediment cores (bulk density g/cm3, %OC, LOI/d13C allochthonous carbon fraction %) + seasonal porewater salinity logs (ppt; VM0033 has a CH4 default only above 18 ppt)",
+    idn_used: "VM0033 does not apply in Jambi (0.0 ha mapped mangrove; 35.4 km ± 5 km from the coast); Module 08 stops at its applicability check",
     ken_used: "VM0033 v2.1 Eq. 33 soil default (1.46 t C/ha/yr, cover-gated), illustrative 25% allochthonous deduction, VM0033 Eq. 60 saline CH4 0.308 vs. IPCC Table 4.14 brackish 5.42 tCO2e/ha/yr (sensitivity)",
-    fallback_var: "Global Mangrove Watch v3 + Allen Coral Atlas seagrass + IPCC (2014) Wetlands Ch. 4 default factors (GlobalMangroveWatch.org, AllenCoralAtlas.org, IPCC). SoilGrids 2.0 is staged for context only: it excludes tidally exposed soils by definition",
-    audit_impact: "screening_proxy: 70-85% of mangrove carbon sits belowground; ST-08-NO-SOIL-CORES-OR-SALINITY-LOGS stays FAIL until 1 m soil cores & salinity logs are collected."
+    fallback_var: "Global Mangrove Watch + Allen Coral Atlas seagrass + IPCC (2014) Wetlands Ch. 4 default factors (GlobalMangroveWatch.org, AllenCoralAtlas.org, IPCC). SoilGrids 2.0 is staged for context only: it excludes tidally exposed soils by definition",
+    audit_impact: "screening_proxy: Most mangrove carbon is belowground, so soil cores matter; ST-08-NO-SOIL-CORES-OR-SALINITY-LOGS stays FAIL until 1 m soil cores & salinity logs are collected."
   },
   {
     domain: "9. Tenure, Leakage & Village Safeguards",
@@ -106,20 +105,20 @@ varMatrix = [
     idn_used: "KLHK KH 2025 + PRIMS Concessions + BPS PODES 2024 village census (44 non-PII indicators: SKTM, BLT, r302 map decree, r309b Hutan Adat, r517 burning, r503c fuelwood, r601 floods, r1001b2 4WD) + WorldPop 2024 + OSM",
     ken_used: "GlobalFallbackSocioAdapter: WorldPop 2024 Kenya (pop_dens_km2, 45,334 coastal residents) + OSM roads/settlements; explicitly flags missing KFS CFA & Kenya CMR 2024 Reg. 29 (>=40% benefit-sharing)",
     fallback_var: "WorldPop 100 m constrained grids + OpenStreetMap roads/buildings + GADM + local user-staged WDPA (WorldPop.org, Geofabrik, ProtectedPlanet local .env)",
-    audit_impact: "forensic_signal: Global-only data misses 3/4 legal conflicts in Jambi (ST-04 FAIL) and cannot verify CFA/FPIC/SD VISta in Kenya (ST-08 FAIL). Zero PII is ever stored."
+    audit_impact: "forensic_signal: Global-only data misses land-status overlaps on 3 of 4 Jambi parcels (ST-04 FAIL) and cannot verify CFA/FPIC/SD VISta in Kenya (ST-08 FAIL). No personal data is stored."
   }
 ]
 ```
 
 ```{ojs}
 viewof matrixDom = Inputs.select(
-  ["All 9 dMRV Domains", ...varMatrix.map(d => d.domain)],
-  {value: "All 9 dMRV Domains", label: "Filter dMRV Domain:"}
+  ["All 9 topics", ...varMatrix.map(d => d.domain)],
+  {value: "All 9 topics", label: "Topic:"}
 )
 ```
 
 ```{ojs}
-filteredMatrix = matrixDom === "All 9 dMRV Domains" ? varMatrix : varMatrix.filter(d => d.domain === matrixDom)
+filteredMatrix = matrixDom === "All 9 topics" ? varMatrix : varMatrix.filter(d => d.domain === matrixDom)
 
 html`<div style="display:flex;flex-direction:column;gap:14px;margin:0.8rem 0 1.4rem 0;">
   ${filteredMatrix.map(r => html`
@@ -127,7 +126,7 @@ html`<div style="display:flex;flex-direction:column;gap:14px;margin:0.8rem 0 1.4
       <div style="font-weight:700;font-size:0.98rem;margin-bottom:0.45rem;color:#1b4332;">${r.domain}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:0.84rem;line-height:1.45;">
         <div style="padding:0.5rem 0.65rem;border-radius:6px;background:rgba(21,128,61,0.07);">
-          <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:#15803d;margin-bottom:3px;">Ideal Condition &amp; Target Variable</div>
+          <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:#15803d;margin-bottom:3px;">Variable Needed</div>
           ${r.ideal_var}
         </div>
         <div style="padding:0.5rem 0.65rem;border-radius:6px;background:rgba(2,132,199,0.07);">
@@ -139,12 +138,12 @@ html`<div style="display:flex;flex-direction:column;gap:14px;margin:0.8rem 0 1.4
           ${r.ken_used}
         </div>
         <div style="padding:0.5rem 0.65rem;border-radius:6px;background:rgba(217,119,6,0.08);">
-          <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:#b45309;margin-bottom:3px;">Fallback Variable &amp; Source</div>
+          <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:#b45309;margin-bottom:3px;">Substitute and Source</div>
           ${r.fallback_var}
         </div>
       </div>
       <div style="margin-top:0.5rem;padding-top:0.4rem;border-top:1px dashed rgba(127,127,127,0.25);font-size:0.81rem;opacity:0.9;">
-        <strong>Audit &amp; Verra Compliance Impact:</strong> ${r.audit_impact}
+        <strong>Effect on the audit:</strong> ${r.audit_impact}
       </div>
     </div>
   `)}
@@ -155,13 +154,13 @@ html`<div style="display:flex;flex-direction:column;gap:14px;margin:0.8rem 0 1.4
 
 ## 2. How Data Resolution Works (`config/catalog.yaml`)
 
-No pipeline script ever opens a hardcoded file path. Every module asks `DataCatalog.resolve(dataset_id)` in `src/vcsdmrv/catalog.py`, which walks three deterministic tiers:
+Modules do not use fixed file paths. They call `DataCatalog.resolve(dataset_id)` in `src/vcsdmrv/catalog.py`, which looks in three places in order:
 
 ```{mermaid}
 flowchart TD
   Req["<b>Module requests dataset_id</b><br/>via DataCatalog.resolve()"]
   B{"1. Bundled file<br/>in tracked data/?"}
-  UseB["<b>Load Offline + Verify SHA-256</b><br/>Zero .env or API setup"]
+  UseB["<b>Load Offline + Verify SHA-256</b><br/>No .env or API setup"]
   L{"2. Local dir set<br/>in git-ignored .env?"}
   UseL["<b>Load Local National Archive</b><br/>KLHK • PRIMS • BPS PODES • CCKP"]
   C["<b>3. Cloud Fallback URI</b><br/>GEE • MPC STAC • CCKP • Overpass"]
@@ -182,36 +181,36 @@ flowchart TD
   class UseL,C alt;
 ```
 
-* **`bundled` (Default):** Zero setup, zero credentials, 100% reproducible on any laptop or CI runner across all 4 AOIs.
+* **`bundled` (Default):** No setup and no credentials. Works for all four sites.
 * **`local_env` (Custom AOI / National Archives):** Copy `.env.example` to `.env` (git-ignored) and point to local national folders (`VCS_LOCAL_IDN_BND_DIR`, `VCS_LOCAL_PEAT_DIR`, `VCS_LOCAL_SOCIO_DIR`, `VCS_LOCAL_BPS_PODES_DIR`, `VCS_LOCAL_CMIP6_DIR`), then run `scripts/stage_aoi_data.py`.
-* **`cloud` (Global Open Fallback):** Pulls directly from Google Earth Engine, NASA LP DAAC / Microsoft Planetary Computer STAC, World Bank CCKP, or Overpass API when local archives are absent (reproducible recipes in [Notebook 00: Data Staging](../notebooks/00-data-staging-code.qmd)).
+* **`cloud` (Global Open Fallback):** Reads from Google Earth Engine, NASA LP DAAC / Microsoft Planetary Computer STAC, World Bank CCKP, or Overpass API when local archives are absent (reproducible recipes in [Notebook 00: Where the Data Comes From](../notebooks/00-data-staging-code.qmd)).
 
 ---
 
-## 3. Why Certain Famous Datasets Are Intentionally Excluded From Tracked `data/`
+## 3. Datasets Left Out of `data/`, and Why
 
 ::: {.callout-warning}
-## Open-License & Data-Ethics Guardrails Enforced by `verify_manifest()`
-Our automated manifest checker (`tests/test_catalog_and_schemas.py`) rejects restricted licenses and personal data before code is merged:
+## Licence and Privacy Rules
+The manifest test (`tests/test_catalog_and_schemas.py`) rejects any file in `data/` that is not registered. These datasets are left out on purpose:
 
 1. **Raw UNEP-WCMC WDPA Polygons:** Excluded because WDPA terms prohibit commercial redistribution; in Indonesia, statutory **KLHK `HL` / `TAHURA` / `HK`** provides open legal protection screening, and private projects can load local WDPA via `.env`.
 2. **FABDEM (`CC BY-NC-SA 4.0`):** Non-commercial license restricts reuse by commercial carbon developers and VVBs; kept optional via local staging while open **GEM-15 (`CC BY 4.0`) + COPDEM GLO-30** ships in `data/`.
 3. **Raw BPS SILASTIK `.dbf` Microdata:** Never committed. Only clipped, non-PII recoded village-level disseminated indicators (`0.15 MB`) are staged, joined to BIG Desa 2026 administrative boundaries (accessed via Geoserver and/or ArcGIS REST Services).
-4. **Private Company & Smallholder Personal Names:** Module 04 refuses to read `"name"` columns as `unit_id`, and the PRIMS concession overlays (`docs/scripts/build_concession_geojsons.py`) drop applicant names and permit numbers into anonymous codes (`PBPH-01..49`) so zero PII or proprietary identities leak into public JSON reports.
+4. **Private Company & Smallholder Personal Names:** Module 04 refuses to read `"name"` columns as `unit_id`, and the PRIMS concession overlays (`docs/scripts/build_concession_geojsons.py`) drop applicant names and permit numbers into anonymous codes (for example `PBPH-JAMBI-01`) so no personal or company names appear in public files.
 :::
 
 ---
 
-## 4. Multi-AOI Bundle Footprint (`4` Tracked AOIs) & Jambi Storage Breakdown
+## 4. Size of the Data Bundles
 
-Every bundled raster and vector is compressed (DEFLATE COGs with overviews, ZSTD GeoParquet) with its own SHA-256 manifest so all four case-study corridors run offline out of the box [@claverie2018_hls; @gem15; @worldpop; @bps_podes2024]:
+Every bundled raster and vector is compressed (DEFLATE COGs with overviews, ZSTD GeoParquet) and listed in a manifest with SHA-256 checksums, so all four sites run offline [@claverie2018_hls; @gem15; @worldpop; @bps_podes2024]:
 
 ```{ojs}
 aoiBundles = [
   {aoi: "Jambi (IDN, Ch 1-8)", mb: 33.96, mode: "Indonesia National + Global"},
   {aoi: "Berau (IDN, Ext B)", mb: 29.78, mode: "Indonesia National + Global"},
   {aoi: "Pulang Pisau (Ext A)", mb: 22.88, mode: "Indonesia National + Global"},
-  {aoi: "Kwale (Kenya, Ext C)", mb: 17.86, mode: "100% Open Global Only"}
+  {aoi: "Kwale (Kenya, Ext C)", mb: 17.86, mode: "Global open data only"}
 ]
 
 byDomJambi = Array.from(
@@ -222,17 +221,17 @@ byDomJambi = Array.from(
 html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;align-items:start;">
   <div>${withDownload(Plot.plot({
     width: 390, height: 235, marginLeft: 142, marginRight: 58,
-    x: {label: "Tracked Offline Bundle Size (MB)", domain: [0, 35], grid: true},
+    x: {label: "Bundle Size (MB)", domain: [0, 35], grid: true},
     y: {label: null, domain: aoiBundles.map(d => d.aoi)},
-    color: {legend: true, domain: ["Indonesia National + Global", "100% Open Global Only"], range: ["#2d6a4f", "#0284c7"]},
+    color: {legend: true, domain: ["Indonesia National + Global", "Global open data only"], range: ["#2d6a4f", "#0284c7"]},
     marks: [
       Plot.barX(aoiBundles, {x: "mb", y: "aoi", fill: "mode", rx: 4, tip: true}),
       Plot.text(aoiBundles, {x: "mb", y: "aoi", text: d => `${d.mb.toFixed(2)} MB`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 9.5, fontWeight: 600})
     ]
-  }), "guide-4aoi-bundle-sizes", "All four tracked AOI bundles stay compact (17-34 MB each, under the 35 MB budget) with isolated SHA-256 manifests.")}</div>
+  }), "guide-4aoi-bundle-sizes", "The four data bundles are 17 to 34 MB each, under the 35 MB limit.")}</div>
   <div>${withDownload(Plot.plot({
     width: 390, height: 235, marginLeft: 105, marginRight: 58,
-    x: {label: "Jambi Flagship Size by Domain (MB)", domain: [0, 16], grid: true},
+    x: {label: "Jambi Bundle Size by Domain (MB)", domain: [0, 16], grid: true},
     y: {label: null, domain: byDomJambi.map(d => d.domain)},
     marks: [
       Plot.barX(byDomJambi, {x: "mb", y: "domain", fill: "#2d6a4f", rx: 4, tip: true}),
@@ -244,9 +243,9 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px
 
 ---
 
-## 5. Explore Every Bundled Jambi Flagship Dataset
+## 5. All Jambi Datasets
 
-Filter by domain to inspect every Jambi file's format, CRS, compliance level, size, SHA-256 fingerprint, and license:
+Filter by domain to see each file's format, CRS, compliance level, size, checksum and licence:
 
 ```{ojs}
 viewof domPick = Inputs.select(
@@ -270,7 +269,7 @@ Inputs.table(
 )
 ```
 
-## 6. Real vs. Synthetic: What Every Demo Number Rests On
+## 6. Real and Synthetic Inputs
 
 The four case studies use a square study box, not an official project boundary, so some inputs a real project would hold do not exist here. Where the playbook needs one to show a method running, it uses a clearly labelled stand-in. Locations may be invented; values are either real map data or seeded draws derived from real map data.
 
@@ -278,7 +277,7 @@ The four case studies use a square study box, not an official project boundary, 
 |---|---|---|---|
 | Every file listed in `data/manifest.json` and `data/aois/*/manifest.json` | **Real** source extracts | `data/` (SHA-256 checked; unregistered files are rejected) | Clipped public or licensed datasets, see Section 5 |
 | `JAMBI-ARR-*` parcels | Demo locations | Ch 01 and Ch 04 | Hand-drawn rectangles, not a project boundary |
-| 40 project and 200 control plots (Module 02) | Demo locations (`auto_generated_demo`) | `outputs/02_eo_biophysical/plot_locations.parquet` | Seeded random sample of mineral-soil cells; their EO values are real |
+| 40 project plots and the candidate control points (2,501 after the Table A1 filters, 120 matched) (Module 02) | Demo locations (`auto_generated_demo`) | `outputs/02_eo_biophysical/plot_locations.parquet` | Project plots are a seeded random sample of mineral-soil cells; controls come from the AOI and a 100 km donor area. Their EO values are real |
 | Olofsson confusion matrix | Synthetic (`unverified_synthetic_demo`) | Module 02 | Not interpreted reference data |
 | Field-plot carbon stocks for VM0047 Eq. (28) | **Synthetic** (`synthetic_demo`) | `synthetic_demo/`, run by `config/projects/jambi_vm0047_synthetic_demo.yaml` | Seeded draws around real ESA CCI Biomass v7.0 values [@santoro_cartus_2026_cci_biomass_v7]; shown only in Ch 02, never in check totals or the Decision Brief |
 | Water-table loggers, FPIC records, household surveys, Verra-issued documents | **None, and never synthesized** | - | Reported as missing evidence, not filled in |

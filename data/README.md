@@ -1,13 +1,13 @@
-# Bundled Pilot AOI Dataset (`data/`)
+# Bundled Jambi Dataset (`data/`)
 
-This directory holds clipped, compressed, open-licensed pilot datasets for the **`vcsfordmrv-playbook` v1 Jambi Pilot AOI**:
+This directory holds the clipped and compressed datasets for the Jambi site of `vcsfordmrv-playbook`. Licence and redistribution terms differ per file and are recorded in `data/manifest.json`. The three extension sites are under `data/aois/`.
 
-* **Location:** Muaro Jambi / Batanghari Upland-to-Peat Transition, Jambi, Indonesia (`bbox_wgs84 = [103.68, -1.54, 103.90, -1.34]`, ~24.5 × 22.1 km in EPSG:32748).
-* **Purpose:** Once Phase 1B staging completes, every tutorial, Quarto chapter, and pipeline module (`01`–`05`) runs **100% offline** with zero external API keys or hardcoded local paths.
-* **Size Guardrail:** Total tracked assets in `data/` are kept within **~15–35 MB** using compressed COGs (`DEFLATE` + overviews), GeoParquet (`ZSTD`), and compact Parquet tables.
-* **Raw Staging & Restricted-License Exclusion:**
-  * Never place unclipped raw downloads in tracked folders-use git-ignored `data/raw/` or `data/staging/` (or external folders via `.env`).
-  * Never commit non-commercial / no-redistribution datasets (e.g., `CC BY-NC-SA 4.0` **FABDEM** or raw **UNEP-WCMC WDPA** polygons) into tracked `data/`; `verify_manifest()` explicitly rejects restricted licenses.
+* **Location:** Muaro Jambi / Batanghari upland-to-peat transition, Jambi, Indonesia (`bbox_wgs84 = [103.68, -1.54, 103.90, -1.34]`, ~24.5 × 22.1 km in EPSG:32748).
+* **Purpose:** The pipeline modules (`01`–`08`), the notebooks and the Quarto pages for Jambi run offline from these files, without API keys or local paths.
+* **Size:** The Jambi bundle has 29 layers (33.96 MB), stored as compressed COGs (`DEFLATE` + overviews), GeoParquet (`ZSTD`), and compact Parquet tables.
+* **Raw and restricted files:**
+  * Do not place unclipped raw downloads in tracked folders. Use the git-ignored `data/raw/` or `data/staging/` (or external folders via `.env`).
+  * Do not commit non-commercial or no-redistribution datasets (e.g., `CC BY-NC-SA 4.0` **FABDEM** or raw **UNEP-WCMC WDPA** polygons) into tracked `data/`; `verify_manifest()` rejects restricted licences.
 
 ## Subdirectory Layout
 
@@ -19,4 +19,4 @@ This directory holds clipped, compressed, open-licensed pilot datasets for the *
 * `data/soil/` - Clipped **ISRIC SoilGrids 2.0** (`CC BY 4.0`, 250 m): organic carbon stock 0-30 cm and organic carbon, bulk density and coarse fragments at six depths. Diagnostic only: it does not separate mapped peat from mineral soil on the Indonesian AOIs (`src/vcsdmrv/soilgrids.py`).
 * `data/socio/` - Clipped **KLHK *Kawasan Hutan* 2025** (`kawasan_hutan_2025.parquet`), **BPS PODES 2024 (Desa)** non-PII village aggregates joined 1:1 to BIG Desa 2026 (`bps_podes_2024_desa.parquet`; raw SILASTIK `.dbf` archives are never committed), **PRIMS BRGM** concessions/burn scars/canals (`socio_layers.parquet`), **WorldPop 2024** 100 m settlement-constrained population density (`worldpop_2024.tif`, `CC BY 4.0`), and **OpenStreetMap** roads/waterways (`osm_roads_waterways.parquet`, `© OpenStreetMap contributors`, `ODbL 1.0` share-alike applies to derivative databases). All clipped to the AOI + 10 km outer buffer (`Meta RWI`, `BRWA`, and `BPN` cadastral titles are optional local drop-ins; raw `WDPA` is excluded).
 
-Every committed file MUST be registered in `data/manifest.json` with its SHA-256 checksum, source provenance, git commit SHA, and open license.
+Every committed file must be registered in `data/manifest.json` with its SHA-256 checksum, source provenance, git commit SHA, and licence.

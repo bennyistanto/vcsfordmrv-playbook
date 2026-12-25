@@ -1,4 +1,4 @@
-"""Module 03 Historical Forensics: VPD, Gamma-MLE SPI-3/SPI-12, El Nino Replay & Fire Attribution.
+"""Module 03 historical climate and fire: VPD, Gamma-MLE SPI-3/SPI-12, El Nino Replay & Fire Attribution.
 
 Computes past-to-present hydrometeorological context from AOI-clipped ERA5-Land, CHIRPS v3,
 MODIS MCD64A1 burned area, and optional PRIMS burn-scar / canal / peatland vectors:

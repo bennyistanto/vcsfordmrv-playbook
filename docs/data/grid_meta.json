@@ -3,7 +3,7 @@
   "crs_export": "EPSG:4326",
   "cell_size_m": 250.0,
   "nominal_utm_cell_area_ha": 6.25,
-  "area_note": "Nominal UTM cell area (~0.03% conformal distortion vs EPSG:6933 at Jambi); non-accounting forensic grid.",
+  "area_note": "Nominal UTM cell area (~0.03% conformal distortion vs EPSG:6933 at Jambi); not used for accounting.",
   "sub_factor": 5,
   "nx": 99,
   "ny": 90,

@@ -1,4 +1,4 @@
-"""CLI & Python orchestrator for Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT hazard screening evidence.
+"""CLI & Python orchestrator for Module 03: Historical Climate, Fire and CMIP6 & AFOLU NPRT hazard screening evidence.
 
 Runs 100% offline against bundled Jambi `data/` by default:
 1. Past-to-Present Attribution (2000-2025 ERA5-Land, CHIRPS v3, MODIS MCD64A1 (VIIRS VNP64A1 cross-check) + AOI-clipped PRIMS
@@ -8,7 +8,7 @@ Runs 100% offline against bundled Jambi `data/` by default:
    evaluates near-term establishment (`2020-2039`), mid-longevity (`2040-2059`), and end-of-longevity
    (`2060-2079`) across `SSP2-4.5` & `SSP5-8.5` (`p10`, `median`, `p90`) and generates fail-closed
    screening tiers for Fire, Drought/Heat, and Extreme Rainfall/Flood risk.
-3. Emits RFC-8259 strict JSON Twin-Track outputs + enriched monthly climate Parquet.
+3. Emits RFC-8259 strict JSON claim and stress-test outputs + enriched monthly climate Parquet.
 
 NOTE:
 - Tagged `compliance_level = "forensic_signal"`. Official buffer pool percentages must be
@@ -80,7 +80,7 @@ def run_module_03(
     fire_contagion_buffer_m: float = 1000.0,
     firms_active_fire_df: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
-    """Execute Module 03 Dual-Horizon Climate Forensics & NPRT v5.0 Twin-Track pipeline."""
+    """Execute Module 03 Historical Climate, Fire and CMIP6 & NPRT v5.0 pipeline."""
     hist_mod = _load_sibling("m03_hist", "historical_forensics.py")
     nprt_mod = _load_sibling("m03_nprt", "nprt_longevity.py")
 
@@ -150,9 +150,9 @@ def run_module_03(
         )
         + "; zero-rain handling follows the SCI package fitSCI (p0 = n_p/(n+1), H(0) = (n_p+1)/(2(n+1))); each calendar month needs >= 30 baseline values (playbook choice) or the fit raises; probabilities clipped to [1e-4, 1-1e-4] (playbook choice). Drought rule everywhere: SPI-3 <= -1 OR VPD z >= 1. El Nino years: " + (str(hist_summary.el_nino_replay.get("el_nino_years_requested")) + " from " + str(hist_summary.el_nino_replay.get("el_nino_years_source"))) + ". VPD computed via Magnus-Tetens from monthly-mean ERA5-Land 2m T and Td (monthly averaging underestimates afternoon peak VPD via Jensen's inequality).",
         f"World Bank CCKP CMIP6 (0.25 deg) evaluated across 2020-2039 (establishment), 2040-2059 (mid), and 2060-2079 (conservative end-of-longevity bracket for the {project_start_year}-{project_start_year + longevity_years} window; 40-year minimum project longevity per VCS Standard v5.0 Sec 3.2.12).",
-        "NOTE: Landscape climate/fire statistics aggregate the unbuffered upland-to-peat AOI; mapped peatlands (PRIMS BRGM + KLHK) are excluded from mineral-soil VM0047 project accounting in Module 01, so peat fires represent external-edge contagion risk.",
-        "NOTE: Outputs carry compliance_level='forensic_signal'; official non-permanence risk ratings (NPRT Procedure v5.0, 2025-12-16: minimum 12, overall above 60 fails, category caps; scored in Verra's Project Hub tool) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) MUST be scored on the Verra Project Hub.",
-        "NOTE: Under VCS Program Definitions, human-ignited fires in Indonesia cannot be auto-classified as unavoidable natural reversals; proponent/partner clearing, negligence, or lapsed mitigation incurs avoidable-reversal liability.",
+        "NOTE: Landscape climate/fire statistics aggregate the unbuffered upland-to-peat AOI; mapped peatlands (PRIMS BRGM + KLHK) are excluded from mineral-soil VM0047 project accounting in Module 01, so peat fires represent a risk of fire spreading from outside.",
+        "NOTE: Outputs carry compliance_level='forensic_signal'; official non-permanence risk ratings (NPRT Procedure v5.0, 2025-12-16: minimum 12, overall above 60 fails, category caps; scored there) and unassessed NPRT categories (pests/disease, geological/subsidence, internal, external) must be scored in the Verra Project Hub.",
+        "NOTE: Under VCS Program Definitions, human-ignited fires in Indonesia cannot automatically be classified as unavoidable natural reversals; proponent/partner clearing, negligence, or lapsed mitigation incurs avoidable-reversal liability.",
     ]
 
     twin_track = build_twin_track_envelope(
@@ -257,7 +257,7 @@ def _read_firms(path: Path | None) -> pd.DataFrame | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run Module 03: Dual-Horizon Climate Forensics & AFOLU NPRT v5.0."
+        description="Run Module 03: Historical Climate, Fire and CMIP6 & AFOLU NPRT v5.0."
     )
     parser.add_argument(
         "--config",

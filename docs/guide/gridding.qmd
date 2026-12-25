@@ -1,31 +1,30 @@
 ---
-title: "Two Spatial Scales: Native Verra Math vs. the 250 m Audit Grid"
-subtitle: "Why resampling legal boundaries to a coarse grid breaks Verra compliance, and how a two-tier spatial design gives us audit rigor AND browser speed"
+title: "Two Spatial Scales: Original Data and the 250 m Grid"
+subtitle: "Areas are computed on the original data. A 250 m grid is used only to compare evidence across domains and to plan field work"
 sidebar: guide
 ---
 
 ::: {.story-hook}
-**A question every geospatial practitioner asks immediately:**  
-Our Jambi data arrives in wildly different shapes and pixel sizes: exact legal polygons (`Kawasan Hutan`, PRIMS peatlands, BIG villages), `15 m` GEM-15 stereo elevation, `30 m` HLS optical and JRC TMF forest stacks, `10–30 m` Sentinel-1 radar, `100 m` WorldPop population density, and `0.25°` (~27 km) CMIP6 climate projections.  
-*Should we resample everything onto one single standard grid from the very start?*  
-**No, and doing so would fail a Verra VCS v5 audit.** Here is why we use a **two-tier spatial architecture** instead.
+The Jambi data comes in many shapes and pixel sizes: legal polygons (`Kawasan Hutan`, PRIMS peat, BIG villages), `15 m` GEM-15 elevation, `30 m` HLS and JRC TMF, `10-30 m` Sentinel-1 radar, `100 m` WorldPop and `0.25°` (about 27 km) CMIP6 projections.
+
+Resampling everything to one grid at the start would be simple, but it would change the areas and overlaps that the accounting depends on. The playbook therefore uses **two scales**: the original data for all areas and statistics, and a `250 m` grid for comparing the domains.
 :::
 
-## The Problem With "One Grid to Rule Them All"
+## What Goes Wrong With a Single Grid
 
-Imagine resampling a `277 ha` legal project parcel onto a `250 m × 250 m` (`6.25 ha`) raster before checking whether it overlaps a peatland or a protected forest:
+Take a `277 ha` parcel resampled onto a `250 m × 250 m` (`6.25 ha`) raster before checking whether it overlaps peat or protected forest:
 
-* **Stair-step area error:** Every diagonal boundary loses or gains chunks of `6.25 ha`, violating VCS v5's strict boundary-area tolerance (`EPSG:6933` exact polygons).
-* **Mixed-habitat contamination:** A single `250 m` pixel along the Batanghari riverbank blends open water, smallholder rubber, a road corridor, and a `15 m` steep levee: destroying **VM0047** covariate matching (`30 m` plots) and **Olofsson (2014)** classification accuracy.
-* **Hidden sliver overlaps:** A `3 ha` encroachment into a state forest concession or a narrow drainage canal can vanish completely under majority-rule coarse gridding.
+* **Stair-step area error:** Every diagonal boundary gains or loses area in steps of `6.25 ha`, so the parcel area no longer matches the legal polygon.
+* **Mixed pixels:** One `250 m` pixel on the Batanghari riverbank can contain open water, smallholder rubber, a road and a levee. That is too coarse for **VM0047** covariate matching (`30 m` plots) and for map accuracy work (**Olofsson 2014**).
+* **Lost small overlaps:** A `3 ha` overlap with a concession, or a narrow canal, can disappear when each cell takes its majority value.
 
-Conversely, if you *never* align the domains onto a common spatial lattice, an auditor has no way to ask: *"Which specific spots in this 54,143 ha landscape have greening satellites, recent burn scars, AND contested tenure all at the same time?"*
+On the other hand, without a common grid there is no simple way to ask which places have satellite greening, recent burn scars and contested tenure at the same time.
 
-## Our Solution: The Two-Tier Spatial Architecture
+## The Two Tiers
 
 ```{mermaid}
 flowchart TD
-  subgraph T1["Tier 1 - Native Math"]
+  subgraph T1["Tier 1 - Original data"]
     direction LR
     V["<b>Exact Vectors</b><br/>EPSG:6933 Equal-Area<br/>Boundaries, Peat, KH, PODES"]
     R15["<b>15 m Stereo DEM</b><br/>GEM-15 + COPDEM"]
@@ -37,12 +36,12 @@ flowchart TD
     G["<b>99 × 90 = 8,910 Cells (6.25 ha nominal UTM)</b><br/>50 m Sub-Grid Fractional Overlays (sub_factor = 5)<br/>40+ Aligned EO × Climate × Socio × PODES Attributes"]
   end
 
-  A["<b>Audit-Defensible Claims</b><br/>Verra legal math, Olofsson & MAUP"]
-  B["<b>Interactive Web X-Ray & Field Plan</b><br/>Cross-domain conflicts + 30 VVB plots"]
+  A["<b>Areas and statistics</b><br/>Verra areas, Olofsson & MAUP"]
+  B["<b>Web maps and field plan</b><br/>Cross-domain conflicts + 30 VVB plots"]
 
-  T1 -->|"Native Verra accounting"| A
+  T1 -->|"Accounting"| A
   T1 -->|"Fractional % + linear SAR + area-mode"| T2
-  T2 -->|"Orthogonal conflict scoring"| B
+  T2 -->|"Conflict scoring"| B
 
   style T1 fill:#f0fdf4,stroke:#15803d,color:#14532d,stroke-width:2px
   style T2 fill:#fffbeb,stroke:#d97706,color:#78350f,stroke-width:2px
@@ -54,9 +53,9 @@ flowchart TD
   class B outAmber;
 ```
 
-## Visual Comparison: Multi-Resolution Data Spectrum vs. the `250 m` Bridge
+## Resolution of the Input Data
 
-Our 29 bundled Jambi datasets span **three orders of magnitude** in native spatial scale, from `15 m` GEM-15 stereo topography [@gem15] and `30 m` HLS/TMF [@claverie2018_hls; @vancutsem2021_tmf] up to `~27,800 m` (`0.25°`) World Bank CCKP CMIP6 projections [@cckp_cmip6]. The log-scale chart below shows why Modules 01–04 keep native scales while Module 05 bridges them cleanly onto `250 m` (`50 m` sub-grid):
+The 29 Jambi layers range from `15 m` GEM-15 stereo topography [@gem15] and `30 m` HLS/TMF [@claverie2018_hls; @vancutsem2021_tmf] up to `~27,800 m` (`0.25°`) World Bank CCKP CMIP6 projections [@cckp_cmip6]. Modules 01 to 04 use each layer at its own resolution. Module 05 brings them to `250 m` through a `50 m` sub-grid (log scale):
 
 ```{ojs}
 import {withDownload} from "../assets/js/dl.js"
@@ -66,9 +65,9 @@ resRows = [
   {layer: "Sentinel-1 GRD sigma0 (resampled)", res_m: 30, domain: "Earth Observation"},
   {layer: "HLS L30+S30 Optical & JRC TMF", res_m: 30, domain: "Earth Observation"},
   {layer: "COPDEM GLO-30 Water & Void-Delta Fill", res_m: 30, domain: "Topography"},
-  {layer: "Module 05 Internal Sub-Grid", res_m: 50, domain: "Triangulation Bridge"},
+  {layer: "Module 05 Internal Sub-Grid", res_m: 50, domain: "Combined Grid"},
   {layer: "WorldPop 2024 zero-filled", res_m: 100, domain: "Socio-Economic"},
-  {layer: "Canonical 250 m Audit Grid", res_m: 250, domain: "Triangulation Bridge"},
+  {layer: "250 m Audit Grid", res_m: 250, domain: "Combined Grid"},
   {layer: "MODIS MCD64A1 Burned Area", res_m: 500, domain: "Climate & Fire"},
   {layer: "CHIRPS v3 Monthly Rainfall (~0.05°)", res_m: 5500, domain: "Climate & Fire"},
   {layer: "ERA5-Land Reanalysis (~0.1°)", res_m: 11000, domain: "Climate & Fire"},
@@ -79,31 +78,31 @@ withDownload(Plot.plot({
   width: Math.min(width, 780), height: 320, marginLeft: 215, marginRight: 55,
   x: {type: "log", label: "Spatial Resolution (meters, log scale)", grid: true, domain: [10, 50000]},
   y: {label: null, domain: resRows.map(d => d.layer)},
-  color: {legend: true, domain: ["Topography", "Earth Observation", "Socio-Economic", "Climate & Fire", "Triangulation Bridge"], range: ["#0369a1", "#2d6a4f", "#7c3aed", "#d97706", "#b91c1c"]},
+  color: {legend: true, domain: ["Topography", "Earth Observation", "Socio-Economic", "Climate & Fire", "Combined Grid"], range: ["#0369a1", "#2d6a4f", "#7c3aed", "#d97706", "#b91c1c"]},
   marks: [
     Plot.ruleX([250], {stroke: "#b91c1c", strokeDasharray: "5,3", strokeWidth: 1.8}),
     Plot.barX(resRows, {x1: 10, x2: "res_m", y: "layer", fill: "domain", rx: 3, tip: true}),
     Plot.text(resRows, {x: "res_m", y: "layer", text: d => d.res_m >= 1000 ? `${(d.res_m / 1000).toFixed(1)} km` : `${d.res_m} m`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10.5})
   ]
-}), "guide-spatial-resolution-spectrum", "Dashed crimson line marks the 250 m canonical forensic bridge (fed by 50 m sub-grid fractional overlays).")
+}), "guide-spatial-resolution-spectrum", "The dashed red line marks the 250 m grid used in Module 05.")
 ```
 
-## How Each Domain Moves Into the `250 m` Forensic Grid Without Losing Fidelity
+## How Each Layer Is Summarised on the `250 m` Grid
 
-We never do sloppy nearest-neighbor downsampling into `250 m`. Instead, Module 05 builds a `50 m` internal sub-grid (`5 × 5 = 25` sub-cells per `250 m` cell, `EPSG:32748`) and applies **physics- and law-appropriate aggregation** per layer:
+Module 05 does not use nearest-neighbour resampling. It builds a `50 m` internal sub-grid (`5 × 5 = 25` sub-cells per `250 m` cell, `EPSG:32748`) and uses a suitable method for each layer:
 
-| Input Layer (Native Resolution) | How Tier 1 Uses It (Modules 01–04) | How Tier 2 Summarizes It (`250 m` Grid in Module 05) | Why This Preserves Audit Honesty |
+| Input Layer (Native Resolution) | How Tier 1 Uses It (Modules 01–04) | How Tier 2 Summarizes It (`250 m` Grid in Module 05) | Reason |
 | :--- | :--- | :--- | :--- |
 | **Boundaries, Peatland, KLHK KH, Concessions, Burn Scars** (Exact Vectors) | Exact dissolved polygon area in `EPSG:6933` (`m²` → `ha`). | **Exact fractional overlap %** (`0–100%`) via 50 m sub-grid rasterization + `5 km`-padded Euclidean Distance Transform (`dist_to_peat_m`, `dist_to_canal_m`). | Even a `4%` peat overlap flags `EXCLUDED_PEAT`; any mineral cell `≤ 250 m` from peat triggers a field soil-auger check. |
 | **HLS Optical & JRC TMF / Hansen** (`30 m`) | Native `30 m` eligibility masks, Stocking Index trajectories, and Olofsson error matrix. | Mean Stocking Index (`si_2023`, `si_2024`, `delta_si`) + fractional `%` of forest & Hansen–TMF disagreement (`forest_def_drift_pct`). | Keeps pixel-level forest disagreement visible inside every `6.25 ha` cell. |
-| **Sentinel-1 SAR** (`10–30 m`, stored as `db100`) | Converted `0.01 dB → linear power 10^(dB/10)` before warping, then back to `dB`. | Exact same **linear-power averaging** (`s1_vh_db`, `s1_vh_delta_db`) so logarithmic bias never creeps in. | Averaging SAR directly in decibels systematically underestimates woody biomass backscatter. |
-| **GEM-15 + COPDEM** (`15 m`, stored as `0.1 m` decimeters) | EGM2008 terrain covariates for control matching (both sources on EGM2008; no datum shift). | Scaled by `0.1` to meters; mean elevation (`gem15_elev_m`) and canopy height proxy (`gem15_ndsm_m`). | Preserves floodplain-to-ridge gradient (`2 m` to `>32 m`) cleanly. |
-| **WorldPop 2024** (`100 m` settlement-constrained) | Unmasked to `0.0`; persons summed with each pixel weighted by the share of it inside the polygon, divided by the polygon's equal-area km². | Area-averaged density (`pop_dens_km2`) keeping uninhabited forest at `0.0`. | Prevents 5×–69× settlement-only density inflation. |
-| **BPS PODES 2024 Villages** (BIG `desa` Polygons) | Exact parcel overlap (`>= 1%` materiality floor prevents sliver distortion). | **50 m area-majority village assignment** (`desa_name`, `podes_matched`) + **any-overlap** binary triggers for high-sensitivity flags (`podes_hutan_adat`, `podes_mass_conflict`, `podes_karhutla_2023_24`). | Cells sitting right on a village border never drop out or miss an adjacent *Hutan Adat* / conflict border. |
+| **Sentinel-1 SAR** (`10–30 m`, stored as `db100`) | Converted `0.01 dB → linear power 10^(dB/10)` before warping, then back to `dB`. | Exact same **linear-power averaging** (`s1_vh_db`, `s1_vh_delta_db`) to avoid averaging logarithms. | Averaging directly in decibels underestimates the backscatter of mixed cells. |
+| **GEM-15 + COPDEM** (`15 m`, stored as `0.1 m` decimeters) | EGM2008 terrain covariates for control matching (both sources on EGM2008; no datum shift). | Scaled by `0.1` to meters; mean elevation (`gem15_elev_m`) and canopy height proxy (`gem15_ndsm_m`). | Keeps the gradient from floodplain to ridge (`2 m` to `>32 m`). |
+| **WorldPop 2024** (`100 m` settlement-constrained) | Unmasked to `0.0`; persons summed with each pixel weighted by the share of it inside the polygon, divided by the polygon's equal-area km². | Area-averaged density (`pop_dens_km2`) keeping uninhabited forest at `0.0`. | Averaging only settled pixels would inflate density by 5 to 69 times. |
+| **BPS PODES 2024 Villages** (BIG `desa` Polygons) | Exact parcel overlap (`>= 1%` materiality floor prevents sliver distortion). | **50 m area-majority village assignment** (`desa_name`, `podes_matched`) + **any-overlap** binary triggers for high-sensitivity flags (`podes_hutan_adat`, `podes_mass_conflict`, `podes_karhutla_2023_24`). | A cell on a village border keeps a flag reported by either village. |
 
 ::: {.plain-box}
-[Important CRS Distinction]{.track-pill .track-pill-plain}
+[Two Coordinate Systems]{.track-pill .track-pill-plain}
 
 Why is the `250 m` grid in `EPSG:32748` (UTM Zone 48S) while legal Verra areas are computed in `EPSG:6933` (Equal-Area Cylindrical)?  
-At Jambi's latitude (`-1.44° S`, right near the equator), UTM Zone 48S has only **`~0.03%` conformal area distortion**, aligns directly with `15 m` GEM-15 and `100 m` WorldPop UTM rasters, and gives exact `250 m` / `500 m` Euclidean VVB plot spacing. Every Verra-submitted area table still uses `EPSG:6933` exclusively, and the `250 m` grid is explicitly labeled a **non-accounting forensic grid**.
+At Jambi's latitude (about `1.44° S`), UTM Zone 48S distorts area by only about **`0.03%`**. It matches the GEM-15 and WorldPop rasters and lets plot spacing be measured in metres. All area tables use `EPSG:6933`; the `250 m` grid is **not used for accounting**.
 :::

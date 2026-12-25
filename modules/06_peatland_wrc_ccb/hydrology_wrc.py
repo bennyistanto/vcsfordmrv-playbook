@@ -784,7 +784,7 @@ def evaluate_wrc_ccb_stress_tests(
     podes_summary: dict[str, Any],
     cfg: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Build all 7 Adversarial Twin-Track Red-Team Stress-Tests (`ST-06-*`) for WRC + CCB."""
+    """Build the 7 stress tests (`ST-06-*`) for WRC + CCB."""
     st_cfg = cfg.get("stress_test", {})
     max_unblocked_pct = float(st_cfg.get("max_unblocked_canal_share_pct", 50.0))
     min_gwl_per_10k = float(st_cfg.get("min_gwl_stations_per_10k_ha", 1.0))
@@ -815,7 +815,7 @@ def evaluate_wrc_ccb_stress_tests(
             },
             "interpretation": (
                 f"The bundled PRIMS layer holds {gwl_count} groundwater-level (GWL) station point locations ({gwl_per_10k}/10,000 ha) "
-                "with a station label only: it carries no water-table readings of any kind. Until continuous "
+                "with a station label only: it carries no water-table readings. Until continuous "
                 "pre-/post-rewetting dipwell or piezometer logs are obtained and audited, all flux estimates remain screening_proxy."
             ),
         }
@@ -910,7 +910,7 @@ def evaluate_wrc_ccb_stress_tests(
             },
             "interpretation": (
                 f"Of {total_kse + total_sbo} PRIMS 3R assets counted (after field checks), {total_sbo} ({round(100.0 * total_sbo / max(total_kse + total_sbo, 1), 1)}%) "
-                f"are R1.1 SBO fire boreholes, NOT hydrological canal blocks. Only {total_kse} are R1.2 KSE canal blocks, leaving "
+                f"are R1.1 SBO fire boreholes, not canal blocks. Only {total_kse} are R1.2 KSE canal blocks, leaving "
                 f"{aoi_summary.get('unblocked_drained_share_pct', 0.0):.1f}% of AOI drained peat unblocked and "
                 f"{len(high_unblocked)} stratum/strata ({', '.join(high_unblocked) or 'none'}) >{max_unblocked_pct:.0f}% unblocked."
                 + field_txt
@@ -934,21 +934,21 @@ def evaluate_wrc_ccb_stress_tests(
     payback_ipcc = aoi_summary.get("fire_payback_years_ipcc_primary")
     payback_ipcc_ci = aoi_summary.get("fire_payback_years_ipcc_primary_ci95")
     st4_status = "FAIL" if (burn_scars_parcels or peak_fire_ha >= 1000.0) else "WARN"
-    payback_txt = f"~{payback_ipcc:.1f} yr" if payback_ipcc is not None else "an undefined number of years (zero net rate)"
+    payback_txt = f"~{payback_ipcc:.1f} yr" if payback_ipcc is not None else "an undefined number of years (net rate is zero)"
     if payback_ipcc_ci:
         payback_txt += f" (fuel-consumption 95% CI: {payback_ipcc_ci[0]:.1f}-{payback_ipcc_ci[1]:.1f} yr)"
     fire_txt = f"~{fire_tco2e_ha:,.0f} tCO2e/ha" if fire_tco2e_ha is not None else "an unquantified emission"
     if fire_ci:
         fire_txt += f" (95% CI {fire_ci[0]:,.0f}-{fire_ci[1]:,.0f})"
     hooijer_txt = (
-        f"; Hooijer +0.35 m lift equivalent: ~{payback_hooijer:.1f} yr"
+        f"; with the Hooijer slope and a +0.35 m lift, capped at its fitted water-table range, ~{payback_hooijer:.1f} yr"
         if payback_hooijer is not None
         else "; Hooijer not applied (baseline class outside its fitted domain)"
     )
     checks.append(
         {
             "check_id": "ST-06-EL-NINO-PEAT-FIRE-REVERSAL",
-            "attack_vector": "Historical 2015/2019/2023 El Nino peat-fire replay vs. single-fire carbon payback & VCS v5 avoidable-reversal liability",
+            "attack_vector": "Peat fire in El Nino years: emissions of one fire compared with yearly avoided emissions, and VCS v5 avoidable-reversal liability",
             "status": st4_status,
             "observed_value": {
                 "parcels_with_ge5pct_burnscar_2015_2019": burn_scars_parcels,
@@ -962,16 +962,16 @@ def evaluate_wrc_ccb_stress_tests(
             "threshold": {"max_burnscar_overlap_pct": 5.0, "single_fire_payback_risk_years": 10.0},
             "interpretation": (
                 f"One wildfire on drained tropical peat at the IPCC Tier 1 default fuel consumption (353 t d.m./ha, Wetlands Supplement "
-                f"Table 2.6, with Table 2.7 emission factors) releases {fire_txt}, wiping out {payback_txt} of IPCC Tier 1 avoided "
+                f"Table 2.6, with Table 2.7 emission factors) releases {fire_txt}, equal to {payback_txt} of IPCC Tier 1 avoided "
                 f"emissions for the assumed baseline class{hooijer_txt}. {len(burn_scars_parcels)} synthetic stratum/strata carry >=5% "
-                f"mapped 2015-2019 burn scars; the AOI MODIS maximum in the listed El Nino replay years was {peak_fire_ha:.0f} ha. "
-                "Because Indonesian peat fires are mostly anthropogenic ignitions amplified by drought, reversals risk AVOIDABLE "
+                f"mapped 2015-2019 burn scars; the AOI MODIS maximum in El Nino years was {peak_fire_ha:.0f} ha. "
+                "Because Indonesian peat fires are mostly anthropogenic ignitions amplified by drought, reversals risk an avoidable "
                 "classification (proponent liability) under NPRT v5."
             ),
         }
     )
     flags.append(
-        "[ST-06-EL-NINO-PEAT-FIRE-REVERSAL] Conduct ignition forensics (avoidable vs. unavoidable NPRT v5 liability) and maintain elevated fire-patrol & buffer reserves."
+        "[ST-06-EL-NINO-PEAT-FIRE-REVERSAL] Check the ignition (avoidable vs. unavoidable NPRT v5 liability) and maintain elevated fire-patrol & buffer reserves."
     )
 
     # 5. CH4 Trade-Off, IPCC Table 2.1 CI width, Hooijer domain & C-Band SAR Saturation
@@ -986,7 +986,7 @@ def evaluate_wrc_ccb_stress_tests(
         else "no IPCC 95% CI is loaded for the assumed class"
     )
     model_txt = (
-        f"Hooijer (+0.35 m lift) and IPCC Tier 1 diverge by {float(div_pct):.1f}%"
+        f"Hooijer (+0.35 m lift, capped at its fitted water-table range) and IPCC Tier 1 differ by {float(div_pct):.1f}%"
         if div_pct is not None
         else "Hooijer et al. (2010) is not applied because the assumed baseline class is outside the 8 agricultural sites its slope was fitted on"
     )
@@ -1033,7 +1033,7 @@ def evaluate_wrc_ccb_stress_tests(
             },
             "threshold": {"require_fpic_paludiculture_and_hcv_audit": True},
             "interpretation": (
-                f"Across {podes_total_v} matched core DMPG/PODES villages, 2023-2024 floods occurred in {podes_flood_v} and karhutla in {podes_fire_v} "
+                f"Across {podes_total_v} PODES 2024 villages in the AOI, 2023-2024 floods occurred in {podes_flood_v} and karhutla in {podes_fire_v} "
                 f"(note: r517 agri_burning={podes_burn_v} carries legal under-reporting bias under UU 32/2009). Blocking canals without village FPIC "
                 "and paludiculture agreements risks CCB Community harm; CCB Biodiversity (HCV / IUCN Red-List species) is not yet audited beyond JRC TMF habitat proxy."
             ),

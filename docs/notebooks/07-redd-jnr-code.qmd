@@ -1,6 +1,6 @@
 ---
 title: "Extension Notebook B: East Kalimantan VM0048 / VMD0055 Deforestation Screening"
-subtitle: "Live Python walkthrough in UTM 50N (Berau, East Kalimantan): deforestation-only JRC TMF activity data, a project-built logistic risk diagnostic, and an AOI-scale emulation of the VT0007 v1.0 benchmark and MedAE tests"
+subtitle: "Module 07 in Berau, East Kalimantan (UTM 50N): deforestation-only JRC TMF activity data, a project-built logistic risk diagnostic, and an AOI-scale emulation of the VT0007 v1.0 benchmark and MedAE tests"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Northern-hemisphere multi-AOI run (`EPSG:32650`):** This notebook runs offline against `data/aois/kaltim_jnr_vm0048/`. It reads the Module 07 outputs, plots the logistic diagnostic's out-of-sample ROC curve on Dec 2019 to Dec 2023 deforestation, compares it with the emulated `VT0007` distance-to-edge benchmark by median absolute error, and tabulates the synthetic strata and their emulated `VMD0055` leakage belts. The logistic model is not `VT0007`; emission factors are illustrative placeholders. See [Case Study 3](../07-redd-jnr-vm0048.qmd) for the interactive page.
+This notebook runs offline against `data/aois/kaltim_jnr_vm0048/`. It reads the Module 07 outputs, plots the logistic diagnostic's out-of-sample ROC curve on Dec 2019 to Dec 2023 deforestation, compares it with the emulated `VT0007` distance-to-edge benchmark by median absolute error, and tabulates the synthetic strata and their emulated `VMD0055` leakage belts. The logistic model is not `VT0007`; the emission factors are East Kalimantan program averages from the FCPF monitoring report, not measured in Berau. See [Extension B](../07-redd-jnr-vm0048.qmd) for the interactive page.
 :::
 
-## Step 1 - Load Berau `ProjectContext` & Verify Isolated Manifest
+## Step 1 - Load the Config and Check the Data
 
 ```{python}
 from pathlib import Path
@@ -37,7 +37,7 @@ errs = ctx.verify_data_manifest()
 manifest = json.loads(ctx.manifest_path.read_text(encoding="utf-8"))
 
 print(f"Project ID       : {ctx.project_id} ({ctx.methodology_anchor})")
-print(f"AOI / Metric CRS : {ctx.aoi_id} | {ctx.local_metric_crs} (Northern Hemisphere UTM 50N!)")
+print(f"AOI / Metric CRS : {ctx.aoi_id} | {ctx.local_metric_crs} (UTM 50N)")
 print(f"Staged Datasets  : {len(manifest['files'])} files ({manifest['total_size_mb']:.2f} MB) | Manifest errors: {len(errs)}")
 assert errs == []
 ```
@@ -115,7 +115,7 @@ for d in bench["departures_from_vt0007"]:
 
 ---
 
-## Step 4 - Deforestation-Only Baseline, Synthetic Strata & 6-Check Verdict
+## Step 4 - Baseline, Strata and Stress-Test Results
 
 ```{python}
 aoi = m["aoi_summary"]
@@ -139,5 +139,5 @@ pd.DataFrame([
 ])
 ```
 
-**Run full Module 07 CLI:** `python -m modules.07_redd_jnr_vm0048.run --config config/projects/kaltim_jnr_vm0048.yaml`  
-**Flagship counterpart:** [Notebook 07 - Jambi VM0048 / VMD0055](jambi-07-redd-jnr-code.qmd) · **Next up:** [Extension Notebook C - Kwale, Kenya Coastal Blue Carbon (VM0033 + CCB Gold + SD VISta)](08-blue-carbon-code.qmd).
+**Run Module 07:** `python -m modules.07_redd_jnr_vm0048.run --config config/projects/kaltim_jnr_vm0048.yaml`  
+**Same module in Jambi:** [Notebook 07 - Jambi VM0048 / VMD0055](jambi-07-redd-jnr-code.qmd) · **Next:** [Extension Notebook C - Kwale, Kenya Coastal Blue Carbon (VM0033 + CCB Gold + SD VISta)](08-blue-carbon-code.qmd).

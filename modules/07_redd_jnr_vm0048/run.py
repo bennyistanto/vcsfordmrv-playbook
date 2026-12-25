@@ -10,7 +10,7 @@ Runs 100% offline against the bundled AOI data resolved via `config/projects/<ca
    deforestation-only AD for a 5-year baseline validity period with the selected model.
 4. Treats each of 4 SYNTHETIC strata (hand-drawn boxes, not project parcels) as a hypothetical UDef PA and
    emulates the VMD0055 A1.2.2 leakage belt (10 km, reduced to PA extent, 2 km minimum).
-5. Emits strict RFC-8259 JSON Twin-Track outputs and web bundles under `docs/data/<case>/`.
+5. Emits strict RFC-8259 JSON claim and stress-test outputs and web bundles under `docs/data/<case>/`.
 
 NOTE (`screening_proxy` ONLY):
 - Under VM0048 v1.0 with VMD0055 (v1.2 active since 2026-12-09; v1.1 still active), Verra provides
@@ -568,7 +568,7 @@ def run_module_07(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             f"{bench['benchmark_distance_to_edge']['prediction_medae_ha']:.2f} ha vs logistic "
             f"{bench['alternative_logistic']['fit_medae_ha']:.2f}/{bench['alternative_logistic']['prediction_medae_ha']:.2f} ha). "
             f"Illustrative AOI AUD baseline = {nesting['aoi_aud_baseline_tco2e_yr']:,.0f} tCO2e/yr at an EF of {ef_tco2e_ha:g} tCO2e/ha ({ef_basis}). "
-            "Strictly screening_proxy pending Verra's jurisdictional AD and allocated risk map, field biomass plots, SRUK/Kemenhut approval "
+            "These are screening_proxy values pending Verra's jurisdictional AD and allocated risk map, field biomass plots, SRUK/Kemenhut approval "
             "and SRN-PPI registration."
         ),
         claim_metrics=_sanitize_json(

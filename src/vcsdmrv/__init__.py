@@ -1,4 +1,4 @@
-"""vcsfordmrv-playbook core library for Verra VCS v5 Adversarial Twin-Track dMRV."""
+"""vcsfordmrv-playbook core library for digital MRV under Verra VCS v5."""
 
 from vcsdmrv.catalog import DataCatalog, ResolvedDataset, compute_sha256, verify_manifest
 from vcsdmrv.projects import ProjectContext, discover_project_configs, load_project_context

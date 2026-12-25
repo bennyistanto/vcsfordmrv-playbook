@@ -39,7 +39,7 @@
       "allowance_pct": 10.0,
       "zero_credit_if_halfwidth_pct_exceeds": 100.0
     },
-    "interpretation": "SYNTHETIC DEMO INPUTS (seeded draws around ESA CCI Biomass map values, not field measurements): 90% CI half-width 606.1% exceeds 100% of removals: CR_t = 0. This shows the Eq. (28) arithmetic only; it says nothing about this project's real uncertainty."
+    "interpretation": "SYNTHETIC DEMO INPUTS (seeded draws around ESA CCI Biomass map values, not field measurements): 90% CI half-width 606.1% exceeds 100% of removals: CR_t = 0. This shows the Eq. (28) arithmetic only; it does not describe this project's real uncertainty."
   },
   "generation": {
     "evidence_class": "synthetic_demo",

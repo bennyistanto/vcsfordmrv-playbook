@@ -1,6 +1,6 @@
 ---
-title: "Chapter 08: VM0033 Applicability Gate, CCB Gold & SD VISta - Jambi 29 Villages"
-subtitle: "Why an Audit-Grade dMRV Engine Rejects Coastal Blue Carbon (VM0033) on Inland Jambi, and Evaluates CCB v3.1 & SD VISta (SDG 1, 6, 13, 15) Across 29 Real BPS PODES 2024 Villages"
+title: "Chapter 08: VM0033 Applicability Gate, CCB Gold and SD VISta - Jambi"
+subtitle: "Why coastal blue carbon (VM0033) does not apply to inland Jambi, and a CCB v3.1 and SD VISta screen of 29 villages from BPS PODES 2024"
 sidebar: cases
 ---
 
@@ -24,18 +24,22 @@ pSum = m04.podes_2024_aoi_summary
 ```
 
 ::: {.story-hook}
-**Completing the full Verra standard suite on Jambi: honestly:** Chapters 01–07 ran our Jambi AOI through **VM0047 (Mineral ARR)**, **VM0007 v1.8 (Peatland WRC)**, and **VM0048 + VMD0055 (avoided unplanned deforestation screening)**. What happens when someone tries to run **Verra `VM0033 v2.1` (Tidal Wetland & Blue Carbon)** [@verra_vm0033] plus **`CCB Gold` & `SD VISta`** [@verra_ccb; @verra_sdvista] on this same Jambi AOI?  
-An audit-grade engine does TWO things: **(1) It fails closed on `VM0033` applicability** (Module 08 runs in Gate-0 mode on this AOI: the bundled KLHK land cover maps no mangrove or aquaculture ponds and the AOI sits about `35 km` from the coast, so a tidal-wetland methodology does not apply on mapped evidence), and **(2) It runs full `CCB v3.1` & `SD VISta` (`SDG 1, 6, 13, 15`) village co-benefit screening** across all **`29` real Jambi BPS PODES 2024 villages** [@bps_podes2024]!
+Chapters 01 to 07 tested the Jambi AOI against **VM0047** (tree planting on mineral soil), **VM0007 v1.8** (peat rewetting) and **VM0048 with VMD0055** (avoided unplanned deforestation). This chapter covers the rest: **`VM0033 v2.1`** for tidal wetlands [@verra_vm0033], and the co-benefit standards **`CCB Gold`** and **`SD VISta`** [@verra_ccb; @verra_sdvista].
+
+The two parts end differently:
+
+1. **`VM0033` does not apply on mapped evidence.** Module 08 checks applicability first (Gate 0). The KLHK land cover maps no mangrove and no aquaculture ponds here, and the AOI is about `35 km` from the coast, so the module stops before any carbon calculation.
+2. **`CCB v3.1` and `SD VISta` can be screened.** The chapter uses village data for the **`29`** Jambi villages in BPS PODES 2024 [@bps_podes2024].
 :::
 
 ::: {.callout-important}
-**Verra Methodological Honesty (`screening_proxy` & Automated Applicability Gate):**
+**Scope and limits (`screening_proxy`):**
 
-* **`VM0033 v2.1` Gate = `FAIL / NOT APPLICABLE` on inland Muaro Jambi:** `VM0033` applies to **tidal wetlands and seagrass meadows**. Module 08 (`config/projects/jambi_vm0033_gate.yaml`, Gate-0 mode) finds **`0.0 ha`** of mangrove and **`0.0 ha`** of aquaculture ponds in the KLHK 2024 land cover; two independent maps agree: Global Mangrove Watch v4.1.12 for 2025 [@bunting2022_gmw; @gmw_v4112] and GMW v3 for 2020 both show **`0.0 ha`** inside the AOI, with the nearest mapped mangrove **`27.0 km`** away (`28.0 km` in v3). The AOI lies **`35.4 km`** (± `5 km`) from the nearest Sumatra coastline, so a proponent attempting `VM0033` is blocked at Gate 0 and redirected to a coastal case. The 0 ha test and the 10 km rule are playbook screening choices, not Verra text, and river tidal reach and salinity were not surveyed. Elevation alone does **not** decide this: after the GEM-15 datum fix, the low-lying peat basin includes cells below 2 m.
-* **`CCB Gold` & `SD VISta` Screening ≠ Verified Claims:** BPS PODES 2024 village aggregates (`SKTM` poverty letters, flood frequency, *Tanah Kas Desa / Ulayat*, village clinics/sanitation) are **`screening_proxy`** baselines: issuance-ready `CCB Gold` and `SD VISta` statements require participatory household surveys, FPIC records, and independent VVB biodiversity/HCV audits.
+* **`VM0033 v2.1` gate = not applicable in inland Muaro Jambi:** `VM0033` applies to **tidal wetlands and seagrass meadows**. Module 08 (`config/projects/jambi_vm0033_gate.yaml`, Gate-0 mode) finds **`0.0 ha`** of mangrove and **`0.0 ha`** of aquaculture ponds in the KLHK 2024 land cover; two independent maps agree: Global Mangrove Watch v4.1.12 for 2025 [@bunting2022_gmw; @gmw_v4112] and GMW v3 for 2020 both show **`0.0 ha`** inside the AOI, with the nearest mapped mangrove **`27.0 km`** away (`28.0 km` in v3). The AOI lies **`35.4 km`** (± `5 km`) from the nearest Sumatra coastline, so a proponent attempting `VM0033` is blocked at Gate 0 and redirected to a coastal case. The 0 ha test and the 10 km rule are playbook screening choices, not Verra text, and river tidal reach and salinity were not surveyed. Elevation alone does **not** decide this: after the GEM-15 datum fix, the low-lying peat basin includes cells below 2 m.
+* **A `CCB Gold` and `SD VISta` screen is not a verified claim:** BPS PODES 2024 village aggregates (`SKTM` poverty letters, flood frequency, *Tanah Kas Desa / Ulayat*, village clinics/sanitation) are **`screening_proxy`** baselines. Issuance-ready `CCB Gold` and `SD VISta` statements require participatory household surveys, FPIC records, and independent VVB biodiversity/HCV audits.
 :::
 
-## 1. Automated `VM0033` Applicability Gate vs. `CCB / SD VISta` Village Reality
+## 1. Summary of the Two Screens
 
 ```{ojs}
 floodCount = podes.filter(d => d.flood_occurred_2023_2024 === true || d.flood_occurred_2023_2024 === "True" || d.flood_occurred_2023_2024 === 1).length
@@ -45,7 +49,7 @@ sktmTotal = d3.sum(podes, d => +d.sktm_poverty_letters_2023 || 0)
 
 html`<div class="kpi-grid">
   <div class="kpi-card danger">
-    <div class="kpi-val">VM0033: ${gate.outcome === "NOT_APPLICABLE_ON_MAPPED_EVIDENCE" ? "BLOCKED" : gate.outcome}</div>
+    <div class="kpi-val">VM0033: ${gate.outcome === "NOT_APPLICABLE_ON_MAPPED_EVIDENCE" ? "not applicable" : gate.outcome}</div>
     <div class="kpi-lbl">${gate.mangrove_ha.toFixed(1)} ha mangrove, ${gate.aquaculture_pond_ha.toFixed(1)} ha ponds, ${gate.coast_distance_km.toFixed(1)} km to coast${(gate.independent_mangrove_maps || []).map(m => `; ${m.map}: ${m.mangrove_ha.toFixed(1)} ha, nearest ${m.nearest_mangrove_km.toFixed(1)} km`).join("")} (Module 08 Gate 0 output)</div>
   </div>
   <div class="kpi-card warn">
@@ -57,17 +61,17 @@ html`<div class="kpi-grid">
     <div class="kpi-lbl">2023 Poverty Certificates Across ${podes.length} Villages (SD VISta SDG 1 No Poverty Targeting)</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-val">${tkdCount} / ${podes.length} Customary</div>
-    <div class="kpi-lbl">Villages with <em>Tanah Kas Desa / Ulayat</em> (CCB Community FPIC &amp; Benefit-Sharing Gate)</div>
+    <div class="kpi-val">${tkdCount} / ${podes.length} Villages</div>
+    <div class="kpi-lbl">Hold village land (<em>Tanah Kas Desa</em>) or customary land (<em>Ulayat</em>); relevant to FPIC and benefit sharing</div>
   </div>
 </div>`
 ```
 
 ---
 
-## 2. Intermediate Stage A: Three-Gate `VM0033` Applicability Proof (`GEM-15` Elevation Distribution)
+## 2. Stage A: The `VM0033` Applicability Checks
 
-Rather than issuing a hand-wavy rejection, Module 08 checks `VM0033` applicability at Gate 0 before any carbon calculator runs, and on this AOI it stops there (`run_mode: gate0_only`). The **`GEM-15` elevation distribution** across all `250 m` Jambi cells is shown for context: this is a low-lying inland peat and river basin, so elevation by itself cannot separate tidal from non-tidal land; the decisive evidence is the absence of mapped mangrove or tidal wetland.
+Module 08 checks `VM0033` applicability at Gate 0 before any carbon calculator runs, and on this AOI it stops there (`run_mode: gate0_only`). The **`GEM-15` elevation distribution** across all `250 m` Jambi cells is shown for context: this is a low-lying inland peat and river basin, so elevation by itself cannot separate tidal from non-tidal land; the deciding evidence is the absence of mapped mangrove or tidal wetland.
 
 ```{ojs}
 elevVals = grid.map(d => +d.gem15_elev_m).filter(v => Number.isFinite(v))
@@ -90,9 +94,9 @@ withDownload(Plot.plot({
 html`<table class="table table-sm" style="font-size:0.85rem;">
   <thead><tr><th>Gate-0 <code>VM0033 v2.1</code> applicability check</th><th>Jambi observed value</th><th><code>VM0033</code> requirement</th><th>Gate outcome</th></tr></thead>
   <tbody>
-    <tr><td><strong>1. Mangrove extent (KLHK 2004 / 20041)</strong></td><td>${gate.mangrove_ha.toFixed(1)} ha</td><td>Tidal wetland (mangrove, tidal marsh) or seagrass present</td><td><strong>${gate.mangrove_ha > 0 ? "PASS" : "FAIL (Blocked)"}</strong></td></tr>
-    <tr><td><strong>2. Aquaculture ponds (KLHK 20094 Tambak, converted mangrove)</strong></td><td>${gate.aquaculture_pond_ha.toFixed(1)} ha</td><td>Restorable former tidal wetland</td><td><strong>${gate.aquaculture_pond_ha > 0 ? "PASS" : "FAIL (Blocked)"}</strong></td></tr>
-    <tr><td><strong>3. Distance to coast</strong></td><td>${gate.coast_distance_km.toFixed(1)} km (± ${gate.coast_tolerance_km} km, simplified province coastline)</td><td>Playbook rule: block only beyond ${gate.min_coast_distance_km_rule} km</td><td><strong>${gate.coast_distance_km - gate.coast_tolerance_km > gate.min_coast_distance_km_rule ? "FAIL (Blocked)" : "Inconclusive"}</strong></td></tr>
+    <tr><td><strong>1. Mangrove extent (KLHK 2004 / 20041)</strong></td><td>${gate.mangrove_ha.toFixed(1)} ha</td><td>Tidal wetland (mangrove, tidal marsh) or seagrass present</td><td><strong>${gate.mangrove_ha > 0 ? "PASS" : "FAIL (blocked)"}</strong></td></tr>
+    <tr><td><strong>2. Aquaculture ponds (KLHK 20094 Tambak, converted mangrove)</strong></td><td>${gate.aquaculture_pond_ha.toFixed(1)} ha</td><td>Restorable former tidal wetland</td><td><strong>${gate.aquaculture_pond_ha > 0 ? "PASS" : "FAIL (blocked)"}</strong></td></tr>
+    <tr><td><strong>3. Distance to coast</strong></td><td>${gate.coast_distance_km.toFixed(1)} km (± ${gate.coast_tolerance_km} km, simplified province coastline)</td><td>Playbook rule: block only beyond ${gate.min_coast_distance_km_rule} km</td><td><strong>${gate.coast_distance_km - gate.coast_tolerance_km > gate.min_coast_distance_km_rule ? "FAIL (blocked)" : "Inconclusive"}</strong></td></tr>
     <tr><td><strong>4. Elevation (context only)</strong></td><td>${elevStats.min.toFixed(1)} to ${elevStats.max.toFixed(1)} m (median ${elevStats.p50.toFixed(1)} m)</td><td>Not a VM0033 criterion; low-lying peat basins can sit below 2 m without being tidal</td><td>Not decisive</td></tr>
     <tr><td><strong>5. Salinity and river tidal reach</strong></td><td>No salinity data; riverine and peat setting (not measured)</td><td>Tidal salinity regime (VM0033 CH₄ defaults key on > 18 ppt)</td><td><strong>Redirect to <a href="08-blue-carbon-kenya.qmd">Ext C</a></strong></td></tr>
   </tbody>
@@ -113,13 +117,13 @@ withDownload(Plot.plot({
 
 ---
 
-## 3. Intermediate Stage B: Multi-Dimensional `CCB Gold` & `SD VISta` Safeguard Profile (`29` PODES 2024 Villages)
+## 3. Stage B: Village Profile for `CCB` and `SD VISta` (`29` Villages)
 
-While `VM0033` fails closed at Gate 0, **`CCB v3.1`** and **`SD VISta`** apply directly across Jambi's **`29` matched BPS PODES 2024 villages** [@bps_podes2024]. Aggregating all 29 village records reveals an eye-opening project-design reality before a single field interview starts:
+`CCB v3.1` and `SD VISta` do not depend on the `VM0033` gate, so the village screen goes ahead. The records for the `29` villages [@bps_podes2024] show:
 
-* **`23 / 29` villages (`79%`) suffered floods in 2023–24**, yet only **`3 / 29` (`10%`) have a disaster Early Warning System (`has_disaster_ews`)**: a clear, measurable **`CCB Climate Adaptation`** and **`SD VISta SDG 13`** intervention gap.
-* **`26 / 29` villages (`90%`) hold customary *Tanah Kas Desa* or *Ulayat* land**, and **`12 / 29` (`41%`) still lack an official village boundary map (`has_official_village_map = False`)**: meaning participatory boundary mapping and FPIC are non-negotiable before claiming `CCB Community` co-benefits.
-* **`27 / 29` villages (`93%`) use household fuelwood**, and **`6 / 29` (`21%`) source fuelwood directly from the state forest estate**: linking village energy needs directly to `VMD0054` leakage control.
+* **`23 / 29` villages (`79%`) had floods in 2023-24**, and **`3 / 29` (`10%`) have a disaster early warning system** (`has_disaster_ews`). This is a gap a project could address under `CCB` climate adaptation and `SD VISta` SDG 13.
+* **`26 / 29` villages (`90%`) hold village land (*Tanah Kas Desa*) or customary land (*Ulayat*)**. PODES counts the two together, so this is not a count of customary land alone. **`12 / 29` (`41%`) have no official village boundary map** (`has_official_village_map = False`). Boundary mapping and FPIC are therefore needed before any `CCB` community claim.
+* **`27 / 29` villages (`93%`) use household fuelwood**, and **`6 / 29` (`21%`) collect it from the state forest estate**, which matters for `VMD0054` leakage.
 
 ```{ojs}
 asBool = (v) => v === true || v === "True" || v === 1 || v === "1"
@@ -143,11 +147,11 @@ podesClean = podes.map(d => ({
 ccbDimensions = [
   {dim: "Women on Village Council (SDG 5 BPD)", n: podesClean.filter(d => d.bpdWomen).length, fill: "#15803d"},
   {dim: "Household Fuelwood Use (Leakage Context)", n: podesClean.filter(d => d.fuelwood).length, fill: "#64748b"},
-  {dim: "Customary TKD / Ulayat Land (CCB FPIC)", n: podesClean.filter(d => d.tkd).length, fill: "#0284c7"},
+  {dim: "Village (TKD) or Customary (Ulayat) Land", n: podesClean.filter(d => d.tkd).length, fill: "#0284c7"},
   {dim: "Flooded in 2023-24 (CCB Adaptation / SDG 13)", n: podesClean.filter(d => d.flood).length, fill: "#b91c1c"},
   {dim: "Lacks Official Village Map (Tenure Risk)", n: podesClean.filter(d => d.noMap).length, fill: "#d97706"},
   {dim: "Fuelwood from Forest Estate (VMD0054)", n: podesClean.filter(d => d.fuelwoodForest).length, fill: "#dc2626"},
-  {dim: "Has Disaster Early Warning System (Gap!)", n: podesClean.filter(d => d.ews).length, fill: "#0f766e"}
+  {dim: "Has Disaster Early Warning System", n: podesClean.filter(d => d.ews).length, fill: "#0f766e"}
 ]
 
 withDownload(Plot.plot({
@@ -158,18 +162,18 @@ withDownload(Plot.plot({
     Plot.barX(ccbDimensions, {x: "n", y: "dim", fill: "fill", rx: 4, tip: true}),
     Plot.text(ccbDimensions, {x: "n", y: "dim", text: d => `${d.n} / ${podesClean.length}`, dx: 5, textAnchor: "start", fill: "currentColor", fontSize: 10, fontWeight: 600})
   ]
-}), "jambi-ch08-ccb-dimensions", "Stage B: Multi-dimensional CCB v3.1 & SD VISta screening across Jambi's 29 PODES 2024 villages. Notice the gap between 23 flooded villages and only 3 early warning systems.")
+}), "jambi-ch08-ccb-dimensions", "Stage B: Village indicators relevant to CCB v3.1 and SD VISta, 29 villages, PODES 2024. 23 villages were flooded and 3 have an early warning system.")
 ```
 
 ---
 
-## 4. Interactive `SD VISta` & `CCB` Co-Benefit Prioritizer & Village Audit Table
+## 4. Filter and Rank the Villages
 
-Use the controls below to filter Jambi's **`29` matched BPS PODES 2024 villages** by **minimum `SKTM` poverty letters (`SDG 1`)** or **flood exposure (`SDG 13` / CCB Climate Adaptation)**, then inspect the live **Village Audit Table** underneath to see `Kecamatan`, `BLT` poor households, missing official village maps, and `4WD` road access bottlenecks (note `Londerang`, `Rondang`, and `Manis Mato` have **impassable** 4WD road ratings!):
+Filter the `29` villages by the number of poverty letters (`SKTM`, a proxy for SDG 1) or by flood exposure (SDG 13 and CCB climate adaptation). The table below the chart adds subdistrict, `BLT` households, village maps and 4WD road access. `Londerang`, `Rondang` and `Manis Mato` are rated impassable for 4WD vehicles.
 
 ```{ojs}
 viewof minSktm = Inputs.range([0, 100], {value: 0, step: 10, label: "Minimum 2023 SKTM Poverty Letters (SDG 1 filter)"})
-viewof onlyFlooded = Inputs.toggle({label: "Show ONLY villages hit by 2023–24 floods (CCB Adaptation priority)", value: false})
+viewof onlyFlooded = Inputs.toggle({label: "Show only villages flooded in 2023-24", value: false})
 ```
 
 ```{ojs}
@@ -192,7 +196,7 @@ withDownload(Plot.plot({
     }),
     Plot.text(filteredVillages, {x: "sktm", y: "desa", text: d => `${d.sktm}`, dx: 4, textAnchor: "start", fill: "currentColor", fontSize: 9.5})
   ]
-}), "jambi-ch08-sdvista-villages", `Showing ${filteredVillages.length} of ${podes.length} matched Jambi villages ranked by SDG 1 SKTM poverty burden and colored by CCB flood-adaptation risk.`)
+}), "jambi-ch08-sdvista-villages", `Showing ${filteredVillages.length} of ${podes.length} matched Jambi villages ranked by 2023 SKTM poverty letters; red bars were flooded in 2023-24.`)
 ```
 
 ```{ojs}
@@ -202,7 +206,7 @@ Inputs.table(filteredVillages.map(d => ({
   "SKTM (SDG 1)": d.sktm,
   "BLT Poor HH": d.blt,
   "Flood 23-24": d.flood ? "YES" : "No",
-  "Customary TKD": d.tkd ? "YES" : "No",
+  "TKD / Ulayat": d.tkd ? "YES" : "No",
   "Official Map": d.noMap ? "MISSING" : "Yes",
   "4WD Access": d.road4wd
 })), {layout: "auto", rows: 12})
@@ -210,18 +214,18 @@ Inputs.table(filteredVillages.map(d => ({
 
 ---
 
-## 5. Spatial Context: Inland Topography (`GEM-15`) & Village Safeguard Risk (`250 m`)
+## 5. Map: Elevation, Audit Priority and Peat (`250 m`)
 
-Notice why our `VM0033` applicability gate fires: there is no mapped mangrove or tidal wetland in this inland riverine and peat basin, while the `250 m` VVB layer highlights where community safeguards and peat-edge adaptation needs cluster:
+The AOI is an inland river and peat basin with no mapped mangrove or tidal wetland. The priority layer comes from Module 05 and shows where field checks are most needed.
 
 ```{ojs}
 viewof ch08Layer = Inputs.radio(
   new Map([
-    ["GEM-15 Inland Elevation, m (Proves Non-Tidal Terrain)", "elev"],
-    ["VVB Priority Tier (CCB / SD VISta Field Focus)", "tier"],
+    ["GEM-15 elevation, m (context only)", "elev"],
+    ["VVB priority tier (Module 05)", "tier"],
     ["Peatland vs. Mineral Soil (VM0007 vs. VM0047 Split)", "peat"]
   ]),
-  {value: "elev", label: "Inspect 250 m Jambi Layer:"}
+  {value: "elev", label: "Map layer:"}
 )
 ```
 
@@ -238,7 +242,7 @@ drawGridZoomMap({
     if (ch08Layer === "tier") return ch08TierPal[r.vvb_priority_tier] || "#cbd5e1";
     return r.peat_union_pct > 0 ? "#6b4f3b" : (r.near_peat_edge_250m ? "#f59e0b" : "#d8f3dc");
   },
-  describe: r => `${r.desa_name || r.cell_id} | Elev: ${fmt.d1(r.gem15_elev_m)} m (inland fluvial) | Tier: ${r.vvb_priority_tier} | Peat: ${r.peat_union_pct}% | KH: ${r.kh_code}`,
+  describe: r => `${r.desa_name || r.cell_id} | Elev: ${fmt.d1(r.gem15_elev_m)} m | Tier: ${r.vvb_priority_tier} | Peat: ${r.peat_union_pct}% | KH: ${r.kh_code}`,
   overlays: [
     {data: peatland, stroke: "#3e2723", strokeWidth: 1.4, dash: "4,2"},
     {data: parcels, stroke: "#0f172a", strokeWidth: 2.0, labelProp: "unit_id"}
@@ -249,21 +253,21 @@ drawGridZoomMap({
 
 ---
 
-## 6. Complete Jambi 8-Chapter Verdict & Handoff to Cross-AOI Extensions
+## 6. Summary of the Jambi Chapters
 
-| Verra Standard Tested on Jambi | Applicability on Jambi Flagship AOI | Key Finding | Where to See Cross-AOI Transfer |
+| Verra standard | Applies to the Jambi AOI? | Main result | Same module on another site |
 | :--- | :---: | :--- | :--- |
-| **`VM0047` ARR + `VMD0054` (Ch 01–05)** | **APPLICABLE** (`42.3%` mineral uplands) | `412.6 ha` eligible ARR after Peat Gate; `30`-plot VVB plan (`1.92×` P1 capture) | Flagship Core Pipeline (`Ch 01–05`) |
-| **`VM0007` v1.8 WRC-RWE + `CCB` (Ch 06)** | **APPLICABLE** (`56.2%` Londerang peat) | `28,514 ha` drained peat (`1,983 km` canals), `100%` unblocked greenfield gap | [Extension A - Central Kalimantan](06-peatland-rewetting-ccb.qmd) (`128` KSE blocks) |
-| **`VM0048` v1.0 + `VMD0055` (Ch 07)** | **SCREENED** (Verra-allocated AD required) | Deforestation-only AD `368.31 ha/yr` (JRC TMF v1_2025, Dec 2014 to Dec 2023); the logistic diagnostic beats the VT0007 benchmark on both emulated MedAE tests (AOI-scale emulation only); `31.9%` Hansen vs JRC drift | [Extension B - East Kalimantan Berau](07-redd-jnr-vm0048.qmd) (`EPSG:32650` North) |
-| **`VM0033 v2.1` Blue Carbon (Ch 08)** | **BLOCKED (`NOT APPLICABLE`)** | Module 08 Gate 0: `0 ha` mangrove and ponds (KLHK 2024, GMW v4.1.12 2025 and GMW v3 2020), `35.4 km` to coast; redirects to a coastal case | [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd) (Africa!) |
-| **`CCB Gold` & `SD VISta` (Ch 08)** | **APPLICABLE (Screening)** | `29` villages (`23/29` flooded, `1,114` SKTM, `26/29` customary land) - requires FPIC & HCV | [Extension A](06-peatland-rewetting-ccb.qmd) & [Extension C](08-blue-carbon-kenya.qmd) |
+| **`VM0047` ARR + `VMD0054` (Ch 01–05)** | **Yes** (`43.8%` of the AOI is not mapped peat) | `553.7 ha` of the test parcels eligible after the peat gate; no removals creditable without field plots; `30`-plot field plan | Jambi only |
+| **`VM0007` v1.8 WRC-RWE + `CCB` (Ch 06)** | **Yes** (`56.2%` of the AOI is mapped peat) | `28,514 ha` drained peat along `1,983 km` of canals; `90.6%` of it is not near a working canal block | [Extension A - Central Kalimantan](06-peatland-rewetting-ccb.qmd) (`128` KSE blocks) |
+| **`VM0048` v1.0 + `VMD0055` (Ch 07)** | **Screening only** (Verra-allocated AD required) | Deforestation-only AD `368.31 ha/yr` (JRC TMF v1_2025, Dec 2014 to Dec 2023); the logistic diagnostic beats the VT0007 benchmark on both emulated MedAE tests (AOI-scale emulation only); `31.9%` Hansen vs JRC drift | [Extension B - East Kalimantan Berau](07-redd-jnr-vm0048.qmd) (`EPSG:32650` North) |
+| **`VM0033 v2.1` Blue Carbon (Ch 08)** | **No** (blocked at Gate 0) | Module 08 Gate 0: `0 ha` mangrove and ponds (KLHK 2024, GMW v4.1.12 2025 and GMW v3 2020), `35.4 km` to coast; needs a coastal site | [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd) |
+| **`CCB Gold` & `SD VISta` (Ch 08)** | **Screening only** | `29` villages: `23` flooded in 2023-24, `1,114` SKTM letters, `26` with village or customary land; FPIC and HCV work still needed | [Extension A](06-peatland-rewetting-ccb.qmd) & [Extension C](08-blue-carbon-kenya.qmd) |
 
-**Run live Python code:** [Notebook 08 - Jambi `VM0033` Applicability Gate & `CCB / SD VISta` Analytics](notebooks/jambi-08-blue-carbon-ccb-code.qmd)  
-**See live `VM0033` execution on real mangroves:** [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd)
+**Python code:** [Notebook 08 - Jambi `VM0033` Applicability Check and Village Data](notebooks/jambi-08-blue-carbon-ccb-code.qmd)  
+**`VM0033` on a site with mangroves:** [Extension C - Kwale / Gazi Bay, Kenya](08-blue-carbon-kenya.qmd)
 
 ## References
 ::: {#refs}
 :::
 
-**Next: the Jambi Decision Brief:** the flagship chapters end here. Read the one-page summary of Chapters 01 to 08 for decision makers: [**Jambi Decision Brief →**](jambi-decision-brief.qmd), then continue to the Cross-AOI Extensions.
+**Next:** the [**Jambi Decision Brief →**](jambi-decision-brief.qmd) summarises Chapters 01 to 08 for decision makers. The three extensions follow it.

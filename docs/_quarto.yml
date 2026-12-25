@@ -43,7 +43,7 @@ project:
 website:
   title: "VCS for dMRV"
   favicon: assets/img/favicon.png
-  description: "An Interactive Adversarial Twin-Track digital Monitoring, Reporting, and Verification (dMRV) Reference Playbook for Verra Verified Carbon Standard (VCS) Version 5"
+  description: "An open, interactive reference playbook for digital monitoring, reporting and verification (dMRV) under Verra Verified Carbon Standard (VCS) Version 5"
   repo-url: https://github.com/bennyistanto/vcsfordmrv-playbook
   repo-subdir: docs
   repo-branch: main
@@ -61,72 +61,72 @@ website:
       - text: "Guide"
         menu:
           - href: guide/index.qmd
-            text: "Start Here: Twin-Track & Verra VCS v5"
+            text: "Start Here: How the Playbook Works"
           - href: guide/aoi.qmd
             text: "Four Pilot Landscapes (Indonesia & Kenya)"
           - href: guide/gridding.qmd
-            text: "Two Spatial Scales: Native Math vs. 250 m Grid"
+            text: "Two Spatial Scales: Original Data and 250 m Grid"
           - href: guide/data.qmd
-            text: "Data Cookbook & Fallback Matrix"
+            text: "Data Sources & Substitutes"
           - href: guide/implementation.qmd
-            text: "Engine Architecture, Adapters & Review Gates"
+            text: "Code Structure, Adapters & Review Gates"
           - href: guide/methods.qmd
-            text: "Scientific Methods & Honest Tradeoffs"
+            text: "Methods & Trade-offs"
       - text: "Case Studies"
         menu:
-          - text: "Flagship Full Package - Jambi, Sumatra (Ch 01–08)"
+          - text: "Main Case: Jambi, Sumatra (Ch 01 to 08)"
           - href: 01-boundaries-and-eligibility.qmd
-            text: "Ch 01 - The Peatland Trap & Forest-Definition Mirage"
+            text: "Ch 01 - Boundaries, Peat & Forest Definition"
           - href: 02-eo-monitoring.qmd
-            text: "Ch 02 - Watching Trees Grow Through Clouds (EO & VM0047)"
+            text: "Ch 02 - Satellite Monitoring of Growth (VM0047)"
           - href: 03-climate-context.qmd
-            text: "Ch 03 - The 40-Year Gamble: Fire Forensics & NPRT v5"
+            text: "Ch 03 - Fire History & Future Climate (NPRT v5)"
           - href: 04-socioeconomic-safeguards.qmd
-            text: "Ch 04 - People, Maps & Blind Spots: Tenure, PODES & MAUP"
+            text: "Ch 04 - Land Tenure, Villages & Leakage"
           - href: 05-audit-package.qmd
-            text: "Ch 05 - The VVB Verdict: Triangulation & 30-Plot Field Plan"
+            text: "Ch 05 - Combined Audit & 30-Plot Field Plan"
           - href: jambi-06-peatland-rewetting.qmd
             text: "Ch 06 - Peatland Rewetting (VM0007 WRC & CCB)"
           - href: jambi-07-redd-jnr-biocf.qmd
-            text: "Ch 07 - Jurisdictional REDD+ (JNR + VM0048 BioCF-ISFL)"
+            text: "Ch 07 - Avoided Deforestation (VM0048)"
           - href: jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd
             text: "Ch 08 - VM0033 Applicability Gate & CCB / SD VISta"
           - href: jambi-decision-brief.qmd
-            text: "Jambi Decision Brief - Ch 01 to 08 in One Page"
+            text: "Jambi Decision Brief - Summary of Ch 01 to 08"
           - text: "---"
-          - text: "Cross-AOI Transferability Extensions"
+          - text: "Extensions: Other Sites"
           - href: 06-peatland-rewetting-ccb.qmd
             text: "Extension A - Central Kalimantan Peatland Rewetting (VM0007 WRC + CCB)"
           - href: 07-redd-jnr-vm0048.qmd
-            text: "Extension B - East Kalimantan Jurisdictional REDD+ (JNR + VM0048)"
+            text: "Extension B - East Kalimantan Avoided Deforestation (VM0048)"
           - href: 08-blue-carbon-kenya.qmd
             text: "Extension C - Kwale, Kenya Coastal Blue Carbon (VM0033 + SD VISta)"
       - text: "Notebooks"
         menu:
           - href: notebooks/index.qmd
-            text: "Python Pipeline Overview & Multi-AOI Quickstart"
+            text: "Notebooks: Overview & Quickstart"
           - text: "---"
-          - text: "Flagship Full Package - Jambi (Notebooks 00–08)"
+          - text: "Main Case: Jambi (Notebooks 00 to 08)"
           - href: notebooks/00-data-staging-code.qmd
-            text: "Notebook 00 - Data Acquisition, Earth Engine & Staging"
+            text: "Notebook 00 - Where the Data Comes From"
           - href: notebooks/01-boundaries-code.qmd
-            text: "Notebook 01 - Boundaries, Peatland Gate & Eligibility"
+            text: "Notebook 01 - Boundaries, Peat & Forest History"
           - href: notebooks/02-eo-code.qmd
-            text: "Notebook 02 - HLS+SAR Fusion, Matching & Olofsson"
+            text: "Notebook 02 - Satellite Data, Matching & Olofsson Areas"
           - href: notebooks/03-climate-code.qmd
-            text: "Notebook 03 - VPD, Gamma SPI, MECE Fire & CMIP6"
+            text: "Notebook 03 - Drought, Fire & Climate Projections"
           - href: notebooks/04-socio-code.qmd
-            text: "Notebook 04 - Socio Adapters, WorldPop, MAUP & PODES"
+            text: "Notebook 04 - Land Tenure, Population & Villages"
           - href: notebooks/05-triangulation-code.qmd
-            text: "Notebook 05 - 250 m Grid, Conflict Scoring & SHA-256 Lineage"
+            text: "Notebook 05 - The 250 m Grid, Field Plan & Checksums"
           - href: notebooks/jambi-06-peatland-wrc-code.qmd
             text: "Notebook 06 - Jambi Peatland Rewetting (VM0007 WRC & CCB)"
           - href: notebooks/jambi-07-redd-jnr-code.qmd
             text: "Notebook 07 - Jambi VM0048 / VMD0055 Deforestation Screening"
           - href: notebooks/jambi-08-blue-carbon-ccb-code.qmd
-            text: "Notebook 08 - Jambi VM0033 Gate & CCB / SD VISta"
+            text: "Notebook 08 - Jambi VM0033 Check & Village Data"
           - text: "---"
-          - text: "Cross-AOI Transferability Notebooks"
+          - text: "Extension Notebooks"
           - href: notebooks/06-peatland-wrc-code.qmd
             text: "Extension A - Central Kalimantan Peatland WRC & CCB"
           - href: notebooks/07-redd-jnr-code.qmd
@@ -151,87 +151,87 @@ website:
         - section: "Playbook Guide"
           contents:
             - href: guide/index.qmd
-              text: "Start Here: Twin-Track & VCS v5"
+              text: "Start Here"
             - href: guide/aoi.qmd
               text: "Four Pilot Landscapes (AOIs)"
             - href: guide/gridding.qmd
-              text: "Native math vs. 250 m grid"
+              text: "Original data and 250 m grid"
             - href: guide/data.qmd
-              text: "Data cookbook & fallbacks"
+              text: "Data sources & substitutes"
             - href: guide/implementation.qmd
-              text: "Architecture & VVB gates"
+              text: "Code structure & review gates"
             - href: guide/methods.qmd
-              text: "Scientific methods & tradeoffs"
+              text: "Methods & trade-offs"
     - id: cases
       style: docked
       collapse-level: 2
       contents:
-        - section: "Flagship Full Package - Jambi (01–08)"
+        - section: "Main Case: Jambi (01 to 08)"
           contents:
             - href: 01-boundaries-and-eligibility.qmd
-              text: "01. Peatland Trap & Eligibility"
+              text: "01. Boundaries, Peat & Forest"
             - href: 02-eo-monitoring.qmd
-              text: "02. EO Fusion & VM0047"
+              text: "02. Satellite Monitoring"
             - href: 03-climate-context.qmd
-              text: "03. Fire Forensics & NPRT v5"
+              text: "03. Fire & Future Climate"
             - href: 04-socioeconomic-safeguards.qmd
-              text: "04. Tenure, PODES & MAUP"
+              text: "04. Tenure, Villages & Leakage"
             - href: 05-audit-package.qmd
-              text: "05. Triangulation & VVB Plan"
+              text: "05. Combined Audit & Field Plan"
             - href: jambi-06-peatland-rewetting.qmd
               text: "06. Peatland Rewetting (WRC)"
             - href: jambi-07-redd-jnr-biocf.qmd
-              text: "07. JNR REDD+ (BioCF-ISFL)"
+              text: "07. Avoided Deforestation"
             - href: jambi-08-blue-carbon-gate-and-ccb-sdvista.qmd
               text: "08. VM0033 Gate & CCB / SD VISta"
             - href: jambi-decision-brief.qmd
               text: "Decision Brief (Ch 01 to 08)"
-        - section: "Cross-AOI Transferability Extensions"
+        - section: "Extensions: Other Sites"
           contents:
             - href: 06-peatland-rewetting-ccb.qmd
               text: "Ext. A - Kalteng Peatland WRC & CCB"
             - href: 07-redd-jnr-vm0048.qmd
-              text: "Ext. B - Kaltim JNR REDD+ & SRN PPI"
+              text: "Ext. B - Kaltim Avoided Deforestation"
             - href: 08-blue-carbon-kenya.qmd
               text: "Ext. C - Kenya Blue Carbon & SD VISta"
     - id: notebooks
       style: docked
       collapse-level: 2
       contents:
-        - section: "Flagship Full Package - Jambi (00–08)"
+        - section: "Main Case: Jambi (00 to 08)"
           contents:
             - href: notebooks/index.qmd
-              text: "Pipeline Overview & Quickstart"
+              text: "Overview & Quickstart"
             - href: notebooks/00-data-staging-code.qmd
-              text: "00. Data Acquisition & GEE Staging"
+              text: "00. Where the Data Comes From"
             - href: notebooks/01-boundaries-code.qmd
-              text: "01. Boundaries & Eligibility"
+              text: "01. Boundaries & Forest History"
             - href: notebooks/02-eo-code.qmd
-              text: "02. EO Fusion & Olofsson"
+              text: "02. Satellite Data & Matching"
             - href: notebooks/03-climate-code.qmd
-              text: "03. Climate & CMIP6 NPRT"
+              text: "03. Drought, Fire & Climate"
             - href: notebooks/04-socio-code.qmd
-              text: "04. Socio, MAUP & PODES"
+              text: "04. Tenure & Villages"
             - href: notebooks/05-triangulation-code.qmd
-              text: "05. Triangulation & Lineage"
+              text: "05. Grid, Field Plan & Checksums"
             - href: notebooks/jambi-06-peatland-wrc-code.qmd
               text: "06. Jambi Peatland WRC & CCB"
             - href: notebooks/jambi-07-redd-jnr-code.qmd
-              text: "07. Jambi JNR & VM0048"
+              text: "07. Jambi Avoided Deforestation"
             - href: notebooks/jambi-08-blue-carbon-ccb-code.qmd
-              text: "08. Jambi VM0033 Gate & CCB"
-        - section: "Cross-AOI Transferability Notebooks"
+              text: "08. Jambi VM0033 Check & Villages"
+        - section: "Extension Notebooks"
           contents:
             - href: notebooks/06-peatland-wrc-code.qmd
               text: "Ext. A - Kalteng Peatland WRC & CCB"
             - href: notebooks/07-redd-jnr-code.qmd
-              text: "Ext. B - Kaltim JNR & VM0048"
+              text: "Ext. B - Kaltim Avoided Deforestation"
             - href: notebooks/08-blue-carbon-code.qmd
               text: "Ext. C - Kenya Blue Carbon & SD VISta"
   page-footer:
     left: |
       [License: MPL-2.0](https://github.com/bennyistanto/vcsfordmrv-playbook/blob/main/LICENSE) · [Not an official Verra product](/about/acknowledgements.qmd)<br>
-      Built on weekends with ❤️ by [Benny Istanto](https://benny.istan.to)
+      Built on weekends by [Benny Istanto](https://benny.istan.to)
     center: "Built with [Quarto](https://quarto.org/)"
     right:
       # Quarto drops `icon:` when the item also has text here, so the icon is inline HTML.

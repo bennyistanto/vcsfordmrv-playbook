@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vcsdmrv"
 version = "0.1.0"
-description = "Open-source modular reference implementation and Adversarial Twin-Track dMRV playbook for Verra VCS Version 5."
+description = "Open-source reference implementation and dMRV playbook for Verra VCS Version 5, with claim and stress-test outputs per module."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"

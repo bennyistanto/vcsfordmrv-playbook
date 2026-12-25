@@ -272,8 +272,8 @@ def evaluate_leakage_belt_sensitivity(
 
     return {
         "methodology_framing": (
-            "Surrounding-frontier spatial forensic proxy (and v2 VMD0055 REDD+ leakage-belt hook); "
-            "does NOT replace VMD0054 foregone-production household surveys inside the project area."
+            "Screening proxy for the area around the parcels (could also serve a VMD0055 REDD+ leakage belt); "
+            "does not replace VMD0054 foregone-production household surveys inside the project area."
         ),
         "distance_proxy_note": (
             "Belt road/waterway distances use the Crofton/Poisson-line-process mean-distance proxy "
@@ -667,7 +667,7 @@ def evaluate_socio_stress_tests(
         gap_status = "FAIL"
         gap_msg = (
             f"Global fallback missed {hidden_conflicts}/{len(national_diag_df)} parcel tenure/legal conflicts "
-            f"caught by the Indonesia KLHK+PRIMS adapter ({nat_prot_parcels} protected HL/TAHURA/HK, "
+            f"found by the Indonesia KLHK+PRIMS adapter ({nat_prot_parcels} protected HL/TAHURA/HK, "
             f"{nat_prod_parcels} state HP/HPT/HPK, {nat_conc_parcels} PRIMS concession, "
             f"{nat_sk_parcels} KLHK SK Pelepasan KH overlap); global-only screening is insufficient for Indonesia."
         )
@@ -680,10 +680,10 @@ def evaluate_socio_stress_tests(
         )
     else:
         gap_status = "PASS"
-        gap_msg = "Zero hidden conflicts and zero remaining national safeguard coverage gaps."
+        gap_msg = "No hidden conflicts and no remaining gaps in national safeguard coverage."
     _add_check(
         "ST-04-ADAPTER-COVERAGE-GAP",
-        "Global-only fallback blind spots vs national Kemenhut Kawasan Hutan 2025 + PRIMS registry",
+        "Legal and concession overlaps that global data misses (compared with Kemenhut Kawasan Hutan 2025 and PRIMS)",
         gap_status,
         {
             "global_data_tier": global_payload["data_tier"],
@@ -792,7 +792,7 @@ def evaluate_socio_stress_tests(
         )
     _add_check(
         "ST-04-LEAKAGE-BELT-SENSITIVITY",
-        "Surrounding-frontier spatial forensic sensitivity (2/5/10 km proxy rings; v2 VMD0055 hook)",
+        "Sensitivity of the leakage screening to the ring radius (2/5/10 km around the parcels)",
         belt_status,
         {
             "nominal_radius_m": nom["radius_m"],
@@ -832,8 +832,8 @@ def evaluate_socio_stress_tests(
         if max_att >= 40.0 or max_paired_distort >= 50.0:
             maup_status = "FAIL"
             maup_msg = (
-                f"Severe MAUP ecological-fallacy distortion: coarse kecamatan/kabupaten averaging masks or "
-                f"falsely imputes parcel-level safeguard risks by up to {max(max_att, max_paired_distort):.1f}% "
+                f"Large MAUP effect: averaging over kecamatan or kabupaten hides or "
+                f"misstates parcel-level safeguard values by up to {max(max_att, max_paired_distort):.1f}% "
                 f"(subdistrict peak attenuation={sub_att:.1f}%, district={dist_att:.1f}%, "
                 f"max paired distortion={max_paired_distort:.1f}%); retain parcel-level resolution."
             )
@@ -1006,7 +1006,7 @@ def evaluate_socio_stress_tests(
     )
     _add_check(
         "ST-04-CUSTOMARY-FPIC-BLIND-SPOT",
-        "Ethical safeguards guardrail: customary (adat/BRWA) claims, BPN title & FPIC invisible to GIS-only screening",
+        "Customary (adat/BRWA) claims, BPN titles and FPIC, which maps cannot show",
         fpic_status,
         {
             "missing_safeguard_pillars_count": len(missing_fpic_layers),

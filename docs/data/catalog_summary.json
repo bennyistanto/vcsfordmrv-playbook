@@ -93,7 +93,7 @@
       "size_mb": 0.1129,
       "sha256_short": "0552c3f55e62",
       "source_provenance": "local:PRIMS_BRGM(infrastruktur_pembasahan_3r,gwl,model_hidrologi_sekat_kanal,batas_khg,dmpg,rencana_sekat_kanal,rencana_sumur_bor,implementasi_revegetasi_v2)",
-      "note": "Built KSE points are mapped assets, not proof of a working block: records whose SISFO field note says no block was found or the block does not hold water are excluded from rewetting coverage. Planned blocks and boreholes are a project scenario only. No mapped asset proves sustained water-table lift without dipwell/piezometer time series."
+      "note": "Built KSE points are mapped assets, not evidence of a working block: records whose SISFO field note says no block was found or the block does not hold water are excluded from rewetting coverage. Planned blocks and boreholes are a project scenario only. No mapped asset shows sustained water-table lift without dipwell/piezometer time series."
     },
     {
       "dataset_id": "hls_optical_merged",
@@ -268,7 +268,7 @@
     {
       "dataset_id": "hansen_gfc_comparison",
       "domain": "eo",
-      "description": "Hansen Global Forest Change v1.13 (loss-adjusted pre-2014 tree cover) used strictly for ST-01-FOREST-DEF-DRIFT monoculture stress-testing",
+      "description": "Hansen Global Forest Change v1.13 (loss-adjusted pre-2014 tree cover) used for the ST-01-FOREST-DEF-DRIFT comparison",
       "format": "cog",
       "crs": "EPSG:4326",
       "temporal_coverage": "2000-2025 (GFC-2025 v1.13; loss 2001-2025)",
@@ -280,7 +280,7 @@
       "size_mb": 0.3556,
       "sha256_short": "198163ee5e62",
       "source_provenance": "GEE:UMD/hansen/global_forest_change_2025_v1_13",
-      "note": "NEVER use Hansen GFC alone for Indonesian forest eligibility (conflates oil palm, rubber, and Acacia monocultures with natural forest); used exclusively for definition-drift stress-testing."
+      "note": "Do not use Hansen GFC alone for Indonesian forest eligibility: it counts oil palm, rubber and Acacia plantations as tree cover. Used here only for the comparison with JRC TMF."
     },
     {
       "dataset_id": "esa_cci_biomass_v7",
@@ -399,7 +399,7 @@
       "size_mb": 0.0303,
       "sha256_short": "d5c405601a7d",
       "source_provenance": "GEE:ERA5_LAND+UCSB-CHC/CHIRPS/V3/DAILY_RNL+MCD64A1+NASA/VIIRS/002/VNP64A1(2000-2025)",
-      "note": "Contextual forensic evidence only; in Indonesia, drought + fire anomalies must NEVER auto-classify as unavoidable natural reversals without ignition and post-fire land-conversion forensics."
+      "note": "Context only. A fire during a drought in Indonesia is not automatically an unavoidable natural reversal: check the ignition and the land use after the fire."
     },
     {
       "dataset_id": "climate_cmip6_cckp",
@@ -501,7 +501,7 @@
       "size_mb": 0.1528,
       "sha256_short": "78fc0fcbbb5d",
       "source_provenance": "local:BPS_PODES_2024(podes2024_desa_01..04.dbf)+BIG(bataswilayah_desa_20260601_std.parquet;joined=98;buffer_10km)",
-      "note": "Disseminated village-level (desa) census aggregates joined 1:1 by 10-digit BPS iddesa/a4bps code (zero PII or non-disseminated fields; raw SILASTIK DBF archives never committed). Captures official village boundary maps (r302), self-reported Hutan Adat (r309b), forest dependency (r309d), Social Forestry (r309e), Lembaga Adat (r809c), Tanah Kas Desa/ulayat (r1403b), fuelwood harvest from forest estate (r503c), agricultural burning habits (r517), 2023-2024 floods/karhutla (r601), social conflict (r1301a), SKTM/BLT poverty indicators, and 4WD/4G field logistics. Screening proxy only; NEVER substitutes for household-level FPIC documentation or BPN legal land titles."
+      "note": "Disseminated village-level (desa) census aggregates joined 1:1 by 10-digit BPS iddesa/a4bps code (no personal data or non-disseminated fields; raw SILASTIK DBF archives never committed). Captures official village boundary maps (r302), self-reported Hutan Adat (r309b), forest dependency (r309d), Social Forestry (r309e), Lembaga Adat (r809c), Tanah Kas Desa/ulayat (r1403b), fuelwood harvest from forest estate (r503c), agricultural burning habits (r517), 2023-2024 floods/karhutla (r601), social conflict (r1301a), SKTM/BLT poverty indicators, and 4WD/4G field logistics. Screening proxy only; NEVER substitutes for household-level FPIC documentation or BPN legal land titles."
     }
   ]
 }

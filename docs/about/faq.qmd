@@ -1,6 +1,6 @@
 ---
 title: "About & Frequently Asked Questions"
-subtitle: "What this casual-weekend project is, why it exists, what it is not, and how to run or rebuild it locally"
+subtitle: "What this weekend project is, what it is not, and how to run it on your own computer"
 sidebar: false
 ---
 
@@ -8,11 +8,11 @@ sidebar: false
 
 ### Where does this playbook come from?
 
-This is a casual-weekend open-source project started out of technical curiosity: how do the rules inside **Verra Verified Carbon Standard (VCS) Version 5** actually translate into working Python geospatial code, statistical estimators, and verification checks?
+This is a weekend open-source project. It started from a question: how do the rules in **Verra Verified Carbon Standard (VCS) Version 5** translate into Python geospatial code, statistics and verification checks?
 
-Most remote-sensing tutorials for forest carbon stop at the happy path: clip a satellite image, compute NDVI or a global biomass average, and print a single tonnage number. Real Validation and Verification Body (VVB) audits work the opposite way. Auditors look for hidden tropical peatlands, plantation monocultures mistaken for natural forest, biased optical composites, non-drought human fires, overlapping forest concessions, and missing village consent.
+Many remote-sensing tutorials for forest carbon clip a satellite image, compute NDVI or a biomass average, and report a tonnage. A Validation and Verification Body (VVB) looks for problems instead: peat that was not mapped, plantations mistaken for natural forest, biased image composites, fires outside drought, overlapping concessions, and missing village consent.
 
-**VCS for dMRV** is a weekend sandbox built to explore both sides of that process on real public data, pairing every carbon claim with automated stress-tests across four real landscapes in Indonesia and Kenya. It is still experimental and meant for learning, testing, and open technical discussion.
+**VCS for dMRV** covers both sides on real data. Each carbon claim is paired with automated stress tests, on four landscapes in Indonesia and Kenya. It is experimental and meant for learning, testing and discussion.
 
 ### Is this an official Verra product?
 
@@ -20,7 +20,7 @@ No. This repository is an independent personal project by [Benny Istanto](https:
 
 ### Can I use the numbers on this site for carbon credit issuance?
 
-No. Every output emitted by the pipeline carries an explicit compliance label: `audit_ready`, `screening_proxy`, or `forensic_signal`. Global satellite maps, default IPCC emission factors, and national village census aggregates are useful for pre-feasibility screening and audit targeting, not for issuing Verified Carbon Units (VCUs). Issuance always requires calibrated field biomass plots, continuous dipwell water-table logs (for peatlands), 1 m field soil cores and salinity logs (for mangroves), official Verra jurisdictional allocations (for `VM0048`), documented FPIC, and an accredited third-party VVB audit.
+No. Every output carries a compliance label: `audit_ready`, `screening_proxy`, or `forensic_signal`. Global satellite maps, default IPCC emission factors, and national village census aggregates are useful for pre-feasibility screening and audit targeting, not for issuing Verified Carbon Units (VCUs). Issuance always requires calibrated field biomass plots, continuous dipwell water-table logs (for peatlands), 1 m field soil cores and salinity logs (for mangroves), official Verra jurisdictional allocations (for `VM0048`), documented FPIC, and an accredited third-party VVB audit.
 
 ---
 
@@ -28,17 +28,17 @@ No. Every output emitted by the pipeline carries an explicit compliance label: `
 
 ### Why does Jambi have 8 chapters while Kalimantan and Kenya have 1 each?
 
-The site is organized into two tiers so you can learn the full workflow in one place and still verify cross-region portability:
+Jambi is the main case, so the full workflow can be followed in one place. The extensions check that the code also works elsewhere:
 
-1. **Flagship Full Package (Jambi, Sumatra, Chapters 01 to 08):** Uses one bundled `33.96 MB` archive to run the entire suite end to end: mineral-soil ARR (`VM0047`, Ch 01 to 05), drained peatland rewetting (`VM0007 WRC`, Ch 06), jurisdictional REDD+ (`JNR + VM0048`, Ch 07), and a coastal applicability gate plus 29-village `CCB` and `SD VISta` screening (Ch 08).
-2. **Cross-AOI Transferability Extensions (Extensions A, B, and C):** Run the same core Python modules on three completely different regions and UTM zones to confirm nothing is hardcoded to Jambi:
+1. **Main case (Jambi, Sumatra, Chapters 01 to 08):** one `33.96 MB` data bundle for all modules: mineral-soil ARR (`VM0047`, Ch 01 to 05), drained peatland rewetting (`VM0007 WRC`, Ch 06), avoided deforestation (`VM0048 + JNR`, Ch 07), and the blue carbon applicability check plus 29-village `CCB` and `SD VISta` screening (Ch 08).
+2. **Extensions A, B and C:** the same Python modules in three other regions and UTM zones:
    - **Extension A (Central Kalimantan, `EPSG:32750`):** Ex-Mega Rice Project Block C with `128` built canal blocks (`KSE`), `1,025` fire boreholes (`SBO`), and `7` groundwater-level station locations (`GWL`; locations only, no water-table readings are bundled).
-   - **Extension B (East Kalimantan Berau, `EPSG:32650`, Northern Hemisphere):** Nested `PBPH` forest concessions (`8` anonymized polygons) collaborating under the East Kalimantan FCPF Carbon Fund provincial ER-P (provinces host the FREL and public BPDLH RBP, while authorized `PBPH` license holders conduct commercial nested VCU trading with provincial/community contributions).
-   - **Extension C (Kwale / Gazi Bay, Kenya, `EPSG:32737`, East Africa):** True intertidal mangroves on 100% open global data (`17.9 MB`), with zero Indonesian national files required.
+   - **Extension B (East Kalimantan Berau, `EPSG:32650`, Northern Hemisphere):** avoided deforestation with `8` anonymised `PRIMS` concession outlines, inside the province covered by the FCPF Carbon Fund program. The page also covers who may sell credits under Indonesian rules.
+   - **Extension C (Kwale / Gazi Bay, Kenya, `EPSG:32737`, East Africa):** mangroves, using global open data only (`17.9 MB`).
 
 ### Why are the test polygons (`ARR-01` to `ARR-04`, etc.) neat squares?
 
-They are synthetic diagnostic test parcels placed intentionally across contrasting land-cover, soil, concession, and terrain conditions. Using transparent diagnostic boxes lets readers inspect real Verra failure modes (such as peat overlap, concession conflicts, or uniform-baseline inflation) without misrepresenting any real commercial carbon project or private landowner.
+They are synthetic test parcels, placed on purpose in areas with different land cover, soil, concession status and terrain. They show common problems (peat overlap, concession overlap, a uniform baseline that is too high) without describing any real project or landowner.
 
 ---
 
@@ -46,7 +46,7 @@ They are synthetic diagnostic test parcels placed intentionally across contrasti
 
 ### Do I need Earth Engine credentials or API keys to run the notebooks?
 
-No. All four pilot bundles (`70` clipped, compressed datasets totaling `104.5 MB`, each under a `35 MB` per-AOI budget with SHA-256 manifests) are tracked inside `data/`. You only need Google Earth Engine or local national archives if you want to refresh raw inputs or stage a brand-new Area of Interest using `scripts/stage_aoi_data.py` (documented in [Notebook 00](../notebooks/00-data-staging-code.qmd)).
+No. All four pilot bundles (`70` clipped, compressed datasets totaling `104.5 MB`, each under a `35 MB` per-AOI budget with SHA-256 manifests) are tracked inside `data/`. You only need Google Earth Engine or local national archives if you want to refresh raw inputs or add a new area of interest using `scripts/stage_aoi_data.py` (documented in [Notebook 00](../notebooks/00-data-staging-code.qmd)).
 
 ### How do I run the tests and rebuild this website?
 
@@ -56,13 +56,13 @@ From the repository root in a Python 3.11+ geospatial environment (GeoPandas, Ra
 # 1. Verify unit tests and all four SHA-256 data manifests
 pytest -v
 
-# 2. Re-run any pipeline module offline (example: Jambi Flagship + Kenya Extension)
+# 2. Re-run any pipeline module offline (examples: Jambi and Kenya)
 python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml
 python -m modules.06_peatland_wrc_ccb.run       --config config/projects/jambi_wrc_ccb.yaml
 python -m modules.07_redd_jnr_vm0048.run        --config config/projects/jambi_jnr_vm0048.yaml
 python -m modules.08_blue_carbon_vm0033.run     --config config/projects/kenya_vm0033_ccb.yaml
 
-# 3. Render the static Quarto site (served cleanly without a backend)
+# 3. Render the static Quarto site (no backend needed)
 quarto render docs
 python -m http.server 4321 --directory docs/_site --bind 127.0.0.1
 ```
@@ -71,4 +71,4 @@ All interactive charts, sliders, and zoomable `250 m` maps run directly in the b
 
 ### Found a bug or methodological error?
 
-Because this is a weekend project covering multiple rapidly evolving standards (including VCS Version 5, Perpres No. 110/2025, and Kenya's 2024 Carbon Markets Regulations), technical corrections are very welcome. Please open an issue on [GitHub](https://github.com/bennyistanto/vcsfordmrv-playbook/issues).
+The standards covered here change often (VCS Version 5, Perpres No. 110/2025, Kenya's 2024 carbon market regulations), so corrections are welcome. Please open an issue on [GitHub](https://github.com/bennyistanto/vcsfordmrv-playbook/issues).

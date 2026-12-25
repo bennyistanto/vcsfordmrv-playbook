@@ -107,7 +107,7 @@ def aggregate_upstream_reports(
     expected_project_id: str,
     repo_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Load Modules 01-04 Twin-Track reports, compute portable SHA-256 lineage, and roll up VVB findings."""
+    """Load Modules 01-04 reports, compute portable SHA-256 lineage, and roll up VVB findings."""
     loaded: dict[str, dict[str, Any]] = {}
     missing_modules: list[str] = []
     project_id_mismatches: list[dict[str, str]] = []
@@ -317,9 +317,9 @@ def build_integrated_uncertainty_budget(
         },
         "permanence_buffer_nprt_separate": {
             "note": (
-                "Verra AFOLU NPRT (Procedure v5.0) permanence buffer pool withholding is STRICTLY SEPARATE from "
+                "Verra AFOLU NPRT (Procedure v5.0) permanence buffer pool withholding is separate from "
                 "VM0047 v1.1 Section 8.5.1 statistical uncertainty deductions. Official buffer % (>=12% floor; fail caps "
-                "Internal >35, External >20, Natural >35, Overall >60) and all unassessed categories MUST be "
+                "Internal >35, External >20, Natural >35, Overall >60) and all unassessed categories must be "
                 "scored on the live Verra Project Hub Calculator."
             ),
             "screening_natural_risk_tiers": m03_tiers,
@@ -328,7 +328,7 @@ def build_integrated_uncertainty_budget(
         },
         "leakage_deduction_vmd0054_separate": {
             "note": (
-                "Verra VMD0054 v1.1 activity-shifting & market leakage deductions are STRICTLY SEPARATE "
+                "Verra VMD0054 v1.1 activity-shifting & market leakage deductions are separate "
                 "from VM0047 statistical uncertainty and NPRT buffer withholding; official deductions require "
                 "ground-based pre-project foregone-production household surveys."
             ),
@@ -394,16 +394,16 @@ def _recommended_field_protocol(row: pd.Series) -> str:
         or float(row.get("pop_dens_km2", 0.0)) >= 15.0
     ):
         protocols.append(
-            "VMD0054 foregone-production & FPIC check (voluntary informed consent, independent local-language/gender-inclusive consultation, BRWA/grievance check, anonymized/aggregated recording with zero household PII)"
+            "VMD0054 foregone-production & FPIC check (voluntary informed consent, independent local-language/gender-inclusive consultation, BRWA/grievance check, anonymized/aggregated recording without personal data)"
         )
 
     if float(row.get("burnscar_pct", 0.0)) >= 10.0 or float(row.get("dist_to_canal_m", 9999.0)) <= 500.0:
         protocols.append(
-            "Fire-ignition forensics, canal-drainage inspection & active firebreak audit"
+            "Fire-ignition check, canal-drainage inspection & active firebreak audit"
         )
     if float(row.get("forest_def_drift_pct", 0.0)) >= 30.0 or float(row.get("monoculture_pct", 0.0)) >= 30.0:
         protocols.append(
-            "Purposive biomass/species ground-truth plot (separate native ARR from oil palm/rubber/Acacia; non-probabilistic forensic verification)"
+            "Biomass/species field plot (separate native ARR from oil palm/rubber/Acacia; purposive, not a probability sample)"
         )
 
     if not protocols:
@@ -737,7 +737,7 @@ def design_vvb_targeted_sampling_plan(
         "mineral_quadrants_covered": int(len(quads)),
         "cross_domain_contradiction_samples": actual_contra,
         "sampling_inference_note": (
-            "Purposive P1/P2/peat-edge/control plots are non-probabilistic forensic audits (cannot enter "
+            "Purposive P1/P2/peat-edge/control plots are not a probability sample (they cannot enter "
             "design-unbiased Olofsson/Horvitz-Thompson estimators); P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on."
         ),
         "parcel_audit_disposition": parcel_disposition,
@@ -1215,15 +1215,15 @@ def evaluate_module_05_stress_tests(
 
     iss_status = "FAIL" if blockers else "PASS"
     iss_msg = (
-        f"NOT ISSUANCE-READY ({len(blockers)} prerequisite gate(s) open): "
-        "dMRV outputs remain screening/forensic decision support until all eligibility, ground calibration, "
+        f"Not ready for issuance ({len(blockers)} prerequisite gate(s) open): "
+        "dMRV outputs remain screening evidence until all eligibility, ground calibration, "
         "independent reference, Verra Project Hub NPRT, VMD0054, and FPIC gates close."
         if blockers
         else "All programmatic issuance-readiness gates passed (subject to accredited VVB validation/verification)."
     )
     _add(
         "ST-05-ISSUANCE-READINESS-GATE",
-        "Verra VCS v5 issuance-readiness gate preventing proxy-as-compliance overclaiming",
+        "Requirements still open before the results could support VCS v5 issuance",
         iss_status,
         {
             "inherited_compliance_level": upstream_summary["inherited_portfolio_compliance_level"],

@@ -15,7 +15,7 @@ and `config/catalogs/kalteng_wrc_ccb.yaml`):
    and CCB Community (DMPG + BPS PODES 2024 + WorldPop 2024) metrics.
 4. Builds a canonical 250 m WRC forensic grid (`EPSG:32750`, clipped to AOI, gated strictly on
    `PRIMS ∪ KLHK` peat so non-peat mineral cells are labeled `Non_Peat_Mineral`) and exports strict
-   RFC-8259 JSON Twin-Track outputs + web-ready JSON/GeoJSON bundles under `docs/data/kalteng_wrc_ccb/`.
+   RFC-8259 JSON claim and stress-test outputs + web-ready JSON/GeoJSON bundles under `docs/data/kalteng_wrc_ccb/`.
 
 NOTE:
 - Every remote-sensing wetness index, canal-block hydraulic radius, and IPCC/Hooijer flux estimate is
@@ -760,7 +760,7 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             f"{aoi_drain['drained_peat_ha']:,.0f} ha drained peat, {aoi_drain['rewetted_screened_ha']:,.0f} ha within 750 m of "
             f"{aoi_drain['kse_canal_blocks_count']} KSE canal blocks separated from {aoi_drain['sbo_boreholes_count']} SBO boreholes, "
             f"{aoi_drain['gwl_stations_in_parcel']} PRIMS GWL station point locations without readings, and {podes_summary['core_villages_matched']} matched PODES 2024 villages). "
-            "All carbon flux and wetness metrics remain strictly screening_proxy pending continuous dipwell WTD logs, village FPIC, and CCB HCV surveys."
+            "All carbon flux and wetness metrics remain screening_proxy pending continuous dipwell WTD logs, village FPIC, and CCB HCV surveys."
         ),
         claim_metrics=_sanitize_json(
             {
@@ -776,21 +776,21 @@ def run_module_06(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             }
         ),
         assumptions=[
-            "NOTE (Verra Methodology Scope): VM0036 applies strictly to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on VM0007 v1.8 (active since 2024-06-04) WRC-RWE modules (VMD0042 BL-PEAT v1.1, VMD0046 M-PEAT v1.1, VMD0016 X-STR). VM0027 (tropical peat rewetting) was inactivated on 2023-09-11. The VM0007 v1.8 Sect. 4.3 RWE applicability conditions are pre-screened from KLHK 2024 land cover only (claim metric vm0007_v1_8_rwe_applicability, condition wording as read in the 2026-12-19 audit); abandonment, burning practice and fertiliser use need field evidence.",
+            "NOTE (Verra Methodology Scope): VM0036 applies to drained temperate peatlands; drained tropical peatland rewetting under VCS v5 anchors on VM0007 v1.8 (active since 2024-06-04) WRC-RWE modules (VMD0042 BL-PEAT v1.1, VMD0046 M-PEAT v1.1, VMD0016 X-STR). VM0027 (tropical peat rewetting) was inactivated on 2023-09-11. The VM0007 v1.8 Sect. 4.3 RWE applicability conditions are pre-screened from KLHK 2024 land cover only (claim metric vm0007_v1_8_rwe_applicability, condition wording as read in the 2026-12-19 audit); abandonment, burning practice and fertiliser use need field evidence.",
             "NOTE (Synthetic Analysis Units): The four strata are hand-drawn rectangles, not real project parcels; they only sample contrasting conditions inside the AOI.",
             f"NOTE (Baseline Class & Hooijer Domain): Baseline land use comes from {aoi_budget['baseline_land_use_class_source']}: {aoi_budget['ipcc_tier1_screening']['primary_land_cover_class']}. KLHK classes are mapped to IPCC Table 2.1 classes by a playbook table (hydrology_wrc.KLHK_TO_IPCC_T2_1); water, undrained swamp and settlement get no avoided emission. {aoi_budget['hooijer_domain']['reason']}.",
             "NOTE (GWL Points): The PRIMS GWL layer holds station point locations and labels only; no water-table readings are bundled.",
             aoi_budget["note"],
-            "NOTE (3R Asset Separation): PRIMS R1.1 SBO (Sumur Bor / deep fire boreholes) are explicitly excluded from hydrological canal-blocking coverage; only R1.2 KSE (Sekat Kanal) points enter the exact EPSG:6933 `peat ∩ drained ∩ kse` screening intersection.",
+            "NOTE (3R Asset Separation): PRIMS R1.1 SBO (Sumur Bor / deep fire boreholes) are excluded from hydrological canal-blocking coverage; only R1.2 KSE (Sekat Kanal) points enter the EPSG:6933 `peat ∩ drained ∩ kse` screening intersection.",
             f"NOTE (Peat Source Lineage): PRIMS BRGM and KLHK/BBSDLP peat maps differ by {aoi_peat['peat_source_drift_pct']}% (symmetric difference) in this AOI; low GIS drift between maps of shared lineage does not replace ground peat-depth auger transects.",
-            "NOTE (CCB Biodiversity & PODES Scope): CCB Biodiversity (HCV / IUCN Red-List species such as Sebangau Pongo pygmaeus) is NOT yet audited beyond JRC TMF habitat-extent proxy; PODES r517 agri_burning=0 carries legal under-reporting bias under Indonesian anti-burning law (UU 32/2009) and never replaces household FPIC.",
+            "NOTE (CCB Biodiversity & PODES Scope): CCB Biodiversity (HCV / IUCN Red-List species such as Sebangau Pongo pygmaeus) is not yet assessed beyond JRC TMF habitat-extent proxy; PODES r517 agri_burning=0 carries legal under-reporting bias under Indonesian anti-burning law (UU 32/2009) and does not replace household FPIC.",
         ],
         stress_checks=_sanitize_json(checks),
         vvb_priority_flags=flags,
         validate=True,
     )
 
-    # Save strict JSON Twin-Track report + parcel GeoParquet/GeoJSON
+    # Save strict JSON report + parcel GeoParquet/GeoJSON
     report_path = out_dir / "twin_track_report.json"
     report_path.write_text(json.dumps(_sanitize_json(envelope), indent=2, allow_nan=False) + "\n", encoding="utf-8")
 

@@ -8,12 +8,12 @@
 
 # VCS for digital MRV
 
-An open-source Python pipeline and interactive Quarto playbook that tests satellite, climate, peat and village data against [**Verra**](https://verra.org/)'s Verified Carbon Standard (VCS) Version 5, the way a verifier would, before a project reaches one.
+An open-source Python pipeline and interactive Quarto playbook that checks satellite, climate, peat and village data against the rules of [**Verra**](https://verra.org/)'s Verified Carbon Standard (VCS) Version 5. It asks the questions a verifier would ask, before a project reaches that stage.
 
-**Live playbook:** <https://bennyistanto.github.io/vcsfordmrv-playbook/>. **One-page summary:** the [Jambi Decision Brief](https://bennyistanto.github.io/vcsfordmrv-playbook/jambi-decision-brief.html).
+**Website:** <https://bennyistanto.github.io/vcsfordmrv-playbook/>. **One-page summary:** the [Jambi Decision Brief](https://bennyistanto.github.io/vcsfordmrv-playbook/jambi-decision-brief.html).
 
 > [!IMPORTANT]
-> **Independent and experimental.** This is a casual-weekend open-source project, not a Verra product, and it is not endorsed by Verra, any Validation and Verification Body (VVB) or any government agency. Every result is a `screening_proxy` or `forensic_signal`: it cannot replace field inventory plots, water-table logs, soil cores, household surveys, Free, Prior and Informed Consent (`FPIC`) or an accredited VVB audit.
+> **Independent and experimental.** This is an open-source weekend project, not a Verra product, and it is not endorsed by Verra, any Validation and Verification Body (VVB) or any government agency. Every result is a `screening_proxy` or `forensic_signal`: it cannot replace field inventory plots, water-table logs, soil cores, household surveys, Free, Prior and Informed Consent (`FPIC`) or an accredited VVB audit.
 
 ## Contents
 
@@ -36,8 +36,8 @@ An open-source Python pipeline and interactive Quarto playbook that tests satell
 A carbon project is credited only after a verifier has checked its boundaries, its baseline, its monitoring data, its risks and its effect on local people. This repository runs those checks early, from open and national data, on four real landscapes:
 
 - **It builds the claim** a project would make under each standard: eligible area, growth signal, baseline emissions, risk tiers, leakage and community indicators.
-- **It attacks that claim** with the questions a verifier would ask, and scores each one `PASS`, `WARN` or `FAIL`.
-- **It publishes both** as an interactive website in which every number is read from the module outputs, so the text cannot drift from the data.
+- **It tests that claim** with the questions a verifier would ask, and scores each one `PASS`, `WARN` or `FAIL`.
+- **It publishes both** as an interactive website. Charts, maps and most figures are read from the module outputs, and a test checks key numbers typed in the text against them.
 
 Everything runs offline against small clipped data bundles that ship with the repository.
 
@@ -45,8 +45,8 @@ Everything runs offline against small clipped data bundles that ship with the re
 
 | Reader | Start here |
 | :--- | :--- |
-| Decision makers, policy makers, investors | [Jambi Decision Brief](https://bennyistanto.github.io/vcsfordmrv-playbook/jambi-decision-brief.html): one page, every figure live from the outputs |
-| Project developers and MRV teams | The case-study chapters 01 to 08 and Extensions A to C on the [live playbook](https://bennyistanto.github.io/vcsfordmrv-playbook/) |
+| Decision makers, policy makers, investors | [Jambi Decision Brief](https://bennyistanto.github.io/vcsfordmrv-playbook/jambi-decision-brief.html): one page, with figures read from the module outputs |
+| Project developers and MRV teams | The case-study chapters 01 to 08 and Extensions A to C on the [website](https://bennyistanto.github.io/vcsfordmrv-playbook/) |
 | Verifiers and auditors | The stress-test checks in each chapter, and [`METHODOLOGY_TRADEOFFS.md`](METHODOLOGY_TRADEOFFS.md) |
 | Developers and analysts | The Python modules in [`modules/`](modules/), the executable notebooks in `docs/notebooks/`, and the [Quickstart](#quickstart) |
 
@@ -54,12 +54,12 @@ Everything runs offline against small clipped data bundles that ship with the re
 
 | Landscape | Role | Standards tested | Area | Data bundle |
 | :--- | :--- | :--- | ---: | ---: |
-| **Jambi, Sumatra** (Muaro Jambi / Batanghari, `EPSG:32748`) | Flagship, chapters 01 to 08 | VM0047, VMD0054, NPRT, VM0007, VM0048, VM0033 Gate 0, CCB / SD VISta | `54,143 ha` | `33.96 MB`, `29` layers |
+| **Jambi, Sumatra** (Muaro Jambi / Batanghari, `EPSG:32748`) | Main case, chapters 01 to 08 | VM0047, VMD0054, NPRT, VM0007, VM0048, VM0033 Gate 0, CCB / SD VISta | `54,143 ha` | `33.96 MB`, `29` layers |
 | **Central Kalimantan** (Pulang Pisau, Ex-Mega Rice Project Block C, `EPSG:32750`) | Extension A | VM0007 peat rewetting, CCB | `54,109 ha` | `22.88 MB`, `17` layers |
 | **East Kalimantan** (Berau, FCPF REDD+ and nested `PBPH`, `EPSG:32650`) | Extension B | VM0048 avoided deforestation | `54,139 ha` | `29.78 MB`, `14` layers |
 | **Kwale / Gazi Bay, Kenya** (Mikoko Pamoja, `EPSG:32737`) | Extension C | VM0033 blue carbon, CCB / SD VISta | `49,092 ha` | `17.86 MB`, `10` layers |
 
-Kenya runs on open global data only, to show the pipeline working without a national adapter.
+Kenya uses global open data only, to test the pipeline without a national adapter.
 
 ## Standards covered
 
@@ -81,11 +81,11 @@ The methodology versions were checked against verra.org on 2026-12-20 ([`AUDIT_R
 Every module writes two paired, JSON-schema-validated outputs:
 
 - **Claim artifact:** the metrics, layers and tables a project would submit, each tagged `audit_ready`, `screening_proxy` or `forensic_signal`.
-- **Stress test:** counterfactual and sensitivity checks that ask how the claim holds up under verifier scrutiny, for example whether a different forest map changes eligibility, whether the matched control plots are balanced, or whether one fire erases years of credits.
+- **Stress test:** counterfactual and sensitivity checks that ask how the claim holds up under verifier scrutiny, for example whether a different forest map changes eligibility, whether the matched control plots are balanced, or how many years of avoided emissions one fire would cancel.
 
-Across the Jambi flagship and Extensions A to C the playbook runs `73` checks (`59` distinct check definitions in Modules 01 to 08). On 2026-12-20, 14 pass, 24 warn and 35 fail: each `FAIL` is a corrective action a verifier would raise.
+Across the Jambi case and Extensions A to C the playbook runs `73` checks (`59` distinct check definitions in Modules 01 to 08). On 2026-12-20, 14 pass, 24 warn and 35 fail: each `FAIL` is a corrective action a verifier would raise.
 
-Three design choices hold this together:
+Three design choices:
 
 1. **Offline and reproducible.** The four clipped bundles in [`data/`](data/README.md) carry SHA-256 manifests (`data/manifest.json` and `data/aois/*/manifest.json`). Every module, `97` `pytest` tests and every web page run without cloud credentials or a `.env` file.
 2. **A static website.** The Quarto site in `docs/` uses Observable JS and pre-exported data, and the Python notebooks are frozen in `docs/_freeze/`, so GitHub Actions deploys it without Python or GDAL.
@@ -97,12 +97,12 @@ Three design choices hold this together:
 | :--- | :--- | :--- |
 | **[01 Boundaries & Eligibility](modules/01_boundaries_eligibility/run.py)** | Valid parcel polygons, equal-area hectares, a peatland screening gate (PRIMS + KLHK), the VM0047 managed-forest screen | Does eligibility change with the forest map (JRC TMF, Hansen, KLHK)? Are there slivers, edge effects, peat within `250 m`? |
 | **[02 EO Biophysical](modules/02_eo_biophysical/run.py)** | A Stocking Index from Landsat/Sentinel-2 (HLS) and Sentinel-1 radar, matched control plots, Olofsson (2014) area estimates | 13 checks: donor pool within 100 km, matching without replacement, covariate balance, parallel pre-project trends, optical vs radar divergence, saturation, monoculture, performance benchmark, Eq. 28 uncertainty |
-| **[03 Climate & Longevity Risk](modules/03_climate_risk/run.py)** | 26 years of ERA5-Land, CHIRPS and MODIS burned area, plus CMIP6 projections, for the NPRT | 7 checks: El Niño replay, SSP2-4.5 vs SSP5-8.5 spread, fire accounting, smoke-blinded months (`4.94x` PRIMS vs MODIS), projection bias |
-| **[04 Socio-Economic & Safeguards](modules/04_socioeconomic_safeguards/run.py)** | Forest estate, concessions, land cover, PODES village data, population, roads; VMD0054 and FPIC flags | 7 checks: what global-only data hides (`3/4` conflicts), frontier distance sensitivity, `61.4%` district-level attenuation |
-| **[05 Triangulation & Audit Package](modules/05_triangulation_audit/run.py)** | A `250 m` (`8,910`-cell) grid combining satellite, climate and village evidence, three Verra ledgers, a SHA-256 audit manifest | 6 checks: conflict scoring, a red-line gate that no score can offset, weight stability, a 30-plot verifier field plan |
-| **[06 Peatland Rewetting & CCB](modules/06_peatland_wrc_ccb/run.py)** | VM0007 rewetting area (`peat ∩ drained ∩ canal block`), IPCC Tier 1 emissions with confidence intervals, CCB screening | 7 checks: borehole vs canal-block confusion, no water-table loggers, `21.5 yr` fire payback in Kalteng (`10–33`; Jambi `20.9`), future heat |
-| **[07 Jurisdictional & Nested REDD+](modules/07_redd_jnr_vm0048/run.py)** | Deforestation-only activity data, a VT0007 benchmark emulation, sum-conserving nesting, a VMD0055 v1.2 annual schedule | 6 checks: official VT0007 data required, benchmark vs alternative (out-of-sample AUC `0.662` Jambi / `0.522` Berau), baseline inflation, planned vs unplanned, `SRN-PPI` registration (`Perpres 110/2025`), leakage belt |
-| **[08 Coastal Blue Carbon & SD VISta](modules/08_blue_carbon_vm0033/run.py)** | VM0033 restoration-only area (`206 ha`, GMW v4.1.12 loss), allochthonous carbon deduction, salinity methane rule, sea-level squeeze; a Gate-0 test for inland Jambi | 8 checks (Kenya runs 7, Jambi Gate 0 runs 2): Gate-0 applicability, no soil cores or salinity, `-32.0%` brackish methane haircut, `42.2%` coastal squeeze by 2065, tidal aliasing, Kenyan forest law |
+| **[03 Climate & Longevity Risk](modules/03_climate_risk/run.py)** | 26 years of ERA5-Land, CHIRPS and MODIS burned area, plus CMIP6 projections, for the NPRT | 7 checks: El Niño replay, SSP2-4.5 vs SSP5-8.5 spread, fire accounting, months MODIS could not map (PRIMS burn scars cover `4.94x` the MODIS area), projection bias |
+| **[04 Socio-Economic & Safeguards](modules/04_socioeconomic_safeguards/run.py)** | Forest estate, concessions, land cover, PODES village data, population, roads; VMD0054 and FPIC flags | 7 checks: what global data misses (`3/4` parcels with overlaps), sensitivity to ring distance, `61.4%` loss of parcel peaks in district averages |
+| **[05 Triangulation & Audit Package](modules/05_triangulation_audit/run.py)** | A `250 m` (`8,910`-cell) grid combining satellite, climate and village evidence, uncertainty, buffer and leakage kept separate, a SHA-256 audit manifest | 6 checks: conflict scoring, exclusions that no score can offset, sensitivity to weights, a 30-plot verifier field plan |
+| **[06 Peatland Rewetting & CCB](modules/06_peatland_wrc_ccb/run.py)** | VM0007 rewetting area (`peat ∩ drained ∩ canal block`), IPCC Tier 1 emissions with confidence intervals, CCB screening | 7 checks: boreholes counted as canal blocks, no water-table loggers, `21.5 yr` fire payback in Kalteng (`10–33`; Jambi `20.9`), future heat |
+| **[07 Jurisdictional & Nested REDD+](modules/07_redd_jnr_vm0048/run.py)** | Deforestation-only activity data, a VT0007 benchmark emulation, sum-conserving nesting, a VMD0055 v1.2 annual schedule | 6 checks: official VT0007 data required, benchmark vs alternative (out-of-sample AUC `0.648` Jambi / `0.559` Berau), baseline inflation, planned vs unplanned, `SRN-PPI` registration (`Perpres 110/2025`), leakage belt |
+| **[08 Coastal Blue Carbon & SD VISta](modules/08_blue_carbon_vm0033/run.py)** | VM0033 restoration-only area (`206 ha`, GMW v4.1.12 loss), allochthonous carbon deduction, salinity methane rule, sea-level squeeze; a Gate-0 test for inland Jambi | 8 checks (Kenya runs 7, Jambi Gate 0 runs 2): Gate-0 applicability, no soil cores or salinity, `-32.0%` net removals if brackish, `42.2%` of the margin blocked from moving inland by 2065, tidal aliasing, Kenyan forest law |
 
 ## Quickstart
 
@@ -112,7 +112,7 @@ Runs offline against the bundled `data/`. Needs Python 3.11+ with a geospatial s
 # 1. Install the package and test tools
 pip install -e ".[dev]"
 
-# 2. Jambi flagship, Modules 01 to 05 (Module 01 reads the four synthetic test
+# 2. Jambi, Modules 01 to 05 (Module 01 reads the four synthetic test
 #    parcels in config/parcels/ unless you pass --parcels)
 python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml
 python -m modules.02_eo_biophysical.run --config config/project_template.yaml
@@ -160,9 +160,9 @@ vcsfordmrv-playbook/
 │   ├── _freeze/               # Frozen notebook results, so CI needs no Python
 │   ├── assets/                # Logos and the shared map/plot scripts (js/)
 │   ├── data/                  # Lightweight CSV/JSON/GeoJSON exported for the web pages
-│   ├── guide/                 # Philosophy, the 4 AOIs, 250 m gridding, data, architecture, methods
+│   ├── guide/                 # How it works, the 4 AOIs, 250 m gridding, data, architecture, methods
 │   └── notebooks/             # Executable Python walkthroughs
-├── modules/                   # The eight Twin-Track modules (01_boundaries .. 08_blue_carbon_vm0033)
+├── modules/                   # The eight modules (01_boundaries .. 08_blue_carbon_vm0033)
 ├── scripts/                   # AOI staging and the Verra geolocation KMZ exporter
 ├── src/vcsdmrv/               # Shared catalog, manifest, schema and analysis helpers
 ├── tests/                     # 97 pytest unit, schema, manifest, and cross-AOI tests
@@ -188,10 +188,10 @@ Verra programme and methodology names (`VCS v5`, `VM0047`, `VMD0054`, `VM0007`, 
 
 - **Author:** Benny Istanto <https://bigc.science>
 - **GitHub:** [@bennyistanto](https://github.com/bennyistanto)
-- **Live playbook:** <https://bennyistanto.github.io/vcsfordmrv-playbook/>
+- **Website:** <https://bennyistanto.github.io/vcsfordmrv-playbook/>
 
-If you use this playbook or its Twin-Track framework, cite the underlying Verra standards, IPCC guidelines and data providers first, then:
+If you use this playbook, cite the underlying Verra standards, IPCC guidelines and data providers first, then:
 
 ```text
-Istanto, B. (2026). VCS for dMRV Playbook: An Interactive Adversarial Twin-Track dMRV Reference Playbook for Verra VCS Version 5. https://github.com/bennyistanto/vcsfordmrv-playbook
+Istanto, B. (2026). VCS for dMRV Playbook: An Interactive Reference Playbook for Digital MRV under Verra VCS Version 5. https://github.com/bennyistanto/vcsfordmrv-playbook
 ```

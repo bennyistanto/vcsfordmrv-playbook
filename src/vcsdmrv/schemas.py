@@ -1,4 +1,4 @@
-"""JSON Schema validation and Adversarial Twin-Track output envelope helpers."""
+"""JSON Schema validation and helpers for the claim and stress-test report."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def build_twin_track_envelope(
     vvb_priority_flags: list[str] | None = None,
     validate: bool = True,
 ) -> dict[str, Any]:
-    """Construct and optionally validate an Adversarial Twin-Track module output envelope.
+    """Construct and optionally validate a module report (claim and stress test).
 
     NOTE: Every module (`01`–`05`) must emit both a Verra-aligned `claim` and a
     red-team `stress_test` section. `overall_status` is derived conservatively from

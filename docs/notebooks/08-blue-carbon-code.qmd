@@ -1,6 +1,6 @@
 ---
 title: "Extension Notebook C: Kwale, Kenya Blue Carbon (VM0033 v2.1 + CCB + SD VISta)"
-subtitle: "Live executable Python walkthrough in East Africa (UTM 37S, open global data only), mapping Gazi & Funzi Bay mangroves, applying the VM0033 v2.1 Eq. 33 cover-gated soil default, salinity-CH₄ sensitivity, and auditing 2065 coastal squeeze"
+subtitle: "Module 08 in Kwale, Kenya (UTM 37S, global open data only): mangrove maps, the VM0033 v2.1 soil default, brackish CH₄, and sea-level rise to 2065"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Cross-continent GlobalFallback proof (`EPSG:32737`, Kenya):** No Indonesian shapefiles or local census files, only open global layers staged from Google Earth Engine & World Bank CCKP. Run this notebook offline to map **Gazi Bay** & **Funzi Bay** mangroves (the four strata are synthetic boxes; the Gazi Bay box is not the Mikoko Pamoja boundary), inspect **GEM-15 coastal squeeze**, and verify all 6 `VM0033` + `CCB Gold` + `SD VISta` stress-tests. See [Case Study 4](../08-blue-carbon-kenya.qmd) for the interactive web story.
+This notebook runs Module 08 on **Gazi Bay and Funzi Bay, Kenya** (`EPSG:32737`), using only global open layers from Google Earth Engine and the World Bank CCKP. The four strata are synthetic boxes; the Gazi Bay box is not the Mikoko Pamoja boundary. See [Extension C](../08-blue-carbon-kenya.qmd) for the interactive page.
 :::
 
-## Step 1 - Load Kenya `ProjectContext` & Verify Isolated Manifest
+## Step 1 - Load the Config and Check the Data
 
 ```{python}
 from pathlib import Path
@@ -33,14 +33,14 @@ if str(REPO_ROOT / "src") not in sys.path:
 from vcsdmrv.projects import discover_project_configs, load_project_context
 from vcsdmrv.schemas import validate_against_schema
 
-print("All 4 configured Multi-AOI projects:", [p.name for p in discover_project_configs(REPO_ROOT)])
+print("Configured playbook projects:", [p.name for p in discover_project_configs(REPO_ROOT)])
 
 ctx = load_project_context(REPO_ROOT / "config" / "projects" / "kenya_vm0033_ccb.yaml", repo_root=REPO_ROOT)
 errs = ctx.verify_data_manifest()
 manifest = json.loads(ctx.manifest_path.read_text(encoding="utf-8"))
 
 print(f"Project ID       : {ctx.project_id} ({ctx.methodology_anchor})")
-print(f"AOI / Metric CRS : {ctx.aoi_id} | {ctx.local_metric_crs} (UTM Zone 37S - Coastal Kenya!)")
+print(f"AOI / Metric CRS : {ctx.aoi_id} | {ctx.local_metric_crs} (UTM 37S)")
 print(f"Staged Datasets  : {len(manifest['files'])} open global files ({manifest['total_size_mb']:.2f} MB) | Manifest errors: {len(errs)}")
 assert errs == []
 
@@ -52,7 +52,7 @@ pd.DataFrame([
 
 ---
 
-## Step 2 - Gazi Bay & Funzi Bay Mangrove Gallery (WorldCover + GEM-15 Coastal Elevation + WorldPop Kenya)
+## Step 2 - Mangroves, Elevation and Population
 
 ```{python}
 catalog = ctx.load_catalog(load_env_file=False)
@@ -75,13 +75,13 @@ from matplotlib.colors import ListedColormap
 axes[0].imshow(cls, extent=ext, cmap=ListedColormap(["#f1f5f9", "#93c5fd", "#15803d", "#b91c1c"]), vmin=0, vmax=3, interpolation="nearest")
 axes[0].set_title("ESA WorldCover: Mangroves (Green) & Ocean", fontweight="bold", fontsize=9)
 
-# Panel 2: GEM-15 + COPDEM Coastal Elevation (LECZ < 5 m vs Coral-Rag Cliffs)
+# Panel 2: GEM-15 + COPDEM Coastal Elevation 
 with rasterio.open(gem_path) as src:
     dtm = src.read(1).astype("float32")
     dtm_m = np.where(dtm != src.nodata, dtm * 0.1, np.nan)
     im2 = axes[1].imshow(dtm_m, extent=[src.bounds.left, src.bounds.right, src.bounds.bottom, src.bounds.top], cmap="terrain", vmin=0, vmax=40)
     fig.colorbar(im2, ax=axes[1], fraction=0.046, pad=0.03, label="Elev (m, EGM2008)")
-axes[1].set_title("GEM-15 Coastal Elevation & Squeeze Cliffs", fontweight="bold", fontsize=9)
+axes[1].set_title("GEM-15 Coastal Elevation", fontweight="bold", fontsize=9)
 
 # Panel 3: WorldPop 2024 Kenya Coastal Settlements
 with rasterio.open(wp_path) as src:
@@ -90,7 +90,7 @@ with rasterio.open(wp_path) as src:
     im3 = axes[2].imshow(wp_log, extent=[src.bounds.left, src.bounds.right, src.bounds.bottom, src.bounds.top], cmap="inferno", vmin=-2, vmax=1.6)
     axes[2].set_xlim(ext[0], ext[1]); axes[2].set_ylim(ext[2], ext[3])
     fig.colorbar(im3, ax=axes[2], fraction=0.046, pad=0.03, label="log10(ppl/ha)")
-axes[2].set_title("WorldPop 2024 Kenya (SD VISta Reach)", fontweight="bold", fontsize=9)
+axes[2].set_title("WorldPop 2024 Population", fontweight="bold", fontsize=9)
 
 for ax in axes:
     parcels.boundary.plot(ax=ax, color="#0f172a", linewidth=1.6)
@@ -100,14 +100,14 @@ for ax in axes:
                 bbox=dict(boxstyle="round,pad=0.14", facecolor="white", alpha=0.85, edgecolor="none"))
     ax.set_xticks([]); ax.set_yticks([])
 
-plt.suptitle("Kwale / Gazi Bay, Kenya - Open Global Blue Carbon Stack (EPSG:32737)", fontsize=12, fontweight="bold", y=0.99)
+plt.suptitle("Kwale / Gazi Bay, Kenya (EPSG:32737)", fontsize=12, fontweight="bold", y=0.99)
 plt.tight_layout()
 plt.show()
 ```
 
 ---
 
-## Step 3 - `VM0033` v2.1 Cover-Gated Soil, Salinity-CH₄ Sensitivity, Coastal Squeeze & 6-Check Verdict
+## Step 3 - Soil, Biomass and CH₄ Rates, and Stress-Test Results
 
 ```{python}
 bc_sum = json.loads((REPO_ROOT / "docs" / "data" / "kenya_vm0033_ccb" / "bc_summary.json").read_text(encoding="utf-8"))
@@ -137,7 +137,7 @@ ax.bar(x - w/2, p_df["annual_saline_tco2e_yr"], width=w, color="#15803d", label=
 ax.bar(x + w/2, p_df["annual_brackish_tco2e_yr"], width=w, color="#b91c1c", label="Brackish (<18 ppt, IPCC T4.14 sensitivity: 5.42 tCO₂e/ha/yr CH₄)")
 ax.set_xticks(x); ax.set_xticklabels([p.replace("KENYA-", "") + " (synthetic)" for p in p_df["parcel_id"]])
 ax.set_ylabel(f"Net removals, {traj['averaging_horizon_years']}-yr avg (tCO₂e/yr)")
-ax.set_title("VM0033 v2.1 Restoration-Only Salinity CH₄ Sensitivity Across Kwale Strata", fontweight="bold")
+ax.set_title("Net Removals if Saline or Brackish, by Stratum", fontweight="bold")
 ax.legend(fontsize=8.5)
 ax.grid(axis="y", linestyle="--", alpha=0.35)
 plt.tight_layout()
@@ -149,6 +149,6 @@ pd.DataFrame([
 ])
 ```
 
-**Run full Module 08 CLI:** `python -m modules.08_blue_carbon_vm0033.run --config config/projects/kenya_vm0033_ccb.yaml`
+**Run Module 08:** `python -m modules.08_blue_carbon_vm0033.run --config config/projects/kenya_vm0033_ccb.yaml`
 
-**Flagship counterpart:** [Notebook 08 - Jambi VM0033 Gate & CCB / SD VISta](jambi-08-blue-carbon-ccb-code.qmd) · **Back to:** [Notebooks overview](index.qmd)
+**Same module in Jambi:** [Notebook 08 - Jambi VM0033 Applicability Check and Village Data](jambi-08-blue-carbon-ccb-code.qmd) · **Back to:** [Notebooks overview](index.qmd)

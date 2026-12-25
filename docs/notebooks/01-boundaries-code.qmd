@@ -1,6 +1,6 @@
 ---
-title: "Notebook 01: Boundaries, Peatland Gate & 10-Yr Eligibility"
-subtitle: "Live executable Python walkthrough of VCS v5 geometry repair, equal-area EPSG:6933 math, PRIMS ∪ KLHK peatland exclusion, and JRC TMF vs. Hansen monoculture drift"
+title: "Notebook 01: Boundaries, Peat and Forest History"
+subtitle: "Geometry repair, equal-area hectares in EPSG:6933, the PRIMS ∪ KLHK peat check, and JRC TMF compared with Hansen"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,12 +9,12 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Run every step of Module 01 (`modules/01_boundaries_eligibility/`) live against our bundled Jambi dataset: break a polygon on purpose to watch `make_valid` repair it, prove why degree-based area math fails VCS v5, run the Indonesia Peatland Screening Gate, and expose the **Hansen vs. JRC TMF monoculture mirage** visually! For the full narrative story, see [Case Study Ch 01](../01-boundaries-and-eligibility.qmd).
+This notebook goes through Module 01 (`modules/01_boundaries_eligibility/`) on the Jambi data. It repairs an invalid polygon with `make_valid`, compares area calculations in different projections, checks the parcels against the peat maps, and compares the Hansen and JRC TMF forest maps. The results are explained in [Chapter 01](../01-boundaries-and-eligibility.qmd).
 :::
 
-## Step 1 - Load Project Config, Catalog & Verify Bundled SHA-256 Checksums
+## Step 1 - Load the Config and Check the Data
 
-Never hardcode file paths. Every asset resolves via `config/catalog.yaml` (`bundled → local_env → cloud_fallback`) and passes bidirectional SHA-256 verification before any legal area calculation begins [@verra_vcs_v5].
+File paths come from `config/catalog.yaml` (`bundled → local_env → cloud_fallback`) and the checksums are verified first.
 
 ```{python}
 from pathlib import Path
@@ -61,17 +61,17 @@ parcels[["unit_id", "area_ha", "forest_estate_class", "peatland_overlap_pct"]].h
 
 ---
 
-## Step 2 - Topology Repair (`make_valid`) & Equal-Area Hectare Math (`EPSG:6933`)
+## Step 2 - Repair Geometry (`make_valid`) and Compute Hectares (`EPSG:6933`)
 
-VCS v5 Geolocation File Requirements mandate valid `EPSG:4326` submission boundaries with zero self-intersections, slivers, or overlaps, while **all hectare math must run in an equal-area CRS (`EPSG:6933`)**. Watch what happens when we feed a self-intersecting "bowtie" polygon into `make_valid`, and compare exact `EPSG:6933` area against `EPSG:32748` (local UTM 48S) and illegal degree-squared math:
+The VCS v5 geolocation requirements ask for valid `EPSG:4326` boundaries without self-intersections [@verra_vcs_v5]. The playbook computes hectares in an equal-area projection (`EPSG:6933`). The cell repairs a self-intersecting "bowtie" polygon, then compares parcel areas in `EPSG:6933`, in `EPSG:32748` (UTM 48S) and in square degrees:
 
 ```{python}
-# Deliberately construct a self-intersecting bowtie polygon to test repair
+# Construct a self-intersecting bowtie polygon to test repair
 bowtie = Polygon([(103.70, -1.50), (103.71, -1.49), (103.70, -1.49), (103.71, -1.50), (103.70, -1.50)])
 repaired_bowtie = make_valid(bowtie)
 print(f"Bowtie valid before make_valid? {bowtie.is_valid} -> After make_valid? {repaired_bowtie.is_valid} ({repaired_bowtie.geom_type})")
 
-# Compare exact EPSG:6933 equal-area ha vs UTM 48S vs naive EPSG:4326 degree^2
+# Compare exact EPSG:6933 equal-area ha vs UTM 48S vs EPSG:4326 degree^2
 p_ea = parcels.to_crs("EPSG:6933")
 p_utm = parcels.to_crs("EPSG:32748")
 
@@ -81,16 +81,16 @@ area_check = pd.DataFrame({
     "epsg6933_ha": (p_ea.geometry.area / 10_000.0).round(2).values,
     "utm48s_ha": (p_utm.geometry.area / 10_000.0).round(2).values,
     "diff_6933_vs_utm_pct": (100.0 * (p_ea.geometry.area - p_utm.geometry.area).abs() / p_ea.geometry.area).round(4).values,
-    "meaningless_deg2": parcels.geometry.area.round(6).values,
+    "square_degrees": parcels.geometry.area.round(6).values,
 })
 area_check
 ```
 
 ---
 
-## Step 3 - Indonesia Peatland Screening Gate (`PRIMS BRGM ∪ KLHK`)
+## Step 3 - Peat Check (`PRIMS BRGM ∪ KLHK`)
 
-Under mineral-soil **VM0047** [@verra_vm0047], any overlap with organic peat soils MUST be excluded because drained tropical peat emissions dwarf aboveground tree growth [@brgm_prims]. We dissolve both national layers in `EPSG:6933`, measure exact overlap hectares, check **PRIMS vs. KLHK boundary drift**, and flag any non-overlapping parcel within `250 m` of a peat edge for mandatory VVB soil-auger verification (`ST-01-PEAT-EDGE`):
+The playbook applies **VM0047** [@verra_vm0047] to mineral soil only and excludes parcels that overlap mapped peat [@brgm_prims]. The cell merges both national peat layers in `EPSG:6933`, measures the overlap with each source, and flags other parcels within `250 m` of peat for a soil auger check (`ST-01-PEAT-EDGE`):
 
 ```{python}
 prims_ea = unary_union(prims_peat.to_crs("EPSG:6933").geometry.apply(make_valid))
@@ -123,7 +123,7 @@ df_gate = pd.DataFrame(gate_rows)
 df_gate
 ```
 
-Let's map the **Peatland Screening Gate** live over Jambi so we can *see* why `JAMBI-ARR-03` (`16.5%` peat) and `JAMBI-ARR-04` (`100%` peat) fail mineral-soil ARR eligibility while `JAMBI-ARR-01` and `JAMBI-ARR-02` sit cleanly on Batanghari mineral uplands:
+On the map, `JAMBI-ARR-03` (`16.5%` peat) and `JAMBI-ARR-04` (`100%` peat) are excluded, while `JAMBI-ARR-01` and `JAMBI-ARR-02` are on mineral soil:
 
 ```{python}
 minx, miny, maxx, maxy = cfg["aoi"]["bbox_wgs84"]
@@ -131,9 +131,9 @@ aoi_gdf = gpd.GeoDataFrame(geometry=[box(minx, miny, maxx, maxy)], crs="EPSG:432
 
 fig, ax = plt.subplots(figsize=(7.6, 6.4))
 aoi_gdf.plot(ax=ax, color="#f0fdf4", edgecolor="#334155", linewidth=1.0)
-gpd.clip(prims_peat, aoi_gdf).plot(ax=ax, color="#92400e", alpha=0.45, edgecolor="#78350f", linewidth=0.9, label="PRIMS BRGM Peatland (KHG Londerang)")
+gpd.clip(prims_peat, aoi_gdf).plot(ax=ax, color="#92400e", alpha=0.45, edgecolor="#78350f", linewidth=0.9, label="PRIMS BRGM peatland")
 
-# Color each parcel by Peatland Gate verdict
+# Color each parcel by peat-check result
 verdict_colors = {"PASS (Mineral Upland)": "#15803d", "PASS + Auger Check (<250 m)": "#d97706", "EXCLUDE (Peatland)": "#b91c1c"}
 for idx, row in parcels.iterrows():
     v = df_gate.loc[idx, "verdict"]
@@ -148,7 +148,7 @@ for idx, row in parcels.iterrows():
     )
 
 ax.set_xlim(minx, maxx); ax.set_ylim(miny, maxy)
-ax.set_title("Live Jambi Peatland Screening Gate (PRIMS BRGM ∪ KLHK)", fontweight="bold")
+ax.set_title("Peat Check of the Jambi Test Parcels (PRIMS BRGM ∪ KLHK)", fontweight="bold")
 ax.set_xlabel("Longitude (°E)"); ax.set_ylabel("Latitude (°S)")
 ax.grid(linestyle="--", alpha=0.3)
 plt.tight_layout()
@@ -157,9 +157,9 @@ plt.show()
 
 ---
 
-## Step 4 - Forest History (`JRC TMF`, classes 1/2/4) vs. The Hansen Monoculture Mirage
+## Step 4 - Forest History: `JRC TMF` (Classes 1/2/4) and Hansen
 
-Now let's run the **Forest-Definition Stress-Test (`ST-01-FOREST-DEF-DRIFT`)** live on all 4 parcels using the 10-band **JRC TMF (`2014–2023`)** stack [@vancutsem2021_tmf] versus **Hansen GFC (`≥30%` loss-adjusted tree cover)** [@hansen2013]. Watch how Hansen classifies oil palm and rubber plantations as "forest", while JRC TMF isolates actual tropical moist forest:
+This step repeats the forest-definition check (`ST-01-FOREST-DEF-DRIFT`) on the four parcels. It compares **JRC TMF** (`2014–2023`, ten annual bands) [@vancutsem2021_tmf] with **Hansen GFC** (`≥30%` tree cover, adjusted for loss) [@hansen2013]. Hansen counts any tree cover, including oil palm and rubber, while JRC TMF maps tropical moist forest:
 
 ```{python}
 drift_rows = []
@@ -188,7 +188,7 @@ df_drift = pd.DataFrame(drift_rows)
 df_drift
 ```
 
-Let's visualize that **Forest-Definition Mirage** side-by-side: left panel shows the full AOI JRC TMF vs. Hansen disagreement (`Hansen ≥ 30%` tree cover where JRC TMF says *not* tropical moist forest - classic Sumatran rubber/oil-palm plantation confusion!), and right panel compares all 4 parcels directly:
+The left map shows where the two datasets disagree across the AOI. Pixels with Hansen tree cover `≥ 30%` that JRC TMF does not class as tropical moist forest are often rubber or oil palm. The right chart compares the four parcels:
 
 ```{python}
 with rasterio.open(jrc_path) as src_j, rasterio.open(hansen_path) as src_h:
@@ -196,7 +196,7 @@ with rasterio.open(jrc_path) as src_j, rasterio.open(hansen_path) as src_h:
     j_ever = np.any(np.isin(j_stack, [1, 2, 4]), axis=0)  # same forest classes as Module 01 (1 undisturbed, 2 degraded, 4 regrowth)
     h_tc = src_h.read(1)
     h_tree = (h_tc != 255) & (h_tc >= 30)
-    # 0=Both non-forest, 1=Both forest, 2=Hansen ONLY (monoculture mirage!), 3=JRC ONLY
+    # 0 = non-forest in both, 1 = forest in both, 2 = Hansen only, 3 = JRC only
     cls_map = np.zeros_like(h_tc, dtype=np.uint8)
     cls_map[j_ever & h_tree] = 1
     cls_map[(~j_ever) & h_tree] = 2
@@ -215,14 +215,14 @@ for _, r in parcels.iterrows():
     c = r.geometry.centroid
     ax1.text(c.x, c.y, r["unit_id"].replace("JAMBI-", ""), ha="center", va="center", fontsize=7.5, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.86, edgecolor="none"))
-ax1.set_title("Spatial Mirage: JRC TMF vs. Hansen ≥30% Tree Cover", fontweight="bold")
+ax1.set_title("JRC TMF and Hansen ≥30% Tree Cover", fontweight="bold")
 ax1.set_xlabel("Longitude (°E)"); ax1.set_ylabel("Latitude (°S)")
 ax1.legend(
     handles=[
         Patch(facecolor="#f1f5f9", edgecolor="#94a3b8", label="Non-forest in both"),
         Patch(facecolor="#15803d", label="Forest in both"),
-        Patch(facecolor="#f59e0b", label="Hansen ONLY (plantation/monoculture mirage)"),
-        Patch(facecolor="#0284c7", label="JRC TMF ONLY"),
+        Patch(facecolor="#f59e0b", label="Hansen only (often plantation)"),
+        Patch(facecolor="#0284c7", label="JRC TMF only"),
     ],
     loc="lower right", fontsize=7.5, framealpha=0.92,
 )
@@ -239,7 +239,7 @@ ax2.set_xticks(x)
 ax2.set_xticklabels([p.replace("JAMBI-", "") for p in df_drift["parcel_id"]])
 ax2.set_ylim(0, 112)
 ax2.set_ylabel("Share of Parcel Area (%)")
-ax2.set_title("Per-Parcel Definition Drift (ST-01-FOREST-DEF-DRIFT)", fontweight="bold")
+ax2.set_title("Difference per Parcel (ST-01-FOREST-DEF-DRIFT)", fontweight="bold")
 ax2.legend(fontsize=8)
 ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
@@ -247,7 +247,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-Now let's reproduce the **Hansen Forest-Threshold Sensitivity Curve (`10%` to `70%`)** and inspect the **KLHK 2024 Land-Cover Composition** in `EPSG:6933` hectares to see *which* actual land-cover classes trigger the monoculture mirage:
+The next cell varies the Hansen tree-cover threshold from `10%` to `70%` and lists the KLHK 2024 land-cover classes in the AOI by area:
 
 ```{python}
 # 1. Sweep Hansen tree-cover threshold from 10% to 70% vs JRC TMF non-forest benchmark
@@ -269,7 +269,7 @@ ax1.plot(thresh_grid, hansen_nonfor_ha, marker="o", color="#d97706", linewidth=2
 ax1.axvline(30, color="#b91c1c", linestyle=":", linewidth=1.5, label="Indonesia 30% Crown Cutoff")
 ax1.set_xlabel("Hansen Tree-Cover Threshold (%)")
 ax1.set_ylabel("Apparent Non-Forest Area Across AOI (ha)")
-ax1.set_title("Threshold Sensitivity: How Cutoff Choice Swings Eligibility", fontweight="bold", fontsize=9.5)
+ax1.set_title("Non-Forest Area by Hansen Threshold", fontweight="bold", fontsize=9.5)
 ax1.legend(fontsize=8)
 ax1.grid(linestyle="--", alpha=0.35)
 
@@ -277,7 +277,7 @@ ax2.barh(lc_top.index.astype(str)[::-1], lc_top.values[::-1], color="#2d6a4f")
 for i, v in enumerate(lc_top.values[::-1]):
     ax2.text(v + 250, i, f"{v:,.0f} ha", va="center", fontsize=8)
 ax2.set_xlim(0, lc_top.values.max() * 1.24)
-ax2.set_xlabel("Equal-Area Footprint in Jambi AOI (ha, EPSG:6933)")
+ax2.set_xlabel("Area in Jambi AOI (ha, EPSG:6933)")
 ax2.set_title(f"Top 8 KLHK 2024 Land-Cover Classes ({lc_col})", fontweight="bold", fontsize=9.5)
 ax2.grid(axis="x", linestyle="--", alpha=0.35)
 
@@ -287,9 +287,9 @@ plt.show()
 
 ---
 
-## Step 5 - Validate the Module 01 Twin-Track Output Envelope
+## Step 5 - Check the Module 01 Report
 
-Finally, let's load Module 01's emitted `twin_track_report.json` (falling back to the published site snapshot `docs/data/summary.json` if `outputs/` hasn't been generated yet), validate it against `config/schemas/stress_test_schema.json`, and print every Red-Team Stress-Test verdict:
+The cell loads `twin_track_report.json` (or the copy in `docs/data/summary.json` if the module has not been run), validates it against `config/schemas/stress_test_schema.json`, and lists the stress-test results:
 
 ```{python}
 m01_out = REPO_ROOT / "outputs" / "01_boundaries_eligibility" / "twin_track_report.json"
@@ -316,5 +316,5 @@ pd.DataFrame([
 ])
 ```
 
-**Run full Module 01 CLI:** `python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml`  
-**Next up:** [Notebook 02 - EO Fusion, VM0047 Control Matching & Olofsson Uncertainty](02-eo-code.qmd).
+**Run Module 01:** `python -m modules.01_boundaries_eligibility.run --config config/project_template.yaml`  
+**Next:** [Notebook 02 - Satellite Data, Matching and Olofsson Areas](02-eo-code.qmd).

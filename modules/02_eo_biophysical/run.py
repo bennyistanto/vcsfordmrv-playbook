@@ -12,7 +12,7 @@ Runs offline against bundled Jambi `data/` by default:
 4. VM0047 v1.1 Section 8.5.1 Eq. (28) uncertainty: needs field-plot stock change; reported as not
    computable when no field data exist. Olofsson et al. (2014) area accuracy (95% CI) and SI slope
    noise are reported only as labelled diagnostics, never as the VM0047 deduction.
-5. Emits RFC-8259 strict JSON Twin-Track artifacts + Stocking Index COG.
+5. Emits RFC-8259 strict JSON claim and stress-test reports + Stocking Index COG.
 
 NOTE:
 - Outputs are tagged `compliance_level = "screening_proxy"`: the SI is an uncalibrated EVI/RVI
@@ -147,8 +147,8 @@ def evaluate_plot_spatial_validity(
         interp = (
             "Peatland layer missing for spatial audit."
             if peat_union_metric is None
-            else f"Zero peat overlaps and all controls exceed {leakage_belt_buffer_m:.0f} m buffer, "
-            f"but {near_peat_edge_count} plot(s) sit within {peat_edge_warn_buffer_m:.0f} m of peat edge."
+            else f"No plot overlaps peat and all controls lie beyond the {leakage_belt_buffer_m:.0f} m buffer, "
+            f"but {near_peat_edge_count} project or control plot(s) lie within {peat_edge_warn_buffer_m:.0f} m of the peat edge."
         )
     else:
         status = "PASS"
@@ -773,7 +773,7 @@ def run_module_02(
         "VM0047 v1.1 A1.4 Step 2(3) matching without replacement implemented as a min-total-Mahalanobis-distance assignment (scipy.optimize.linear_sum_assignment) with each project plot replicated k times; Eq. (A1) weights exp(-MD)/sum exp(-MD).",
         "Slope standard errors for Eq. (A7) are model-based WLS SEs (VM0047 does not specify the SE formula); cluster-robust SEs by matched set are reported as a diagnostic.",
         f"Table A2 requires SI at >= 3 historic epochs; available historic SI epochs: {table_a2['historic_si_epochs_available']}. Elevation, slope and VH are playbook supplementary covariates, not Table A2 covariates.",
-        "Table A1 donor-pool filters (jurisdiction, ecoregion, policy environment, land tenure) are not implemented; only the 100 km distance is measured.",
+        "VM0047 Table A1 donor-pool filters (jurisdiction, ecoregion, policy environment, land tenure, 100 km distance) are applied where layers are available; ST-02-DONOR-POOL-TABLE-A1 lists counts and missing sources.",
         "VM0047 UNC_t (Sec. 8.5.1 Eq. 28) needs field-plot carbon stock data; none exist here, so no VM0047 uncertainty deduction is reported. Olofsson area error and SI noise are diagnostics only.",
         "The SI (0.5 EVI + 0.5 RVI) has no published biomass correlation or local validation in this repository (VM0047 v1.1 A1.5 SI QA/QC).",
     ]

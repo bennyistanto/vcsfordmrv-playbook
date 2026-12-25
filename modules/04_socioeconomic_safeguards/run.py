@@ -11,7 +11,7 @@ Runs 100% offline against the bundled Jambi `data/` archive by default:
 3. Runs multi-radius surrounding-frontier sensitivity (`2 km`, `5 km`, `10 km` forensic proxy & v2
    VMD0055 hook) including receiving natural forest & peatland shares, and paired Modifiable Areal
    Unit Problem (`MAUP`) audits across parcel, BIG kecamatan (subdistrict), and kabupaten (district) units.
-4. Emits RFC-8259 strict JSON Twin-Track outputs (`twin_track_report.json` validated against
+4. Emits RFC-8259 strict JSON claim and stress-test outputs (`twin_track_report.json` validated against
    `stress_test_schema.json`), `parcel_safeguards_summary.parquet` (clean EPSG:4326 for Module 05),
    and `leakage_and_maup_summary.json`.
 
@@ -149,7 +149,7 @@ def run_module_04(
     parcels_path: Path | None = None,
     output_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute Module 04 end-to-end and write validated Twin-Track & adapter outputs."""
+    """Execute Module 04 end-to-end and write validated reports and adapter outputs."""
     cfg: dict[str, Any] = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     project_id = str(cfg["project"]["id"])
     country_iso3 = str(cfg["project"]["jurisdictional_context"]["country_iso3"]).upper()
@@ -310,7 +310,7 @@ def run_module_04(
     else:
         maup_summary = {"evaluated": False, "reason": "admin_boundaries layer unavailable."}
 
-    # 4. Run all 7 Fail-Closed Adversarial VVB Stress-Tests
+    # 4. Run the 7 stress tests
     checks, flags = eng.evaluate_socio_stress_tests(
         national_payload=national_payload,
         national_diag_df=national_diag,
@@ -320,7 +320,7 @@ def run_module_04(
         maup_summary=maup_summary,
     )
 
-    # 5. Assemble Claim Metrics & Twin-Track Envelope
+    # 5. Assemble claim metrics and the report envelope
     nom_belt = leakage_summary["nominal_belt"]
     flagged_count = int((national_diag["tenure_conflict_flag"] == "overlap_flagged").sum())
     mean_lpi = round(float(national_diag["leakage_pressure_index"].mean()), 4)
@@ -341,7 +341,7 @@ def run_module_04(
         f"({parcel_source}; max peat overlap={max_peat_ov}%): {flagged_count}/{len(national_diag)} flagged for "
         f"Kemenhut Kawasan Hutan / SK Pelepasan / PRIMS concession overlap; portfolio pop density={portfolio_pop_dens:.1f}/km2 "
         f"(total ~{total_pop:.0f}); mean parcel LPI={mean_lpi:.3f} (max={max_lpi:.3f}); nominal {nom_belt['radius_m']} m "
-        f"surrounding-frontier proxy ring exposes ~{nom_belt['estimated_population_exposed']:.0f} people across "
+        f"ring around the parcels contains ~{nom_belt['estimated_population_exposed']:.0f} people across "
         f"{nom_belt['anthropogenic_frontier_pct']:.1f}% anthropogenic/ag/plantation/cleared cover and "
         f"{nom_belt['receiving_natural_forest_pct']:.1f}% receiving natural forest."
     )
@@ -355,7 +355,7 @@ def run_module_04(
         if n_core > 0:
             podes_aoi_summary = {
                 "available": True,
-                "source": "BPS PODES 2024 (Desa) joined 1:1 to BIG Desa 2026 (disseminated village aggregates; zero PII)",
+                "source": "BPS PODES 2024 (Desa) joined 1:1 to BIG Desa 2026 (disseminated village aggregates; no personal data)",
                 "core_aoi_village_count": n_core,
                 "buffered_10km_village_count": int(len(podes_gdf)),
                 "lacking_official_village_map": int((~p_core["has_official_village_map"].fillna(False)).sum()),
@@ -440,10 +440,10 @@ def run_module_04(
     assumptions = [
         "All spatial overlap percentages computed via dissolved polygonal unions in equal-area CRS (EPSG:6933); road and waterway/canal distances computed in local UTM metric CRS (EPSG:32748).",
         "Population counts and densities from WorldPop 2024 100 m settlement-constrained density (uninhabited cells unmasked to 0.0; each pixel weighted by the fraction inside the polygon; sums divided by the equal-area polygon-raster intersection area in km^2); does not substitute for household-level censuses or FPIC surveys.",
-        "NOTE (BPS PODES 2024 Village Proxy): Disseminated BPS PODES 2024 (Desa) village aggregates joined 1:1 to BIG Desa 2026 provide village-scale screening indicators (compliance_level='screening_proxy'; >=1.0% parcel-overlap materiality floor applied to village boolean/SKTM/BLT context counts to prevent boundary-sliver inflation). SKTM/BLT sums represent full intersecting-village totals (not parcel-resident counts; subject to MAUP), r1403b combines Tanah Kas Desa (village treasury land) and ulayat land, and village census data NEVER substitutes for household-level FPIC documentation, BRWA customary mapping, or BPN cadastral land titles.",
-        "NOTE (VMD0054 Scope): Official Verra VMD0054 v1.1 (2026-01-13; v1.0 inactive from 2027-02-01) quantifies activity-shifting and market leakage from ground-surveyed foregone production (FP) inside the project area—NOT fixed GIS concentric buffer radii. The 2/5/10 km rings and heuristic leakage_pressure_index [0, 1] are surrounding-frontier spatial forensic proxies (and v2 VMD0055 hooks).",
-        "NOTE (Peatland Screening Gate): v1 mineral-soil ARR accounting excludes mapped PRIMS BRGM + KLHK peatlands (Module 01); surrounding 5/10 km rings span KHG peatlands/canals representing external receiving-ecosystem and contagion risk.",
-        "NOTE (NPRT External Risk & VCS v5 Safeguards): Outputs carry compliance_level='forensic_signal' and provide non-binding screening inputs to the live Verra Project Hub AFOLU NPRT External Risk Calculator (fail caps: External >20, Overall >60) and VCS v5 Right-to-Operate / IPLC FPIC mandates. tenure_conflict_flag='none_detected_in_layer' NEVER proves clear BPN title (SHM/HGU/HGB), absence of customary (adat/BRWA) claims, or FPIC.",
+        "NOTE (BPS PODES 2024 Village Proxy): Disseminated BPS PODES 2024 (Desa) village aggregates joined 1:1 to BIG Desa 2026 provide village-scale screening indicators (compliance_level='screening_proxy'; >=1.0% parcel-overlap materiality floor applied to village boolean/SKTM/BLT context counts to prevent boundary-sliver inflation). SKTM/BLT sums represent full intersecting-village totals (not parcel-resident counts; subject to MAUP), r1403b combines Tanah Kas Desa (village treasury land) and ulayat land, and village census data does not substitute for household-level FPIC documentation, BRWA customary mapping, or BPN cadastral land titles.",
+        "NOTE (VMD0054 Scope): Official Verra VMD0054 v1.1 (2026-01-13; v1.0 inactive from 2027-02-01) quantifies activity-shifting and market leakage from ground-surveyed foregone production (FP) inside the project area, not from fixed buffer radii. The 2/5/10 km rings and heuristic leakage_pressure_index [0, 1] are screening proxies for the area around the parcels.",
+        "NOTE (Peatland Screening Gate): v1 mineral-soil ARR accounting excludes mapped PRIMS BRGM + KLHK peatlands (Module 01); surrounding 5/10 km rings span KHG peatlands/canals representing areas where leakage or fire could spread.",
+        "NOTE (NPRT External Risk & VCS v5 Safeguards): Outputs carry compliance_level='forensic_signal' and provide non-binding screening inputs to the live Verra Project Hub AFOLU NPRT External Risk Calculator (fail caps: External >20, Overall >60) and VCS v5 Right-to-Operate / IPLC FPIC mandates. tenure_conflict_flag='none_detected_in_layer' does not show clear BPN title (SHM/HGU/HGB), absence of customary (adat/BRWA) claims, or FPIC.",
         "NOTE (MAUP Fragments & WDPA): BIG administrative polygons in the MAUP audit are AOI-clipped jurisdictional fragments rather than full regencies; raw UNEP-WCMC WDPA polygons are excluded from tracked open data/ due to non-commercial licensing (KLHK HL/TAHURA/HK provides national statutory protection screening).",
     ]
 
@@ -511,7 +511,7 @@ def run_module_04(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run Module 04: Socio-Economic, VMD0054 Leakage & Safeguards (Indonesia Adapter + Twin-Track)."
+        description="Run Module 04: Socio-Economic, VMD0054 Leakage & Safeguards (Indonesia adapter)."
     )
     parser.add_argument(
         "--config",

@@ -1,4 +1,4 @@
-# Declarative Dataset Catalog - Case Study 2: Central Kalimantan Peatland Rewetting (WRC + CCB)
+# Declarative Dataset Catalog - Extension A: Central Kalimantan Peatland Rewetting (WRC + CCB)
 # AOI: Pulang Pisau / Jabiren Raya (Ex-Mega Rice Project Block C, KHG Kahayan-Sebangau)
 # All relative `bundled_path` entries resolve from the repository root (`data/aois/kalteng_wrc_ccb/`).
 
@@ -267,5 +267,5 @@ datasets:
     temporal_coverage: "2026 (live OSM cloud fallback)"
     license: "ODbL 1.0 (© OpenStreetMap contributors; share-alike applies to derivative databases)"
     compliance_level: "forensic_signal"
-    note: "Configured as optional cloud_fallback in Case Study 2 (PRIMS mapped drainage canals and BIG/PODES 4WD road-status indicators supply primary local accessibility)."
+    note: "Configured as optional cloud_fallback in Extension A (PRIMS mapped drainage canals and BIG/PODES 4WD road-status indicators supply primary local accessibility)."
     modules: ["06_peatland_wrc_ccb"]

@@ -1,6 +1,6 @@
 ---
 title: "Notebook 07: Jambi VM0048 / VMD0055 Deforestation Screening"
-subtitle: "Live Python walkthrough running the unchanged Module 07 on the Jambi flagship AOI: deforestation-only JRC TMF activity data, a project-built logistic risk diagnostic, and an AOI-scale VT0007 v1.0 benchmark emulation"
+subtitle: "Module 07 on the Jambi AOI: deforestation-only JRC TMF activity data, a project-built logistic risk diagnostic, and an AOI-scale VT0007 v1.0 benchmark emulation"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,10 +9,10 @@ execute:
 ---
 
 ::: {.story-hook}
-**Same Jambi `data/` bundle, another Verra methodology:** run Module 07 on Jambi by swapping `--config config/projects/jambi_jnr_vm0048.yaml`. The logistic model is not `VT0007`; emission factors are illustrative placeholders; the four strata are synthetic boxes. See [Chapter 07](../jambi-07-redd-jnr-biocf.qmd) for the interactive page and [Extension Notebook B](07-redd-jnr-code.qmd) for Berau, East Kalimantan (`EPSG:32650`).
+Module 07 runs on the Jambi data with a different config file, `config/projects/jambi_jnr_vm0048.yaml`. The logistic model is not `VT0007`. The deforestation emission factor is derived from the carbon stocks in Jambi's ER-PD; the degradation factor is an illustrative placeholder. The four strata are synthetic boxes. See [Chapter 07](../jambi-07-redd-jnr-biocf.qmd) for the interactive page and [Extension Notebook B](07-redd-jnr-code.qmd) for Berau, East Kalimantan (`EPSG:32650`).
 :::
 
-## Step 1 - Load Jambi `ProjectContext` & Verify Manifest
+## Step 1 - Load the Config and Check the Data
 
 ```{python}
 from pathlib import Path
@@ -115,7 +115,7 @@ for d in bench["departures_from_vt0007"]:
 
 ---
 
-## Step 4 - Deforestation-Only Baseline, Synthetic Strata & 6-Check Verdict
+## Step 4 - Baseline, Strata and Stress-Test Results
 
 ```{python}
 aoi = m["aoi_summary"]
@@ -139,5 +139,5 @@ pd.DataFrame([
 ])
 ```
 
-**Run full Module 07 CLI:** `python -m modules.07_redd_jnr_vm0048.run --config config/projects/jambi_jnr_vm0048.yaml`  
-**Next up:** [Notebook 08 - Jambi VM0033 applicability gate & CCB / SD VISta](jambi-08-blue-carbon-ccb-code.qmd).
+**Run Module 07:** `python -m modules.07_redd_jnr_vm0048.run --config config/projects/jambi_jnr_vm0048.yaml`  
+**Next:** [Notebook 08 - Jambi VM0033 Applicability Check and Village Data](jambi-08-blue-carbon-ccb-code.qmd).

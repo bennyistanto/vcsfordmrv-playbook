@@ -297,7 +297,7 @@ export function drawGridZoomMap({
   };
   const note = document.createElement("span");
   note.className = "dl-note";
-  note.textContent = "250 m canonical AOI grid + crisp non-scaling SVG overlays (scroll/drag to zoom).";
+  note.textContent = "250 m grid with map overlays (scroll or drag to zoom).";
   dlBar.append(pngBtn, note);
   shell.append(dlBar);
 

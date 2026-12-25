@@ -12,7 +12,7 @@ Last checked 2026-12-20 by searching the repository's Python code for each file 
 |---|---|---|
 | `summary.json`, `catalog_summary.json`, `grid_250m.csv`, `grid_meta.json`, `climate_monthly.csv`, `cmip6_nprt.csv`, `matched_plots.csv`, `vvb_samples.csv`, `podes_villages.csv`, `socio_adapters.json`, `parcels.geojson`, `peatland_union.geojson`, `kawasan_hutan.geojson`, `admin_kecamatan.geojson` | `docs/scripts/export_site_data.py` | Module 01 to 05 outputs and the bundled `data/` layers |
 | `jambi_kabkota.geojson`, `sumatra_provinces.geojson`, `kalteng_wrc_ccb/kalteng_kabkota.geojson` | `docs/scripts/export_site_data.py` | BIG administrative boundaries from `VCS_LOCAL_IDN_BND_DIR` (BPS codes 15 Jambi, 62 Central Kalimantan, Sumatra provinces) |
-| `brief_valuation_inputs.json` | Hand-entered (no generator) | Reference prices and costs for the Decision Brief, Section 10, each copied from a cited source: Jambi ER-PD (`isfl_jambi_erpd2023`), World Bank PAD P166244 (`wb_ekjer_pad2020`), Bank Indonesia JISDOR (`bi_jisdor`), World Bank State and Trends of Carbon Pricing 2026 (`wb_state_trends_2026`) |
+| `brief_valuation_inputs.json` | Hand-entered (no generator) | Reference prices and costs for the Decision Brief, Section 9, each copied from a cited source: Jambi ER-PD (`isfl_jambi_erpd2023`), World Bank PAD P166244 (`wb_ekjer_pad2020`), Bank Indonesia JISDOR (`bi_jisdor`), World Bank State and Trends of Carbon Pricing 2026 (`wb_state_trends_2026`) |
 | `jambi_vm0047_synthetic_demo/*` | `scripts/build_synthetic_field_plots.py`, then `docs/scripts/export_site_data.py` | Synthetic plot locations; values from real staged rasters |
 | `jambi_wrc_ccb/*`, `kalteng_wrc_ccb/wrc_*` | `modules/06_peatland_wrc_ccb/run.py` | Module 06 runs |
 | `jambi_jnr_vm0048/jnr_*`, `kaltim_jnr_vm0048/jnr_*` | `modules/07_redd_jnr_vm0048/run.py` | Module 07 runs |
@@ -21,4 +21,4 @@ Last checked 2026-12-20 by searching the repository's Python code for each file 
 | `kenya_vm0033_ccb/kenya_counties.geojson`, `kaltim_jnr_vm0048/kaltim_kabkota.geojson` | `docs/scripts/build_locator_geojsons.py` | FAO GAUL 2025 (simplified 500 m) in Google Earth Engine: Kenya level 1 (47 counties), East Kalimantan level 2 (10 units) |
 | `geolocation/IDN-JAMBI-ARR-PILOT-01_KML_20DEC2026.kmz` | `scripts/export_geolocation_kml.py --config config/projects/jambi_vm0047.yaml --on 2026-12-20 --docs-copy` | Module 01 eligible parcels and Module 02 plot locations (Jambi); format per Verra Geolocation File Requirements v5.0 |
 
-Every file in this folder now has a generator. `jambi_phase_b_benchmark.json` (an unused first-commit snapshot) was deleted on 2026-12-20 with the owner's approval.
+Every file in this folder has a generator, except the hand-entered `brief_valuation_inputs.json`. `jambi_phase_b_benchmark.json` (an unused first-commit snapshot) was deleted on 2026-12-20 with the owner's approval.

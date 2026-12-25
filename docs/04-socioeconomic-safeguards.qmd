@@ -1,6 +1,6 @@
 ---
-title: "Chapter 04: People, Maps & Blind Spots - Tenure, PODES & MAUP"
-subtitle: "Why global-only data misses 3 out of 4 Indonesian legal conflicts, how district averages hide parcel hotspots, and what 29 real Jambi villages reveal in BPS PODES 2024"
+title: "Chapter 04: Land Tenure, Villages and Leakage"
+subtitle: "What global data misses about land status in Jambi, how district averages hide parcel-level values, and what BPS PODES 2024 reports for 29 villages"
 sidebar: cases
 ---
 
@@ -27,48 +27,59 @@ Parcels on this page are **hand-drawn demonstration rectangles**. Village record
 :::
 
 ::: {.story-hook}
-**The Scene:** Satellite pixels don't sign land leases, collect firewood, or hold customary *adat* rights: **people do**. A global dMRV script downloading OpenStreetMap roads and WorldPop grids [@worldpop] sees our four Jambi parcels as quiet rural lowlands (`~65` residents total) with **zero flagged legal conflicts**.  
-**The Twist:** Plug in Indonesia's national layers (**KLHK *Kawasan Hutan 2025*** [@klhk_kh2025], **PRIMS concessions** [@brgm_prims], **KLHK 2024 land cover**, and **BPS PODES 2024 village census** [@bps_podes2024]) for **VMD0054** [@verra_vmd0054] screening and the picture flips overnight: **3 out of 4 parcels** overlap state production forest (`HP`), `SK Pelepasan KH` gazettement conflicts, or concessions; **23,123 people** live inside the `5 km` surrounding frontier; **12 of 29 core villages** still lack an official Regent/Governor village boundary decree; and aggregating statistics to the *Kabupaten* (district) level erases peak parcel risks by **`61.4%`** (the **MAUP** ecological fallacy [@openshaw1984_maup]).
+A global screen that uses only OpenStreetMap roads and WorldPop grids [@worldpop] shows the four Jambi parcels as sparsely populated lowland (about `68` residents in total) with no legal conflict. Those layers hold no information on land status, concessions or customary (*adat*) rights.
+
+This chapter adds Indonesia's national layers for **VMD0054** [@verra_vmd0054] screening: KLHK *Kawasan Hutan 2025* [@klhk_kh2025], PRIMS concessions [@brgm_prims], KLHK 2024 land cover and the BPS PODES 2024 village census [@bps_podes2024]. The result changes:
+
+* **3 of 4 parcels** overlap state production forest (`HP`), an `SK Pelepasan KH` (forest-estate release) area or a concession.
+* About **23,123 people** live in the `5 km` ring around the parcels.
+* **12 of 29** villages in the AOI have no official village boundary decree from the Regent or Governor.
+* Averaging to *Kabupaten* (district) level lowers the highest parcel values by up to **`61.4%`**. This is the Modifiable Areal Unit Problem, or **MAUP** [@openshaw1984_maup].
 :::
 
 ```{ojs}
 html`<div class="kpi-row">
-  <div class="kpi kpi-fail"><div class="v">${m04m.global_fallback_comparison.conflicts_hidden_vs_national} / ${m04m.parcel_count}</div><div class="l">parcel legal/tenure conflicts INVISIBLE to global fallback</div></div>
+  <div class="kpi kpi-fail"><div class="v">${m04m.global_fallback_comparison.conflicts_hidden_vs_national} / ${m04m.parcel_count}</div><div class="l">parcels with a legal or tenure overlap that global data does not show</div></div>
   <div class="kpi"><div class="v">${fmt.d1(m04m.total_parcel_estimated_population)}</div><div class="l">area-weighted WorldPop 2024 residents across parcels (${fmt.d1(m04m.portfolio_population_density_km2)}/km²)</div></div>
-  <div class="kpi kpi-warn"><div class="v">${fmt.int(m04m.surrounding_frontier_nominal.estimated_population_exposed)}</div><div class="l">residents inside 5 km surrounding-frontier proxy ring</div></div>
-  <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m04m.maup_audit_headlines.max_peak_attenuation_district_pct)}</div><div class="l">district-level MAUP peak-risk attenuation (ecological fallacy)</div></div>
-  <div class="kpi kpi-warn"><div class="v">${m04.claim.compliance_level}</div><div class="l">Module 04 compliance level (ground VMD0054 &amp; FPIC required)</div></div>
+  <div class="kpi kpi-warn"><div class="v">${fmt.int(m04m.surrounding_frontier_nominal.estimated_population_exposed)}</div><div class="l">residents inside the 5 km ring around the parcels</div></div>
+  <div class="kpi kpi-fail"><div class="v">${fmt.pct1(m04m.maup_audit_headlines.max_peak_attenuation_district_pct)}</div><div class="l">largest drop in a parcel value after district averaging (MAUP)</div></div>
+  <div class="kpi kpi-warn"><div class="v">${m04.claim.compliance_level}</div><div class="l">Module 04 compliance level (VMD0054 survey and FPIC still needed)</div></div>
 </div>`
 ```
 
-## The Twin-Track Debate: Global Desk Study vs. Indonesian Reality
+## Claim and Challenge: Global Screen vs. National Data
 
 ::: {.twin-grid}
 
 ::: {.claim-box}
-[Track 1 - Proponent Claim]{.track-pill .track-pill-claim}
+[Proponent's Claim]{.track-pill .track-pill-claim}
 
 "We ran an open global socio-economic screen (OSM roads + WorldPop 2024 zero-filled, area-weighted density) plus Indonesia's official KLHK *Kawasan Hutan 2025*, KLHK 2024 land cover, PRIMS concessions, and 29-village **BPS PODES 2024** census, validating both outputs against `socio_adapter_schema.json`."
 :::
 
 ::: {.redteam-box}
-[Track 2 - VVB Red-Team Challenge]{.track-pill .track-pill-redteam}
+[Verifier's Challenge (VVB)]{.track-pill .track-pill-redteam}
 
-"Four safeguard blockers emerge immediately: **(1) Global Blind Spots** (global-only tools miss `3/4` parcel tenure/concession conflicts; **(2) VMD0054 Livelihood Displacement**) `2/4` parcels contain `≥ 25%` active agriculture/plantation/settlement cover (up to `100%`), triggering mandatory household **foregone-production** surveys, and the 10 years before the start (JRC TMF annual maps, 2014-2023) show all `4/4` parcels as non-forest land in some year on `≥ 5%` of their area, including the two with no farm cover in 2024, so none can be called a de minimis leakage case from remote sensing (the `5%` and `25%` cut-offs are playbook heuristics, not VMD0054 values); **(3) MAUP Fallacy** (reporting district-level averages hides parcel peaks by up to `61.4%`; and **(4) Unclosed Ground Pillars**) even with BPS PODES 2024 loaded, GIS still lacks **BRWA / *SK Hutan Adat***, **BPN cadastral titles (`SHM`/`HGU`/`HGB`)**, and documented **household FPIC**."
+"Four safeguard issues are open:
+
+1. **Global data gaps.** Global-only tools miss tenure or concession overlaps on `3/4` parcels.
+2. **VMD0054 livelihood displacement.** `2/4` parcels have `≥ 25%` active agriculture, plantation or settlement cover (up to `100%`), so a household **foregone-production** survey is needed. In the 10 years before the start (JRC TMF annual maps, 2014-2023), all `4/4` parcels were non-forest land in some year on `≥ 5%` of their area, including the two with no farm cover in 2024. None can be called a de minimis leakage case from remote sensing. The `5%` and `25%` cut-offs are playbook heuristics, not VMD0054 values.
+3. **MAUP.** District averages lower parcel peaks by up to `61.4%`.
+4. **Missing ground evidence.** Even with BPS PODES 2024 loaded, the data has no **BRWA / *SK Hutan Adat*** customary records, no **BPN** land titles (`SHM`/`HGU`/`HGB`) and no documented **household FPIC**."
 :::
 
 :::
 
 ::: {.callout-note}
-## Compliance Scope & Ethical Safeguard Guardrails (`forensic_signal`)
-* **VMD0054 Foregone-Production Scope:** Official Verra **VMD0054 v1.1** (2026-01-13, renamed *Estimating Leakage from the Displacement of Agricultural Activities*; v1.0 becomes inactive on 2027-02-01) quantifies activity-shifting and market leakage from ground-surveyed **foregone production** (\(FP_{j,t}\)) inside the project area, NOT fixed GIS concentric buffer radii. The `2 / 5 / 10 km` external rings serve as a surrounding-frontier spatial forensic proxy (and v2 **VMD0055** REDD+ leakage-belt hook).
-* **Indonesian Legal Precision:** Distinguishes `APL` (requiring **BPN** `SHM`/`HGU`/`HGB`; village/camat `SKT` is weaker), `HP`/`HPT` (`PBPH` / *Perhutanan Sosial* + Kemenhut/KLH `SRN PPI`), `HPK` (high NPRT conversion risk), `HL` (*PBPH Jasa Lingkungan* / `HD`/`HKm`), and `HK`/`TAHURA` (strict UU 5/1990 restrictions).
-* **GIS Cannot Prove FPIC:** `tenure_conflict_flag = "none_detected_in_layer"` NEVER proves clear BPN title, absence of customary (*adat* / **BRWA** / *SK Hutan Adat*) claims, or Free, Prior, and Informed Consent (**FPIC**). Raw WDPA is excluded for open licensing (`GlobalFallbackSocioAdapter` emits `null`, never false `0.0`). Zero PII is stored.
+## Scope and Limits (`forensic_signal`)
+* **VMD0054 scope:** Official Verra **VMD0054 v1.1** (2026-01-13, renamed *Estimating Leakage from the Displacement of Agricultural Activities*; v1.0 becomes inactive on 2027-02-01) quantifies activity-shifting and market leakage from ground-surveyed **foregone production** (\(FP_{j,t}\)) inside the project area. It does not use fixed buffer distances. The `2 / 5 / 10 km` rings on this page are a playbook proxy for pressure around the parcels.
+* **Indonesian land status:** the adapter distinguishes `APL` (requiring **BPN** `SHM`/`HGU`/`HGB`; village/camat `SKT` is weaker), `HP`/`HPT` (`PBPH` / *Perhutanan Sosial* + Kemenhut/KLH `SRN PPI`), `HPK` (high NPRT conversion risk), `HL` (*PBPH Jasa Lingkungan* / `HD`/`HKm`), and `HK`/`TAHURA` (strict UU 5/1990 restrictions).
+* **Maps cannot show FPIC:** `tenure_conflict_flag = "none_detected_in_layer"` does not show a clear BPN title, the absence of customary (*adat* / **BRWA** / *SK Hutan Adat*) claims, or Free, Prior, and Informed Consent (**FPIC**). WDPA protected areas are left out because their licence does not allow redistribution, so `GlobalFallbackSocioAdapter` returns `null` for them, not `0.0`. No personal data is stored.
 :::
 
-## Intermediate Stage A: Landscape Forest-Estate Zoning & Parcel Exposure Profile
+## Stage A: Forest-Estate Zoning and Parcel Overlaps
 
-Before flipping between the Indonesia and Global adapters, inspect two intermediate governance diagnostics computed at native vector resolution: **(1) Legal Zoning Across the Full `54,143 ha` Jambi AOI (`Kemenhut Kawasan Hutan 2025`)** and **(2) Per-Parcel Overlap Across Concessions, Active Livelihoods (`VMD0054`), and Peatland**:
+Two charts give the background: **(1)** legal zoning across the `54,143 ha` Jambi AOI (Kemenhut *Kawasan Hutan 2025*, summed over the `250 m` grid), and **(2)** the share of each parcel that overlaps concessions, active farming or settlement, past non-forest land and peat.
 
 ```{ojs}
 khEstateRows = Array.from(
@@ -107,16 +118,16 @@ html`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px
 </div>`
 ```
 
-## Play Along 1: See What a Global-Only dMRV Platform Misses
+## Explore 1: Global Data vs. National Data
 
-Toggle between the **Indonesia Hybrid Adapter** and the **Global Fallback Only** below. Watch the table and the map change instantaneously, when you flip to Global Fallback, every state forest (`HP`), `SK Pelepasan` gazettement conflict (crimson), and PRIMS concession (orange) **vanishes into pale blue**, giving a dangerously false sense of security!
+Switch between the two adapters below. With **Global Fallback Only**, the table and map no longer show state production forest (`HP`), the `SK Pelepasan` overlap or the PRIMS concessions. A reader of that map alone would assume there are no tenure issues.
 
 ::: {.ctrl-panel}
 ```{ojs}
 viewof adapterPick = Inputs.radio(
   new Map([
     ["Indonesia Hybrid Adapter (KLHK 2025 + PRIMS + PODES + OSM + WorldPop)", "indonesia"],
-    ["Global Fallback Only (OSM + WorldPop; blind to national tenure)", "global_fallback"]
+    ["Global Fallback Only (OSM + WorldPop; no national tenure data)", "global_fallback"]
   ]),
   {value: "indonesia", label: "Active socio adapter"}
 )
@@ -156,7 +167,7 @@ socioMap = drawGridZoomMap({
   },
   describe: (r) =>
     adapterPick === "global_fallback"
-      ? `${r.cell_id} [GLOBAL ONLY - TENURE BLIND] | Pop: ${fmt.d1(r.pop_dens_km2)}/km² | Road: ${r.dist_to_road_m} m | LPI: ${fmt.d2(r.leakage_pressure_index)}`
+      ? `${r.cell_id} [GLOBAL ONLY, NO TENURE DATA] | Pop: ${fmt.d1(r.pop_dens_km2)}/km² | Road: ${r.dist_to_road_m} m | LPI: ${fmt.d2(r.leakage_pressure_index)}`
       : `${r.desa_name || "AOI"} • ${r.cell_id} [INDONESIA ADAPTER] | KH: ${r.kh_code} | SK Overlap: ${r.sk_overlap_pct}% | Concession: ${r.concession_pct}% | Livelihood: ${r.livelihood_pct}% | Pop: ${fmt.d1(r.pop_dens_km2)}/km²`,
   overlays: [
     {data: kecamatan, stroke: "#475569", strokeWidth: 0.7, strokeOpacity: 0.55},
@@ -164,9 +175,9 @@ socioMap = drawGridZoomMap({
     {data: parcels, stroke: "#000000", strokeWidth: 2.2, labelProp: "unit_id"}
   ],
   legend: adapterPick === "global_fallback"
-    ? [{color: "#eff3ff", label: "Low Global LPI"}, {color: "#08519c", label: "High Global LPI (Blind to HP / SK / Concessions!)"}]
+    ? [{color: "#eff3ff", label: "Low Global LPI"}, {color: "#08519c", label: "High Global LPI (no HP, SK or concession data)"}]
     : [
-        {color: "#991b1b", label: "KLHK SK Pelepasan Conflict"},
+        {color: "#991b1b", label: "KLHK SK Pelepasan overlap"},
         {color: "#1d4ed8", label: "HL Protection Forest"},
         {color: "#f59e0b", label: "HP Production Forest"},
         {color: "#ea580c", label: "APL + PRIMS Concession"},
@@ -177,15 +188,15 @@ socioMap = drawGridZoomMap({
 })
 ```
 
-## Play Along 2: Surrounding-Frontier Pressure (`2 / 5 / 10 km`) & The MAUP Ecological Fallacy
+## Explore 2: Pressure Around the Parcels (`2 / 5 / 10 km`) and MAUP
 
-Even if displaced farmers don't clear untouched primary forest (only **`0.1%`** natural forest remains in the `5 km` belt), nearly **half (`43.8%`) of the receiving ecosystem outside our parcels is drained tropical peatland**, meaning activity-shifting leakage onto adjacent peat could trigger massive off-site emissions!
+Only **`0.1%`** of the `5 km` ring is natural forest, so displaced farming is unlikely to clear much forest there. But **`43.8%`** of the ring is mapped peat. Farming that moves onto that peat could cause emissions outside the project area.
 
 ```{ojs}
 beltRows = socio.leakage_and_maup.surrounding_frontier_sensitivity.by_radius
 withDownload(Plot.plot({
   width: Math.min(width, 820), height: 300, marginLeft: 65,
-  fx: {label: "External surrounding-frontier proxy radius", domain: beltRows.map(d => `${d.radius_m / 1000} km`)},
+  fx: {label: "Ring radius around the parcels", domain: beltRows.map(d => `${d.radius_m / 1000} km`)},
   x: {axis: null, padding: 0.15},
   y: {label: "Share of external belt (%)", grid: true, domain: [0, 100]},
   color: {legend: true, domain: ["Anthropogenic Frontier %", "Active Ag/Plantation/Settlement %", "Concession Share %", "Receiving Peatland %", "Receiving Natural Forest %"], range: ["#b91c1c", "#f59e0b", "#7c3aed", "#6b4f3b", "#15803d"]},
@@ -198,14 +209,14 @@ withDownload(Plot.plot({
       {r: `${d.radius_m / 1000} km`, m: "Receiving Natural Forest %", v: d.receiving_natural_forest_pct}
     ]), {x: "m", fx: "r", y: "v", fill: "m", tip: true})
   ]
-}), "module04-surrounding-frontier-radii", "Tracks both anthropogenic pressure AND receiving natural forest/peatland carbon stocks.")
+}), "module04-surrounding-frontier-radii", "Land use pressure in each ring, and the share of natural forest and peat that could receive displaced activity.")
 ```
 
-### How Coarse District Averaging Hides Parcel Hotspots (MAUP)
+### How District Averages Hide Parcel Values (MAUP)
 
 ::: {.plain-box}
-[Plain English: What Is MAUP?]{.track-pill .track-pill-plain}
-The **Modifiable Areal Unit Problem (MAUP)** happens whenever a report substitutes a wide *Kecamatan* (subdistrict) or *Kabupaten* (district) average for what is actually happening inside a small parcel. Pick a metric below to watch a `100%` parcel peak shrink down to `38%–55%` when averaged across the surrounding district!
+[What Is MAUP?]{.track-pill .track-pill-plain}
+The **Modifiable Areal Unit Problem (MAUP)** appears when a report uses a *Kecamatan* (subdistrict) or *Kabupaten* (district) average in place of the value for a small parcel. For concession overlap, a parcel at `100%` becomes `55%` with the subdistrict average and `39%` with the district average. Pick a metric to compare.
 :::
 
 ```{ojs}
@@ -243,13 +254,13 @@ maupChart = {
 }
 ```
 
-## Play Along 3: Inside 29 Real Jambi Villages (BPS PODES 2024)
+## Explore 3: 29 Jambi Villages (BPS PODES 2024)
 
-Joining official **BPS PODES 2024 (Desa)** village aggregates 1:1 to **BIG Desa 2026** polygons (`98 / 98` villages matched at `100%` across the 10 km buffer, `29` inside the core AOI, including **Desa Londerang**, **Kumpeh**, **Kumpeh Ulu**, **Taman Rajo**, and **Maro Sebo**) brings real community voices into our spatial audit:
+The **BPS PODES 2024** village records are joined one to one to **BIG Desa 2026** polygons. All `98` villages in the 10 km buffer match, and `29` of them touch the AOI, for example Desa Londerang. These are answers from village officials, not household interviews:
 
-* **Boundary & Customary Risk:** `12/29` villages lack a Regent/Governor boundary decree (`r302`), `2/29` self-report *Hutan Adat* (`r309b=3`), `28/29` have active *Lembaga Adat* (`r809c`), and `0/7` forest-edge villages have a Social Forestry permit (`r309e`).
-* **Ground Proof for Chapters 3 & 4:** `4/29` villages explicitly report active agricultural land clearing by burning (`r517=1`), `6/29` collect fuelwood straight from the forest estate (`r503c=2`), and **`23/29` (`79.3%`) experienced floods in 2023–2024** (`r601bk2=1`)!
-* **Field Audit Logistics & Equity:** `1,114` poverty certificates (`SKTM`) and `790` 2023 Q1 `BLT` households anchor pro-poor benefit sharing; `28/29` villages have 4G/5G coverage (`r1005d`), while `7/29` face seasonal or year-round 4WD road restrictions (`r1001b2`).
+* **Boundaries and customary land:** `12/29` villages lack a Regent/Governor boundary decree (`r302`), `2/29` self-report *Hutan Adat* (`r309b=3`), `28/29` have active *Lembaga Adat* (`r809c`), and `0/7` forest-edge villages have a Social Forestry permit (`r309e`).
+* **Fire, fuelwood and floods:** `4/29` villages report clearing farmland by burning (`r517=1`), `6/29` collect fuelwood from the forest estate (`r503c=2`), and **`23/29` (`79.3%`) had floods in 2023-2024** (`r601bk2=1`).
+* **Poverty and access:** the villages issued `1,114` poverty certificates (`SKTM`) in 2023 and had `790` households on `BLT` cash aid in 2023 Q1. `28/29` have 4G/5G coverage (`r1005d`), and `7/29` have seasonal or year-round limits on 4WD road access (`r1001b2`).
 
 ```{ojs}
 html`<div class="kpi-row">
@@ -262,8 +273,8 @@ html`<div class="kpi-row">
 ```
 
 ::: {.callout-warning}
-## NOTE (`screening_proxy` - Village Aggregates ≠ Household FPIC)
-BPS PODES 2024 provides non-PII village-level (*desa*) administrative census indicators. It is a **screening proxy** that sharpens FPIC scoping, VMD0054 fuelwood/burning diagnostics, and VVB mobilization logistics (`r1001b2` 4WD road access, `r1005d` 4G/5G sync), but **never** replaces household-level FPIC documentation, BRWA customary boundary verification, or BPN cadastral land titles (`SHM`/`HGU`/`HGB`).
+## Note: Village Data Is Not Household FPIC (`screening_proxy`)
+BPS PODES 2024 holds village-level (*desa*) indicators and no personal data. It helps plan FPIC, the VMD0054 survey and field access. It does **not** replace household FPIC records, BRWA customary boundary checks or BPN land titles (`SHM`/`HGU`/`HGB`).
 :::
 
 ```{ojs}
@@ -370,15 +381,15 @@ Inputs.table(desaSearch, {
 })
 ```
 
-## Module 04 Automated VVB Stress-Test Ledger (7 Checks)
+## Module 04 Stress-Test Results (7 Checks)
 
 ```{ojs}
 Inputs.table(
-  m04.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Vector: c.attack_vector, Finding: c.interpretation})),
+  m04.stress_test.checks.map(c => ({Check: c.check_id, Status: c.status, Question: c.attack_vector, Finding: c.interpretation})),
   {layout: "auto", rows: 9}
 )
 ```
 
 ---
 
-**Next in the Investigation:** Now we bring Chapters 1, 2, 3, and 4 together onto one single `250 m` X-Ray grid to uncover cross-domain contradictions and hand the field auditor an exact **30-plot VVB battle plan**. Continue to [**Chapter 05: The VVB Verdict →**](05-audit-package.qmd), or inspect the Python adapter & PODES code in [**Notebook 04 →**](notebooks/04-socio-code.qmd).
+**Next:** [**Chapter 05: Combined Audit and Field Plan →**](05-audit-package.qmd) puts the results of Chapters 01 to 04 on one `250 m` grid, looks for places where they disagree, and selects 30 field plots. The Python code for this chapter is in [**Notebook 04 →**](notebooks/04-socio-code.qmd).

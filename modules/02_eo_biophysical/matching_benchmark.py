@@ -1,4 +1,4 @@
-"""Module 02 VM0047 v1.1 performance benchmark: control-plot matching, SI slopes and red-team checks.
+"""Module 02 VM0047 v1.1 performance benchmark: control-plot matching, SI slopes and stress tests.
 
 Primary source: Verra VM0047 v1.1 (14 May 2025), Appendix 1, Section A1.4
 (https://verra.org/wp-content/uploads/2025/05/VM0047-v1.1_Final.pdf). Equation numbers below refer
@@ -968,7 +968,7 @@ def run_matching_stress_tests(
     gem15_vs_meta_canopy_corr: float | None = None,
     match_remedy: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Run Module 02 red-team checks on the VM0047 v1.1 matching and performance benchmark."""
+    """Run Module 02 stress tests on the VM0047 v1.1 matching and performance benchmark."""
     covs = list(covariates or primary_match.covariates)
     checks: list[dict[str, Any]] = []
 
@@ -989,7 +989,7 @@ def run_matching_stress_tests(
             "threshold": {"max_control_reuse": 1, "required_pool": "k x n_project"},
             "interpretation": (
                 f"Each of {primary_match.n_project_matched} project plots has k={primary_match.k_neighbors} distinct "
-                f"controls; {primary_match.n_unique_controls_used} controls used once each (zero reuse)."
+                f"controls; {primary_match.n_unique_controls_used} controls used once each (no reuse)."
                 if no_reuse
                 else f"Control reuse detected (max {primary_match.max_control_reuse}x); violates A1.4 Step 2(3)."
             ),
@@ -1052,7 +1052,7 @@ def run_matching_stress_tests(
             interp += (
                 f" Playbook supplementary covariate(s) {supp_bad} remain imbalanced (max |SDM|={supp_max:.3f}): "
                 "not part of the VM0047 validity test, but a VVB may question comparability (e.g. upland project "
-                "vs lowland controls). Widening the donor radius (Step 3 remedy 1) needs covariates staged beyond the AOI."
+                "vs lowland controls)."
             )
     checks.append(
         {

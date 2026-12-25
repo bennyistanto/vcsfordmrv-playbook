@@ -1,6 +1,6 @@
 ---
 title: "Jambi Decision Brief: What Chapters 01 to 08 Mean for a Carbon Decision"
-subtitle: "One page for decision makers: the headline results of the eight Jambi chapters, with every number read live from the module outputs"
+subtitle: "One page for decision makers: the headline results of the eight Jambi chapters, read directly from the module outputs"
 sidebar: cases
 ---
 
@@ -25,7 +25,7 @@ valuation = FileAttachment("data/brief_valuation_inputs.json").json()
 
 ```{ojs}
 //| echo: false
-// ---- Every number below comes from the JSON / CSV outputs above; nothing is typed by hand ----
+// ---- Results come from the JSON / CSV outputs above; prices come from brief_valuation_inputs.json ----
 M = summary.modules
 m01 = M["01_boundaries_eligibility"].claim.metrics
 m02 = M["02_eo_biophysical"].claim.metrics
@@ -69,14 +69,14 @@ wrcCeiling = wrcBudget.ipcc_tier1_screening.net_tco2e_per_ha_yr * wrcBudget.drai
 ```
 
 ::: {.story-hook}
-**If you read one page, read this one.** Chapters 01 to 08 each test one Verra standard on the same Jambi landscape. This brief collects what they found into a single answer for a decision maker: what could be credited, what blocks it today, what it would take to fix, what could undo it, and [what is at stake in tonnes and money](#what-is-at-stake).
+Chapters 01 to 08 each test one Verra standard, or one part of it, on the same Jambi landscape. This page summarises the results for a decision maker: what could be credited, what blocks it today, what it would take to fix, what could undo it, and [what is at stake in tonnes and money](#what-is-at-stake).
 :::
 
 ::: {.callout-warning}
-**How to read this page.** Every figure is a `screening_proxy` or `forensic_signal` result, not an issuance-ready number. The four test parcels are synthetic boxes, not a real project; PODES and PRIMS layers are small sample extracts for this AOI; the deforestation emission factor comes from Jambi's ER-PD stocks, while factors marked "illustrative" are placeholders. Each number links back to the chapter that produced it.
+**How to read this page.** Every result is a `screening_proxy` or `forensic_signal`, not ready for credit issuance. The four test parcels are synthetic boxes, not a real project; PODES and PRIMS layers are small sample extracts for this AOI; the deforestation emission factor comes from Jambi's ER-PD stocks, while factors marked "illustrative" are placeholders. Each number links back to the chapter that produced it.
 :::
 
-## 1. The Bottom Line
+## 1. Summary
 
 ```{ojs}
 //| echo: false
@@ -85,7 +85,7 @@ md`Across **${fmt.int(aoiHa)} ha** of Muaro Jambi and Batanghari, the playbook r
 - **Tree planting (VM0047):** only **${ha1(m01.eligible_mineral_arr_ha)} ha** of the **${ha1(m01.total_area_ha)} ha** of test parcels are eligible, because **${fmt.pct1(wrc.aoi_summary.aoi_peat_union_pct)}** of the landscape is peat. Removals are **${m02.performance_benchmark.removals_creditable_under_eq32 ? "creditable" : "not yet creditable"}**: without field plots the Eq. 28 uncertainty cannot be computed.
 - **Peat rewetting (VM0007):** the largest screening opportunity in the data. **${fmt.int(wrcBudget.drained_peat_ha)} ha** of peat sit inside the drainage zone of **${fmt.int(wrc.aoi_summary.aoi_canal_length_km)} km** of canals. PRIMS maps **${fmt.int(wrc.aoi_summary.kse_mapped_total)}** built canal blocks, but field checks found **${fmt.int(wrc.aoi_summary.kse_field_failed_total)}** missing or leaking, so the rest reach only **${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha** (${fmt.pct1(wrc.aoi_summary.kse_covered_drained_share_pct)}) of drained peat.
 - **Avoided deforestation (VM0048):** forest fell from **${fmt.int(jnr.aoi_summary.forest_2014_ha)} ha** (2014) to **${fmt.int(jnr.aoi_summary.forest_2023_ha)} ha** (2023), about **${fmt.d1(jnr.aoi_summary.aoi_defor_ad_ha_yr)} ha a year**. The baseline must come from Verra's allocated activity data, which this playbook can only emulate.
-- **Blue carbon (VM0033):** **blocked at Gate 0**: ${fmt.d1(gate.mangrove_ha)} ha mangrove, ${fmt.d1(gate.aquaculture_pond_ha)} ha ponds, ${fmt.d1(gate.coast_distance_km)} km from the coast.
+- **Blue carbon (VM0033):** does not apply here (Gate 0): ${fmt.d1(gate.mangrove_ha)} ha mangrove, ${fmt.d1(gate.aquaculture_pond_ha)} ha ponds, ${fmt.d1(gate.coast_distance_km)} km from the coast.
 - **Communities (CCB / SD VISta):** **${pSum.flood_affected_2023_2024} of ${pSum.core_aoi_village_count}** villages reported floods in 2023-24 and **${pSum.with_tanah_kas_desa_or_ulayat}** hold village or customary land, so consent and benefit-sharing come before any credit.`
 ```
 
@@ -96,10 +96,10 @@ html`<div class="kpi-grid">
   <div class="kpi-card warn"><div class="kpi-val">${fmt.pct1(wrc.aoi_summary.aoi_peat_union_pct)}</div><div class="kpi-lbl">of the AOI is mapped peat, excluded from VM0047 (Ch 01, Ch 06)</div></div>
   <div class="kpi-card danger"><div class="kpi-val">${nFail} FAIL / ${nWarn} WARN</div><div class="kpi-lbl">open audit findings across Ch 01 to 08 (${allChecks.length} checks)</div></div>
   <div class="kpi-card"><div class="kpi-val">${fmt.d2(wrcBudget.ipcc_tier1_screening.net_tco2e_per_ha_yr)} tCO₂e/ha/yr</div><div class="kpi-lbl">screening rewetting benefit per hectare once canals are blocked (Ch 06)</div></div>
-  <div class="kpi-card danger"><div class="kpi-val">${fmt.d1(wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out)} years</div><div class="kpi-lbl">of rewetting benefit erased by one peat fire (Ch 06)</div></div>
+  <div class="kpi-card danger"><div class="kpi-val">${fmt.d1(wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out)} years</div><div class="kpi-lbl">of rewetting benefit cancelled by one peat fire (Ch 06)</div></div>
   <div class="kpi-card warn"><div class="kpi-val">${fmt.d1(jnr.aoi_summary.aoi_defor_ad_ha_yr)} ha/yr</div><div class="kpi-lbl">deforestation 2015-2023, JRC TMF (Ch 07)</div></div>
-  <div class="kpi-card danger"><div class="kpi-val">VM0033 blocked</div><div class="kpi-lbl">${fmt.d1(gate.mangrove_ha)} ha mangrove, ${fmt.d1(gate.coast_distance_km)} km inland (Ch 08)</div></div>
-  <div class="kpi-card"><div class="kpi-val">${samp.selected_samples} plots</div><div class="kpi-lbl">targeted VVB field plan, ${fmt.d2(samp.srs_comparison.p1_capture_efficiency_vs_srs)}x better than random at finding critical cells (Ch 05)</div></div>
+  <div class="kpi-card danger"><div class="kpi-val">VM0033 not applicable</div><div class="kpi-lbl">${fmt.d1(gate.mangrove_ha)} ha mangrove, ${fmt.d1(gate.coast_distance_km)} km inland (Ch 08)</div></div>
+  <div class="kpi-card"><div class="kpi-val">${samp.selected_samples} plots</div><div class="kpi-lbl">VVB field plan; critical cells get ${fmt.d1(samp.srs_comparison.p1_capture_efficiency_vs_srs)}x the plots a random draw would give them, by design (Ch 05)</div></div>
 </div>`
 ```
 
@@ -164,7 +164,7 @@ stdRows = [
    runs: [chapterRuns[5]],
    verdict: wrc.aoi_summary.aoi_rewetted_screened_ha > 0 ? "Partly blocked, not verified" : "Opportunity, nothing blocked yet",
    number: `${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} of ${fmt.int(wrcBudget.drained_peat_ha)} ha drained peat near a built block (failed ones excluded); ${fmt.d2(wrcBudget.ipcc_tier1_screening.net_tco2e_per_ha_yr)} tCO₂e/ha/yr if rewetted`,
-   blocker: `${fmt.int(wrc.aoi_summary.kse_field_failed_total)} of ${fmt.int(wrc.aoi_summary.kse_mapped_total)} built canal blocks failed field checks; ${fmt.int(wrc.aoi_summary.gwl_stations_total)} water-table loggers in the AOI; one fire erases ${fmt.d1(wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out)} years`},
+   blocker: `${fmt.int(wrc.aoi_summary.kse_field_failed_total)} of ${fmt.int(wrc.aoi_summary.kse_mapped_total)} built canal blocks failed field checks; ${fmt.int(wrc.aoi_summary.gwl_stations_total)} water-table loggers in the AOI; one fire cancels ${fmt.d1(wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out)} years`},
   {std: "VM0048 avoided deforestation", ch: "Ch 07", href: "jambi-07-redd-jnr-biocf.qmd",
    runs: [chapterRuns[6]],
    verdict: "Screening only",
@@ -183,7 +183,7 @@ stdRows = [
 ]
 
 html`<table class="table table-sm" style="font-size:0.85rem;">
-  <thead><tr><th>Standard</th><th>Verdict</th><th>Key number</th><th>Biggest blocker</th><th>Checks (pass / warn / fail)</th></tr></thead>
+  <thead><tr><th>Standard</th><th>Result</th><th>Key number</th><th>Biggest blocker</th><th>Checks (pass / warn / fail)</th></tr></thead>
   <tbody>${stdRows.map(r => {
     const cs = r.runs.flatMap(x => x.checks);
     const n = s => cs.filter(c => c.status === s).length;
@@ -198,7 +198,7 @@ html`<table class="table table-sm" style="font-size:0.85rem;">
 
 ## 4. What Could Be Credited, and What Gets Deducted
 
-Only one standard produces a full screening chain today, and it is a chain of illustrative assumptions. For avoided deforestation (Chapter 07), the chain below runs from the deforestation the nested parcels would avoid to what the proponent keeps. The emission factor is derived from Jambi's ER-PD carbon stocks, not measured for these parcels, and the buffer, leakage and jurisdiction shares are **illustrative placeholders**, so read the shape, not the totals.
+Only one standard produces a full screening chain today, and it is a chain of illustrative assumptions. For avoided deforestation (Chapter 07), the chain below runs from the deforestation the nested parcels would avoid to what the proponent keeps. The emission factor is derived from Jambi's ER-PD carbon stocks, not measured for these parcels, and the buffer, leakage and jurisdiction shares are **illustrative placeholders**, so the totals are only an example of how the deductions work.
 
 ```{ojs}
 //| echo: false
@@ -224,7 +224,7 @@ withDownload(Plot.plot({
 //| echo: false
 md`The other two carbon standards cannot be put on the same chart yet, for different reasons:
 
-- **Tree planting:** the removal estimate needs field-plot carbon stocks at the start and at verification. Until those exist the deduction for uncertainty is unknown, so Chapter 02 reports the claim as *not computable* rather than guessing.
+- **Tree planting:** the removal estimate needs field-plot carbon stocks at the start and at verification. Until those exist the deduction for uncertainty is unknown, so Chapter 02 reports the claim as *not computable*.
 - **Peat rewetting:** the per-hectare benefit is large (**${fmt.d2(wrcBudget.ipcc_tier1_screening.net_tco2e_per_ha_yr)} tCO₂e/ha/yr**, IPCC Tier 1), but only **${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha** sits within reach of a built canal block that did not fail its field check, and no water-table record shows any of it is actually rewetted. If every drained hectare were rewetted, the ceiling would be about **${fmt.int(wrcCeiling)} tCO₂e/yr** before uncertainty, buffer and leakage: a size indicator, not a forecast.`
 ```
 
@@ -249,8 +249,8 @@ withDownload(Plot.plot({
 //| echo: false
 tiers = m03.nprt_screening_tiers
 md`- **Fires are not only a drought problem:** **${fmt.pct1(fire.non_drought_burn_share_pct)}** of mapped burned area fell in months that were not in drought, so drought alone does not explain the burning (Chapter 03).
-- **Fires follow the canals and the peat:** **${fmt.pct1(burn.burnscar_on_peat_pct)}** of the burn-scar area is on peat and **${fmt.pct1(burn.burnscars_within_canal_proximity_area_pct)}** lies near a canal.
-- **2015 is missing, not quiet:** MODIS had usable observations over only **${fmt.d1(modisValid["2015-09"])}%**, **${fmt.d1(modisValid["2015-10"])}%** and **${fmt.d1(modisValid["2015-11"])}%** of the AOI in September to November 2015, under the haze. The playbook marks that year as a lower bound.
+- **Most burning is on peat and near canals:** **${fmt.pct1(burn.burnscar_on_peat_pct)}** of the burn-scar area is on peat and **${fmt.pct1(burn.burnscars_within_canal_proximity_area_pct)}** lies near a canal.
+- **The low 2015 value is a data gap:** MODIS had usable observations over only **${fmt.d1(modisValid["2015-09"])}%**, **${fmt.d1(modisValid["2015-10"])}%** and **${fmt.d1(modisValid["2015-11"])}%** of the AOI in September to November 2015, under the haze. The playbook marks that year as a lower bound.
 - **The next 40 years:** under SSP5-8.5 the number of days above 35 °C rises by **${fmt.d1(cmip.ssp585_2060_2079_hd35_delta_days)} days a year** by 2060-2079. Screening risk tiers for the buffer: fire **${tiers.fire_risk}**, drought and heat **${tiers.future_climate_drought_heat_40yr}**, flood **${tiers.extreme_rainfall_flood_risk}**.`
 ```
 
@@ -288,7 +288,7 @@ md`These villages issued **${fmt.int(pSum.total_sktm_poverty_letters_2023)}** po
 
 ## 7. What It Takes to Reach Issuance
 
-Every failed check below is a corrective action a verifier would raise. Fixing them is the work plan.
+Each failed check below is a corrective action a verifier would raise. Together they form the work plan.
 
 ```{ojs}
 //| echo: false
@@ -302,7 +302,7 @@ html`<table class="table table-sm" style="font-size:0.82rem;">
 ```{ojs}
 //| echo: false
 bt = samp.by_tier
-md`**First field step:** a **${samp.selected_samples}-plot** verification campaign (**${bt.P1_CRITICAL}** critical, **${bt.P2_ELEVATED}** elevated, **${bt.P3_ROUTINE}** routine, at least **${fmt.int(samp.min_spacing_realized_m)} m** apart), including **${samp.peat_edge_auger_samples}** peat-edge auger checks. Targeting finds critical cells **${fmt.d2(samp.srs_comparison.p1_capture_efficiency_vs_srs)}x** as often as random sampling would. Plot list and protocols: [Chapter 05](05-audit-package.qmd).`
+md`**First field step:** a **${samp.selected_samples}-plot** verification campaign (**${bt.P1_CRITICAL}** critical, **${bt.P2_ELEVATED}** elevated, **${bt.P3_ROUTINE}** routine, at least **${fmt.int(samp.min_spacing_realized_m)} m** apart), including **${samp.peat_edge_auger_samples}** peat-edge auger checks. Critical cells get **${fmt.d1(samp.srs_comparison.p1_capture_efficiency_vs_srs)}x** the plots a random sample would give them. This follows from the design and is not evidence that the score is right. Plot list and protocols: [Chapter 05](05-audit-package.qmd).`
 ```
 
 ### Before Any Credit Can Be Sold from Indonesia
@@ -323,8 +323,8 @@ Who may sell matters too: PBPH permit holders are eligible sellers on production
 facts = [
   {n: `${fmt.int(wrc.aoi_summary.aoi_canal_length_km)} km`, t: `of drainage canals cross the AOI, ${fmt.d2(wrc.aoi_summary.aoi_canal_density_km_per_km2)} km per km².`, href: "jambi-06-peatland-rewetting.qmd"},
   {n: `${fmt.d1(wrcBudget.fire_reversal_payback.single_fire_tco2e_per_ha)} t`, t: "of CO₂e released by one hectare of peat burning once (IPCC default).", href: "jambi-06-peatland-rewetting.qmd"},
-  {n: `${fmt.pct1(jnr.aoi_summary.hansen_vs_jrc_2023_drift_pct)}`, t: "gap between two global forest maps (Hansen vs JRC) for 2023 forest area: which map you pick changes the baseline.", href: "jambi-07-redd-jnr-biocf.qmd"},
-  {n: `${m04.global_fallback_comparison.conflicts_hidden_vs_national}`, t: "land-tenure conflicts that global-only data miss but the national forest-estate map catches.", href: "04-socioeconomic-safeguards.qmd"},
+  {n: `${fmt.pct1(jnr.aoi_summary.hansen_vs_jrc_2023_drift_pct)}`, t: "gap between two global forest maps (Hansen vs JRC) for 2023 forest area: the choice of map changes the baseline.", href: "jambi-07-redd-jnr-biocf.qmd"},
+  {n: `${m04.global_fallback_comparison.conflicts_hidden_vs_national}`, t: "test parcels with land-status overlaps that global data miss and the national forest-estate map shows.", href: "04-socioeconomic-safeguards.qmd"},
   {n: `${fmt.d1(modisValid["2015-10"])}%`, t: "of the AOI MODIS could see in October 2015, an El Niño fire season in the playbook's replay.", href: "03-climate-context.qmd"},
   {n: `${fmt.int(jnr.aoi_summary.forest_2014_ha - jnr.aoi_summary.forest_2023_ha)} ha`, t: "of forest lost between 2014 and 2023 (JRC TMF).", href: "jambi-07-redd-jnr-biocf.qmd"}
 ]
@@ -333,7 +333,7 @@ html`<div class="kpi-grid">${facts.map(f => html`<div class="kpi-card"><div clas
 
 ## 9. What Is at Stake {#what-is-at-stake}
 
-Decision makers ask three questions: how much carbon, what is it worth, and what could wipe it out. The figures below multiply this page's screening tonnes by three cited prices: the results-based payment price these provinces agreed, the 2026 market price for forest-avoidance credits in Southeast Asia, and the World Bank's economic cost of carbon. They show the size of the decision, not a revenue forecast or a valuation.
+This section covers three questions: how much carbon, what it is worth, and what could reverse it. The figures multiply this page's screening tonnes by three cited prices: the results-based payment price these provinces agreed, the 2026 market price for forest-avoidance credits in Southeast Asia, and the World Bank's economic cost of carbon. They show the size of the decision, not a revenue forecast or a valuation.
 
 ```{ojs}
 //| echo: false
@@ -354,11 +354,11 @@ fireT = wrcBudget.fire_reversal_payback.single_fire_tco2e_per_ha
 fireYrs = wrcBudget.fire_reversal_payback.years_of_ipcc_primary_wiped_out
 audT = nest.aoi_aud_baseline_tco2e_yr
 erpPerT = valuation.jambi_erp_cost_usd_m.value / valuation.jambi_erp_target_mtco2e.value
-html`<div class="story-hook">${md`**The prize:** rewetting all **${fmt.int(wrcBudget.drained_peat_ha)} ha** of drained peat in this landscape could avoid about **${tMt(wrcCeiling)} tCO₂e a year**. At the **US$${price5} per tonne** the World Bank's carbon funds agreed with Jambi and East Kalimantan, that is about **US$${usdM(wrcCeiling * price5)} million (Rp ${idrBn(wrcCeiling * price5)} billion) a year**. At the **nearly US$${priceMkt}** that forest-avoidance credits from Southeast Asia fetched in April 2026, it is **US$${usdM(wrcCeiling * priceMkt)} million (Rp ${idrBn(wrcCeiling * priceMkt)} billion)**.
+html`<div class="story-hook">${md`**Potential value:** rewetting all **${fmt.int(wrcBudget.drained_peat_ha)} ha** of drained peat in this landscape could avoid about **${tMt(wrcCeiling)} tCO₂e a year**. At the **US$${price5} per tonne** the World Bank's carbon funds agreed with Jambi and East Kalimantan, that is about **US$${usdM(wrcCeiling * price5)} million (Rp ${idrBn(wrcCeiling * price5)} billion) a year**. At the **nearly US$${priceMkt}** that forest-avoidance credits from Southeast Asia fetched in April 2026, it is **US$${usdM(wrcCeiling * priceMkt)} million (Rp ${idrBn(wrcCeiling * priceMkt)} billion)**.
 
-**The catch:** only **${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha** sits next to a working canal block today (about US$${usdM(reachT * price5)} million a year), and no water-table record yet proves it is wet.
+**What is ready today:** only **${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha** sits next to a working canal block today (about US$${usdM(reachT * price5)} million a year), and there is no water-table record to show that it is wet.
 
-**The threat:** one hectare of peat that burns once releases **${fmt.int(fireT)} tCO₂e**, about **US$${usd0(fireT * price5)}** of credits at US$${price5}, or **${fmt.d1(fireYrs)} years** of that hectare's rewetting benefit. Indonesia's 2015 fires cost its economy over **US$${valuation.indonesia_2015_fire_cost_usd_bn.value} billion**.`}</div>`
+**Main risk:** one hectare of peat that burns once releases **${fmt.int(fireT)} tCO₂e**, about **US$${usd0(fireT * price5)}** of credits at US$${price5}, or **${fmt.d1(fireYrs)} years** of that hectare's rewetting benefit. Indonesia's 2015 fires cost its economy over **US$${valuation.indonesia_2015_fire_cost_usd_bn.value} billion**.`}</div>`
 ```
 
 ```{ojs}
@@ -367,7 +367,7 @@ html`<div class="kpi-grid">
   <div class="kpi-card"><div class="kpi-val">${tMt(wrcCeiling)} tCO₂e/yr</div><div class="kpi-lbl">rewetting ceiling: all ${fmt.int(wrcBudget.drained_peat_ha)} ha of drained peat, IPCC Tier 1, before deductions (Ch 06)</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${usdM(wrcCeiling * price5)}-${usdM(wrcCeiling * priceMkt)} M/yr</div><div class="kpi-lbl">that ceiling at US$${price5} (results-based payment price) to US$${priceMkt} (Southeast Asian market, April 2026) per tonne; US$${usdM(wrcCeiling * price40)} M at the US$${price40} cost of carbon</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${usd0(netHa * price5)} /ha/yr</div><div class="kpi-lbl">one rewetted hectare at US$${price5}/t (Rp ${idrM(netHa * price5)} million), from ${fmt.d2(netHa)} tCO₂e/ha/yr</div></div>
-  <div class="kpi-card warn"><div class="kpi-val">US$${usdM(reachT * price5)} M/yr</div><div class="kpi-lbl">what is within reach today: ${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha next to a working canal block, unverified</div></div>
+  <div class="kpi-card warn"><div class="kpi-val">US$${usdM(reachT * price5)} M/yr</div><div class="kpi-lbl">what is closest to ready today: ${fmt.int(wrc.aoi_summary.aoi_rewetted_screened_ha)} ha next to a working canal block, unverified</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${usdM(audT * price5)} M/yr</div><div class="kpi-lbl">if all deforestation in the AOI stopped: ${tMt(audT)} tCO₂e/yr at US$${price5} (Ch 07)</div></div>
   <div class="kpi-card danger"><div class="kpi-val">US$${usd0(fireT * price5)} /ha</div><div class="kpi-lbl">lost when one hectare of peat burns once: ${fmt.int(fireT)} tCO₂e, ${fmt.d1(fireYrs)} years of benefit (Ch 06)</div></div>
   <div class="kpi-card"><div class="kpi-val">US$${erpPerT.toFixed(2)} /t</div><div class="kpi-lbl">what Jambi's own ER Program budgets per tonne of its target (US$${valuation.jambi_erp_cost_usd_m.value} M for ${valuation.jambi_erp_target_mtco2e.value} MtCO₂e), against a US$${price5} price</div></div>
@@ -409,12 +409,12 @@ withDownload(Plot.plot({
 - **Sample data.** BPS PODES 2024 and PRIMS layers are small extracts for this AOI; the full PODES can be purchased through SILASTIK BPS and PRIMS layers are served by the PRIMS GeoServer.
 - **Illustrative factors.** The buffer, leakage and jurisdiction shares in Section 4 are placeholders set in the project configs. The deforestation emission factor (279.2 tCO₂e/ha) is derived from the Jambi ER-PD's carbon stocks weighted by the AOI's land cover [@isfl_jambi_erpd2023]; it is not a field-measured stock for these parcels.
 - **Playbook rules.** Thresholds such as the 50% MODIS valid-data cut-off and the VM0033 Gate 0 coast-distance rule are playbook choices, stated in the code and the chapters.
-- **Known gaps.** The Stocking Index has not been validated against field plots (VM0047 Appendix 1, A1.5; audit finding MA-10), and water-table loggers, soil cores and salinity records, BRWA customary-territory maps, ESDM mining-permit areas (WIUP) and GBIF biodiversity records are not yet in the data (audit section 13). These need field work or outside sources, not more desk analysis.
+- **Known gaps.** The Stocking Index has not been validated against field plots (VM0047 Appendix 1, A1.5; audit finding MA-10), and water-table loggers, soil cores and salinity records, BRWA customary-territory maps, ESDM mining-permit areas (WIUP) and GBIF biodiversity records are not yet in the data (audit section 13). These need field work or outside sources.
 - **Money figures.** Section 9 multiplies gross screening tonnes by three cited prices; it is a size indicator, not a revenue forecast, and it leaves out deductions, benefit sharing and project costs.
 :::
 
 ---
 
-**Data sources for this page:** `docs/data/summary.json` (Modules 01 to 05), `docs/data/jambi_wrc_ccb/wrc_summary.json` (Ch 06), `docs/data/jambi_jnr_vm0048/jnr_summary.json` (Ch 07), `docs/data/jambi_vm0033_gate/bc_gate_summary.json` (Ch 08), `docs/data/grid_250m.csv`, `docs/data/vvb_samples.csv`, `docs/data/climate_monthly.csv`. Rerun the modules and `docs/scripts/export_site_data.py`, and this page updates itself.
+**Data sources for this page:** `docs/data/summary.json` (Modules 01 to 05), `docs/data/jambi_wrc_ccb/wrc_summary.json` (Ch 06), `docs/data/jambi_jnr_vm0048/jnr_summary.json` (Ch 07), `docs/data/jambi_vm0033_gate/bc_gate_summary.json` (Ch 08), `docs/data/grid_250m.csv`, `docs/data/vvb_samples.csv`, `docs/data/climate_monthly.csv`. Rerun the modules and `docs/scripts/export_site_data.py`, to update this page.
 
-**Next: Cross-AOI Extensions:** the same modules on other landscapes, starting with [**Extension A - Central Kalimantan Peatland Rewetting →**](06-peatland-rewetting-ccb.qmd).
+**Next:** the same modules on other sites, starting with [**Extension A - Central Kalimantan Peatland Rewetting →**](06-peatland-rewetting-ccb.qmd).

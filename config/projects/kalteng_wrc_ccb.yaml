@@ -1,6 +1,6 @@
-# Case Study 2 - Central Kalimantan, Indonesia: Tropical Peatland Rewetting (WRC) + CCB Standards
+# Extension A - Central Kalimantan, Indonesia: Tropical Peatland Rewetting (WRC) + CCB Standards
 # Verra VCS v5 + VM0007 v1.8 (REDD+ MF - WRC / RWE: VMD0042 BL-PEAT v1.1 & VMD0046 M-PEAT v1.1) + IPCC 2013 Wetlands Supplement + CCB v3.1
-# Note: VM0036 applies strictly to temperate peatlands; tropical peatland rewetting under VCS uses VM0007 (WRC-RWE).
+# Note: VM0036 applies to temperate peatlands; tropical peatland rewetting under VCS uses VM0007 (WRC-RWE).
 
 project:
   id: "IDN-KALTENG-WRC-PILOT-02"

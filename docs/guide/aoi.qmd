@@ -1,6 +1,6 @@
 ---
-title: "Four Pilot Landscapes (Indonesia & Kenya)"
-subtitle: "How the exact same Verra VCS v5 Core Engine runs across four real-world landscapes on two continents: anchored by our ~24.5 × 22.1 km Jambi Flagship crucible"
+title: "The Four Pilot Landscapes (Indonesia and Kenya)"
+subtitle: "Where the four sites are, why each was chosen, and what Jambi looks like in numbers"
 sidebar: guide
 ---
 
@@ -55,36 +55,42 @@ aoiFeature = rewindForD3({
 ```
 
 ::: {.story-hook}
-**One Engine, Four Real Landscapes Across Two Continents:**  
-Most carbon tutorials hardcode one simple polygon where everything passes cleanly. **VCS for dMRV** proves cross-ecosystem and cross-continent portability across **four distinct `~20 × 20 km` real-world pilots (`211,483 ha` total)**, each isolated in its own SHA-256-verified data bundle (`≤ 35 MB`) and local UTM zone!
+The playbook runs the same code on **four real landscapes (`211,483 ha` in total)**: three in Indonesia and one in Kenya. Each is a box of roughly 20 to 25 km per side with its own data bundle (35 MB or less), SHA-256 checksums and local UTM zone.
 :::
 
-| Pilot Landscape | Country & UTM Zone | Area & Bundle | Verra Standard(s) | Core Stress-Test Crucible |
+| Pilot Landscape | Country & UTM Zone | Area & Bundle | Verra Standard(s) | Main questions |
 | :--- | :--- | :---: | :--- | :--- |
-| **Flagship: Muaro Jambi / Batanghari** | Sumatra, Indonesia (`EPSG:32748`) | `54,143 ha` (`34.0 MB`, `29` layers) | Full 8-Chapter Suite (`VM0047`, `VM0007 WRC`, `JNR + VM0048`, `CCB / SD VISta`) | Mineral ARR vs. `56.2%` peat (`1,983 km` canals), `49` concessions (BioCF-ISFL `PBPH` nesting), `29` PODES villages → [Start Ch 01](../01-boundaries-and-eligibility.qmd) |
-| **Extension A: Pulang Pisau (Block C)** | Central Kalimantan (`EPSG:32750`) | `54,109 ha` (`22.9 MB`, `17` layers) | `VM0007` WRC-RWE + `CCB v3.1` + GoI PP `57/2016` | Deep peat (`45% ≥3 m`), `607 km` Ex-Mega Rice canals, `128` KSE vs. `1,025` SBO boreholes → [Extension A](../06-peatland-rewetting-ccb.qmd) |
-| **Extension B: Berau (Lesan Corridor)** | East Kalimantan (`EPSG:32650`, North!) | `54,139 ha` (`29.8 MB`, `14` layers) | `VM0048` + `VMD0055 v1.2` / `VT0007` + Perpres `110/2025` | Avoided unplanned deforestation only (`3.55 ha/yr`), `8` synthetic `PBPH` units, VT0007 benchmark retained → [Extension B](../07-redd-jnr-vm0048.qmd) |
-| **Extension C: Kwale / Gazi & Funzi Bay** | Coastal Kenya (`EPSG:32737`, Africa!) | `49,092 ha` (`17.9 MB`, `10` open global layers) | `VM0033 v2.1` + `CCB Gold` + `SD VISta` | 100% open global portability, brackish `<18 ppt` CH₄ cliff, `42.2%` 2065 SLR squeeze → [Extension C](../08-blue-carbon-kenya.qmd) |
+| **Main case: Muaro Jambi / Batanghari** | Sumatra, Indonesia (`EPSG:32748`) | `54,143 ha` (`34.0 MB`, `29` layers) | All eight chapters (`VM0047`, `VM0007 WRC`, `JNR + VM0048`, `CCB / SD VISta`) | Mineral ARR vs. `56.2%` peat (`1,983 km` canals), `48` concession outlines, `29` PODES villages → [Start Ch 01](../01-boundaries-and-eligibility.qmd) |
+| **Extension A: Pulang Pisau (Block C)** | Central Kalimantan (`EPSG:32750`) | `54,109 ha` (`22.9 MB`, `17` layers) | `VM0007` WRC-RWE + `CCB v3.1` + GoI PP `57/2016` | Deep peat (`45% ≥3 m`), `607 km` of Ex-Mega Rice canals, `128` canal blocks (KSE) and `1,025` firefighting boreholes (SBO) → [Extension A](../06-peatland-rewetting-ccb.qmd) |
+| **Extension B: Berau (Lesan Corridor)** | East Kalimantan (`EPSG:32650`, northern hemisphere) | `54,139 ha` (`29.8 MB`, `14` layers) | `VM0048` + `VMD0055 v1.2` / `VT0007` + Perpres `110/2025` | Avoided unplanned deforestation only (`3.55 ha/yr`), `8` concession outlines, VT0007 benchmark used → [Extension B](../07-redd-jnr-vm0048.qmd) |
+| **Extension C: Kwale / Gazi & Funzi Bay** | Coastal Kenya (`EPSG:32737`) | `49,092 ha` (`17.9 MB`, `10` open global layers) | `VM0033 v2.1` + `CCB Gold` + `SD VISta` | Global open data only, more CH₄ if salinity is below `18 ppt`, `42.2%` of the margin blocked from moving inland by 2065 → [Extension C](../08-blue-carbon-kenya.qmd) |
 
 ---
 
-## Deep-Dive: Why Jambi, Sumatra Is Our Flagship 8-Chapter Crucible
+## Why Jambi Is the Main Case
 
-We chose our **`54,143 ha` (~24.5 × 22.1 km)** Jambi upland-to-peat transition straddling the **Batanghari River** and **KHG Sungai Batanghari - Sungai Kampeh (`KHG.15.05.01`) and KHG Sungai Mendahara - Sungai Batanghari (`KHG.15.05-07-10.01`)** (PRIMS KHG boundaries; 64.5% and 33.1% of the box) (`103.68°–103.90° E`, `1.54°–1.34° S`) as our full 8-chapter Flagship because **every major Verra VCS v5 failure mode collides here in one compact window**: mineral uplands vs. deep tropical peat, oil palm/rubber monocultures, El Niño fire scars, drained peat canals, **`49` real PRIMS/KLHK concession footprints** (enabling `PBPH`-anchored JNR nesting under Jambi's BioCF-ISFL ER-P), state *Kawasan Hutan* overlaps, and **29 real villages** from BPS PODES 2024 [@bps_podes2024; @klhk_kh2025; @brgm_prims].
+The Jambi site is a **`54,143 ha`** box (about 24.5 × 22.1 km, `103.68°-103.90° E`, `1.54°-1.34° S`) across the **Batanghari River**. It was chosen because many of the questions a VCS project faces occur here close together:
+
+* mineral upland next to peat, in KHG Sungai Batanghari - Sungai Kampeh (`KHG.15.05.01`) and KHG Sungai Mendahara - Sungai Batanghari (`KHG.15.05-07-10.01`), which cover 64.5% and 33.1% of the box by PRIMS boundaries
+* oil palm and rubber plantations
+* burn scars and drainage canals on peat
+* **`48` PRIMS concession outlines** and state forest estate (*Kawasan Hutan*)
+* **29 villages** in BPS PODES 2024 [@bps_podes2024; @klhk_kh2025; @brgm_prims]
+* a province in the World Bank BioCF-ISFL program
 
 ```{ojs}
 html`<div class="kpi-row">
   <div class="kpi"><div class="v">54,143 ha</div><div class="l">total AOI footprint (24.5 × 22.1 km; 8,910 cells at 250 m)</div></div>
   <div class="kpi kpi-warn"><div class="v">43.8% / 56.2%</div><div class="l">mineral-soil upland vs. mapped tropical peatland (PRIMS ∪ KLHK)</div></div>
-  <div class="kpi"><div class="v">${podes.length} villages</div><div class="l">core Jambi <em>desa</em> matched 1:1 in BPS PODES 2024</div></div>
+  <div class="kpi"><div class="v">${podes.length} villages</div><div class="l"><em>desa</em> in the AOI with BPS PODES 2024 records</div></div>
   <div class="kpi"><div class="v">2–35 m</div><div class="l">GEM-15 elevation range from Batanghari River to upland ridges</div></div>
-  <div class="kpi"><div class="v">4 parcels</div><div class="l">synthetic diagnostic test blocks (<code>ARR-01</code> to <code>ARR-04</code>, 1,107.5 ha)</div></div>
+  <div class="kpi"><div class="v">4 parcels</div><div class="l">synthetic test parcels (<code>ARR-01</code> to <code>ARR-04</code>, 1,107.5 ha)</div></div>
 </div>`
 ```
 
-## Where Is the Pilot AOI? (Sumatra & Jambi Province Locator Maps)
+## Location Maps
 
-The **red rectangle** on the Jambi Province map below marks the exact study boundary across eastern **Muaro Jambi** and southern **Tanjung Jabung Timur**, just east of **Kota Jambi** along the lower Batanghari River corridor. Hover any province or regency to inspect its name:
+The **red rectangle** on the Jambi Province map below marks the study area in eastern **Muaro Jambi** and southern **Tanjung Jabung Timur**, just east of **Kota Jambi** along the lower Batanghari River corridor. Point at a province or regency to see its name:
 
 ::: {.grid}
 
@@ -140,11 +146,11 @@ withDownload(Plot.plot({
 
 :::
 
-## Landscape Fact-Sheet: Jambi by the Numbers
+## Jambi in Numbers
 
-### 1. Soil Gate & Legal Forest Estate (`Kawasan Hutan 2025`)
+### 1. Soil and Legal Forest Estate (`Kawasan Hutan 2025`)
 
-Over half of the AOI (`56.2%` by exact `EPSG:6933` polygon area) sits on mapped tropical peatland (strictly excluded from mineral-soil VM0047 ARR [@verra_vm0047]), while the land-tenure mosaic splits cleanly between non-forest `APL` (mineral uplands & settled riverbanks) and state production forest `HP` [@klhk_kh2025]:
+Over half of the AOI (`56.2%` of the area in `EPSG:6933`) is mapped peat, which the playbook excludes from the mineral-soil VM0047 case [@verra_vm0047]. In legal terms the area is mainly `APL` (land outside the forest estate) and state production forest, `HP` [@klhk_kh2025]:
 
 ::: {.grid}
 
@@ -198,9 +204,9 @@ khBreakdown = {
 
 :::
 
-### 2. Topography (GEM-15 Elevation) & 26-Year Equatorial Climate Normal
+### 2. Elevation (GEM-15) and Mean Rainfall by Month
 
-Notice how tightly elevation separates the low-lying eastern peat dome (`3–8 m`) from the gently rolling western mineral uplands (`8–35 m`), while **CHIRPS + ERA5-Land (`2000–2025`)** reveal Jambi's sharp **June–September dry season**: the exact window when peat drainage canals turn El Niño droughts into severe fires [@gem15; @stagge2015]:
+The left chart compares the elevation of mineral-soil and peat cells [@gem15]. The right chart shows mean monthly rainfall for `2000` to `2025` (CHIRPS). June to September is the drier part of the year, with about 144 to 166 mm per month against 194 to 287 mm in the other months. It is not a sharp dry season on average; the fire risk comes from years that are much drier than this mean:
 
 ::: {.grid}
 
@@ -258,9 +264,9 @@ climNormal = {
 
 :::
 
-## What Are the 4 Labeled Squares (`ARR-01` to `ARR-04`) on Every Map?
+## The Four Test Parcels (`ARR-01` to `ARR-04`)
 
-Throughout this playbook you will see **four black square outlines labeled `ARR-01` through `ARR-04`** (`~277 ha` each, `1,107.5 ha` total). They are **deliberate synthetic diagnostic test parcels** (not real commercial carbon projects) strategically positioned so a reader can witness **all four real-world Verra audit outcomes** inside a single Jambi landscape:
+The Jambi maps show **four black outlines labeled `ARR-01` to `ARR-04`** (about `277 ha` each, `1,107.5 ha` in total). They are **synthetic test parcels**, not real carbon projects. They were placed so that each one raises a different question:
 
 ```{ojs}
 pTable = summary.modules["04_socioeconomic_safeguards"].claim.metrics.parcel_table
@@ -280,20 +286,20 @@ Inputs.table(pTable, {
 })
 ```
 
-* **`ARR-01` (APL Settled Road Corridor):** Clean mineral soil on `APL`, zero peat, zero mapped concession, yet high road accessibility and smallholder mosaic requiring VMD0054 household livelihood verification.
-* **`ARR-02` (APL Concession Mosaic):** Clean mineral soil on `APL`, *but* `100%` PRIMS concession overlap, active plantation/agriculture cover, and overlaps a village reporting recent mass conflict (`P1 Critical`).
-* **`ARR-03` (HP State Production Forest & Peat Edge):** Sits inside state `HP` (requiring Kemenhut `PBPH` / *Perhutanan Sosial* consent) right along the northern mineral–peat edge (triggering mandatory `< 250 m` soil-auger plots!).
-* **`ARR-04` (HP + SK Pelepasan on Tropical Peat):** Sits `100%` on mapped tropical peatland; immediately gated out (`EXCLUDED_PEAT`) in Chapter 1 so belowground peat emissions are never misaccounted under mineral-soil VM0047.
+* **`ARR-01` (APL, near roads and settlements):** mineral soil on `APL`, no peat and no mapped concession. It is close to roads and farmed by smallholders, so a VMD0054 household survey is needed.
+* **`ARR-02` (APL, in a concession):** mineral soil on `APL`, but `98%` of it overlaps a PRIMS concession. It has active plantation or farm cover and touches a village that reported a recent mass conflict.
+* **`ARR-03` (HP, at the peat edge):** in state production forest (`HP`), so it needs a Kemenhut permit (`PBPH` or *Perhutanan Sosial*). `16.5%` of it overlaps mapped peat, so Chapter 01 excludes it.
+* **`ARR-04` (HP with SK Pelepasan, on peat):** entirely on mapped peat, so Chapter 01 excludes it.
 
-## Modularity Proven Two Ways: Same-AOI Cross-Test (Jambi) + Cross-AOI Transfer (Kalimantan & Kenya)
+## Running the Same Modules on Other Sites
 
-Why do our **Cross-AOI Extensions (A, B, C)** feature Central Kalimantan, East Kalimantan, and Coastal Kenya instead of running everything solely in Jambi? **To prove modularity in both dimensions:**
+The extensions test whether the code works outside Jambi. There are two kinds of test:
 
-1. **Same-AOI Multi-Standard Proof (Jambi Flagship):** Using **no extra datasets beyond the PRIMS rewetting layer** (just swapping the `--config` YAML on Jambi's existing `33.96 MB` `data/` bundle) both **Module 06 (`VM0007 WRC-RWE + CCB`)** and **Module 07 (`JNR + VM0048 / VT0007`)** execute cleanly on Jambi's `56.2%` Londerang peat dome and World Bank **BioCF-ISFL** jurisdictional corridor! *(Only Module 08 `VM0033` Coastal Blue Carbon cannot run on inland Muaro Jambi, because the site sits ~80 km inland with zero intertidal mangroves, making Kwale, Kenya essential to prove coastal biome & cross-continent transferability.)*
-2. **Cross-AOI & Cross-Continent Transfer Proof (Kalteng, Kaltim, Kenya):** Running the exact same Python modules across **different provinces, UTM zones (`32748` / `32750` / `32650` / `32737`), hemispheres, and continents** proves zero hardcoded geography, while showcasing real-world features Jambi's AOI lacks or has little of (`129` mapped BRGM `KSE` canal blocks, separated from `SBO` fire boreholes, and `7` groundwater-level stations in Pulang Pisau, against `44` blocks and no station in Jambi; intact `89%` Dipterocarp FCPF forest in Berau; intertidal mangroves & `GlobalFallback` mode in Kenya).
+1. **Same site, other standards.** Module 06 (`VM0007 WRC-RWE + CCB`) and Module 07 (`VM0048 / VT0007 + JNR`) also run on Jambi, with a different config file. The only extra input is the PRIMS rewetting layer. Module 08 (`VM0033`) stops at its applicability check in Jambi, because the AOI has no mapped mangrove and lies about 35 km from the coast.
+2. **Other sites, same code.** The modules run in other provinces, UTM zones and on another continent. These sites have features that Jambi lacks or has little of: `128` mapped canal blocks and `7` groundwater stations in Pulang Pisau (Jambi has `44` blocks and no station in the AOI), `89%` forest cover in Berau, and mangroves in Kenya, where no national adapter exists and `GlobalFallback` is used.
 
 ::: {.callout-note}
-**Indonesia JNR Institutional Design (`PBPH` Company vs. Provincial Government):** Under Perpres No. 110/2025 and Permenhut No. 6/2026 (which revoked PermenLHK No. 7/2023 on 13 April 2026) [@goi_perpres110_2025; @goi_permenhut6_2026], provincial governments (Jambi BioCF-ISFL and East Kalimantan FCPF) host the jurisdictional FREL and may receive international Results-Based Payments with Government approval, which do not transfer carbon ownership (Perpres Pasal 70(2)-(3)). Governors **may** also sell jurisdictional carbon, nested, through an appointed regional BLU, environmental fund agency or limited-purpose institution once permit holders in the area agree (Permenhut Pasal 30-32, 40), and PBPH holders are eligible project sellers on production forest, convertible production forest and the utilisation block of protection forest (Pasal 6, 9). Both [Chapter 07](../jambi-07-redd-jnr-biocf.qmd) (`48` PRIMS concession outlines shown) and [Extension B](../07-redd-jnr-vm0048.qmd) (`8`, four of them `HPH`) model a **`PBPH` holder** as the nested seller with the province receiving RBP. That split is a **modelling choice**, not a legal bar on provincial sales. Whether limited production forest (`HPT`) is eligible is unclear from Pasal 9(1), which does not name it.
+**Who sells the carbon in Indonesia (`PBPH` holder or province):** under Perpres No. 110/2025 and Permenhut No. 6/2026 (which revoked PermenLHK No. 7/2023 on 13 April 2026) [@goi_perpres110_2025; @goi_permenhut6_2026], provincial governments (Jambi BioCF-ISFL and East Kalimantan FCPF) host the jurisdictional FREL and may receive international Results-Based Payments with Government approval, which do not transfer carbon ownership (Perpres Pasal 70(2)-(3)). Governors **may** also sell jurisdictional carbon, nested, through an appointed regional BLU, environmental fund agency or limited-purpose institution once permit holders in the area agree (Permenhut Pasal 30-32, 40), and PBPH holders are eligible project sellers on production forest, convertible production forest and the utilisation block of protection forest (Pasal 6, 9). Both [Chapter 07](../jambi-07-redd-jnr-biocf.qmd) (`48` PRIMS concession outlines shown) and [Extension B](../07-redd-jnr-vm0048.qmd) (`8`, four of them `HPH`) model a **`PBPH` holder** as the nested seller with the province receiving RBP. That split is a **modelling choice**, not a legal bar on provincial sales. Whether limited production forest (`HPT`) is eligible is unclear from Pasal 9(1), which does not name it.
 :::
 
 ```{ojs}
@@ -315,13 +321,13 @@ transferRows = [
   },
   {
     mod: "Module 07 - JNR + VM0048 / VT0007",
-    jambi: `Jambi (EPSG:32748, 4 synthetic strata; 48 PRIMS concession outlines shown): ${jj.aoi_defor_ad_ha_yr} ha/yr JRC TMF deforestation (degradation diagnostic reported separately) • logistic diagnostic OOS AUC = ${jjm.oos_roc_auc_confirmation.toFixed(3)} (${jjm.oos_top20_capture_lift_x}× lift) • AUD baseline ${fmt.int(jjn.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr at an illustrative placeholder EF`,
+    jambi: `Jambi (EPSG:32748, 4 synthetic strata; 48 PRIMS concession outlines shown): ${jj.aoi_defor_ad_ha_yr} ha/yr JRC TMF deforestation (degradation diagnostic reported separately) • logistic diagnostic OOS AUC = ${jjm.oos_roc_auc_confirmation.toFixed(3)} (${jjm.oos_top20_capture_lift_x}× lift) • AUD baseline ${fmt.int(jjn.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr with the ER-PD-derived EF (279.2 tCO₂e/ha)`,
     ext: `East Kalimantan Berau (EPSG:32650, 4 synthetic strata; 8 PRIMS concession outlines shown, 4 of them HPH): ${kj.aoi_defor_ad_ha_yr} ha/yr deforestation (${kj.out_of_scope_degradation_diag_ad_ha_yr} ha/yr degradation, out of scope) • logistic diagnostic OOS AUC = ${kjm.oos_roc_auc_confirmation.toFixed(3)}, so the VT0007 benchmark is retained • AUD baseline ${fmt.int(kjn.aoi_aud_baseline_tco2e_yr)} tCO₂e/yr`
   },
   {
     mod: "Module 08 - VM0033 Blue Carbon + SD VISta",
-    jambi: "Inapplicable - 0 ha mapped mangrove in the Muaro Jambi AOI, which lies 35.4 km (± 5 km) from the nearest coastline, so a blue-carbon run needs a coastal AOI.",
-    ext: `Kwale / Gazi Bay, Kenya (EPSG:32737, Africa): ${fmt.int(kb.aoi_summary.mangrove_2021_ha)} ha mangroves (2021) + ${fmt.int(kb.aoi_summary.restorable_intertidal_ha)} ha restorable flats on open global data (17.9 MB) • -${kb.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}% brackish CH₄ haircut • ${kb.aoi_summary.coastal_squeeze_risk_pct}% 2065 SLR squeeze`
+    jambi: "Not applicable: 0 ha mapped mangrove in the Muaro Jambi AOI, which lies 35.4 km (± 5 km) from the nearest coastline, so a blue-carbon run needs a coastal AOI.",
+    ext: `Kwale / Gazi Bay, Kenya (EPSG:32737): ${fmt.int(kb.aoi_summary.mangrove_2021_ha)} ha mangroves (2021) + ${fmt.int(kb.aoi_summary.restorable_intertidal_ha)} ha restorable flats on open global data (17.9 MB) • -${kb.vm0033_screening_carbon_budget.brackish_salinity_haircut_pct}% net removals if brackish • ${kb.aoi_summary.coastal_squeeze_risk_pct}% of the margin blocked from moving inland by 2065`
   }
 ]
 
@@ -329,8 +335,8 @@ html`<table class="table table-sm" style="font-size:0.86rem;">
   <thead>
     <tr>
       <th style="width:22%;">Module (Chapter / Extension)</th>
-      <th style="width:39%;">Same-AOI Run: Jambi Flagship (Zero Extra Data)</th>
-      <th style="width:39%;">Transferability Extension AOI</th>
+      <th style="width:39%;">Jambi</th>
+      <th style="width:39%;">Extension Site</th>
     </tr>
   </thead>
   <tbody>
@@ -343,10 +349,10 @@ html`<table class="table table-sm" style="font-size:0.86rem;">
 </table>`
 ```
 
-Reproduce the same-AOI Jambi cross-tests locally anytime with a single config swap:
+To run Modules 06 and 07 on Jambi:
 
 ```bash
-# Same Jambi Flagship data/ bundle (33.96 MB), three different Verra standards:
+# Same Jambi data/ bundle (33.96 MB), different config files
 python -m modules.06_peatland_wrc_ccb.run --config config/projects/jambi_wrc_ccb.yaml --no-web-export
 python -m modules.07_redd_jnr_vm0048.run  --config config/projects/jambi_jnr_vm0048.yaml --no-web-export
 ```

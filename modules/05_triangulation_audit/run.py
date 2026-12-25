@@ -7,7 +7,7 @@ Runs 100% offline against bundled Jambi `data/` and upstream `outputs/01_*` .. `
    distances), and Socio-Economic layers (`Kawasan Hutan 2025`, PRIMS concessions, KLHK 2024,
    zero-filled WorldPop 2024, padded OSM roads/waterways) while preserving native-resolution
    Verra math in Modules 01-04.
-2. Rolls up upstream Twin-Track reports (`01`..`04`) into a unified VVB Finding Register
+2. Rolls up upstream reports (`01`..`04`) into a unified VVB Finding Register
    (CAR/CL), VM0047 v1.1 Sec 8.5.1 Eq. 28 uncertainty status (strictly separated from
    AFOLU NPRT buffer pool and VMD0054 leakage), and portable SHA-256 `audit_manifest.json`
    covering direct spatial inputs and output artifacts (playbook provenance practice).
@@ -338,12 +338,12 @@ def run_module_05(
     }
 
     assumptions = [
-        "Native-resolution Modules 01-04 compute all Verra legal areas, Peatland Screening Gate exclusions, EO matching/Olofsson statistics, and tenure overlaps; the canonical 250 m (6.25 ha nominal UTM) grid in EPSG:32748 is strictly a non-accounting forensic triangulation & visualization grid.",
-        "Portfolio compliance level inherits the most conservative upstream level (capped at forensic_signal whenever any upstream module is missing or uses screening/forensic proxies).",
-        "VM0047 v1.1 Sec 8.5.1 Eq. 28 uncertainty (field-plot stock change only; area and performance-benchmark uncertainty are zero by rule; CR_t = 0 when the 90% CI half-width exceeds 100%) is not computable without field plots and is strictly separated from AFOLU NPRT (Procedure v5.0) buffer pool withholding and VMD0054 foregone-production leakage deductions.",
-        "NOTE (Global & Census Proxy Layers): Grid variables meta_ch_m, gem15_ndsm_m, hansen_tc_pct, si_2023/2024, worldpop_2024, per-cell leakage_pressure_index, and BPS PODES 2024 village census attributes (podes_*) are uncalibrated screening_proxy/forensic_signal layers—NEVER issuance-ready carbon tonnes, official VMD0054 deductions, BPN land titles, or household FPIC proof.",
+        "Native-resolution Modules 01-04 compute all Verra legal areas, Peatland Screening Gate exclusions, EO matching/Olofsson statistics, and tenure overlaps; the 250 m (6.25 ha nominal UTM) grid in EPSG:32748 is for comparison and maps only, not for accounting.",
+        "Portfolio compliance level inherits the most conservative upstream level (capped at forensic_signal whenever any upstream module is missing or uses screening proxies).",
+        "VM0047 v1.1 Sec 8.5.1 Eq. 28 uncertainty (field-plot stock change only; area and performance-benchmark uncertainty are zero by rule; CR_t = 0 when the 90% CI half-width exceeds 100%) is not computable without field plots and is kept separate from AFOLU NPRT (Procedure v5.0) buffer pool withholding and VMD0054 foregone-production leakage deductions.",
+        "NOTE (Global & Census Proxy Layers): Grid variables meta_ch_m, gem15_ndsm_m, hansen_tc_pct, si_2023/2024, worldpop_2024, per-cell leakage_pressure_index, and BPS PODES 2024 village census attributes (podes_*) are uncalibrated screening_proxy/forensic_signal layers. They are not issuance-ready carbon tonnes, official VMD0054 deductions, BPN land titles or household FPIC records.",
         "NOTE (Hypothetical Eq. 28 Rows): Rows tagged 'hypothetical_sensitivity_only' apply Eq. 28 to invented field-plot inputs (listed in each row) to show what precision plots would need; they are not results.",
-        "NOTE (Sampling Inference Scope): Purposive P1/P2/peat-edge/control plots support forensic VVB verification (non-probabilistic); P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on. Note Module 03's 461.3 ha 2024-2025 MODIS burn area lacks spatially explicit 2024-2025 burn polygons in the bundled archive and requires parcel-level VIIRS/imagery cross-check during field verification.",
+        "NOTE (Sampling Inference Scope): Purposive P1/P2/peat-edge/control plots are chosen on purpose for VVB checks and are not a probability sample; P3_ROUTINE plots carry only a nominal inclusion probability (n_needed / pool size) that ignores the 500 m spacing rejection, so true probabilities are unequal (zero near purposive plots); do not use it as a Horvitz-Thompson weight. The plan is a purposive targeting list with a small random add-on. Note Module 03's 461.3 ha 2024-2025 MODIS burn area lacks spatially explicit 2024-2025 burn polygons in the bundled archive and requires parcel-level VIIRS/imagery cross-check during field verification.",
     ]
 
     envelope = build_twin_track_envelope(

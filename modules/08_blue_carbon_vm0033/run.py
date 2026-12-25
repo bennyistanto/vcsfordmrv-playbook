@@ -14,7 +14,7 @@ using open global datasets only (`GlobalFallback` mode: no Indonesian national f
    trajectory, 25% placeholder allochthonous deduction, Eq. 60 saline CH4 vs IPCC Table 4.14 brackish CH4
    sensitivity), coastal squeeze
    vulnerability under +0.48 m 2065 sea-level rise, and 2040-2079 CCKP CMIP6 Kenya extremes.
-4. Emits strict RFC-8259 JSON Twin-Track outputs (`twin_track_report.json` validated against
+4. Emits strict RFC-8259 JSON claim and stress-test outputs (`twin_track_report.json` validated against
    `stress_test_schema.json`) and web bundles under `docs/data/kenya_vm0033_ccb/`.
 
 NOTE (`screening_proxy` ONLY):
@@ -113,7 +113,7 @@ def _build_default_kwale_strata() -> gpd.GeoDataFrame:
         (
             "KENYA-BC-04",
             "Ukunda_Diani_Northern_Edge",
-            "Synthetic box over the Ukunda / Diani coastal edge; tests GlobalFallback tenure blind spots & built-up landward barrier.",
+            "Synthetic box over the Ukunda / Diani coastal edge; tests what GlobalFallback misses on tenure, and a built-up landward barrier.",
             39.535, -4.405, 39.575, -4.365,
         ),
     ]
@@ -287,7 +287,7 @@ def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web
     )
     limits_check = {
         "check_id": "ST-08-GATE0-EVIDENCE-LIMITS",
-        "attack_vector": "Treating a land-cover and coast-distance screen as proof that no tidal influence exists",
+        "attack_vector": "Treating a land-cover and coast-distance screen as evidence that no tidal influence exists",
         "status": "WARN",
         "observed_value": {
             "land_cover_covered_share_pct": round(100.0 * lc_covered_ha / aoi_ea_ha, 2),
@@ -296,7 +296,7 @@ def _run_gate0_only(ctx, catalog, cfg: dict[str, Any], out_dir: Path, export_web
         },
         "threshold": {"tide_and_salinity_survey_required_to_overturn": True},
         "interpretation": (
-            "Gate 0 relies on a national land-cover map (minimum mapping unit applies), Global Mangrove Watch v3 2020 where bundled, and a simplified province coastline. "
+            "Gate 0 relies on a national land-cover map (minimum mapping unit applies), Global Mangrove Watch v4.1.12 and v3 where bundled, and a simplified province coastline. "
             "It does not measure river tidal reach or salinity. The block holds for mapped evidence only."
         ),
     }
@@ -663,7 +663,7 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
             f"average {aoi_budget['annual_saline_tco2e_yr']:,.0f} tCO2e/yr over {aoi_budget['cover_trajectory_assumption']['averaging_horizon_years']} years "
             f"(VM0033 Eq. 33 soil gated by an ASSUMED cover trajectory; saline >18 ppt, Eq. 60) vs {aoi_budget['annual_brackish_tco2e_yr']:,.0f} tCO2e/yr "
             f"(brackish <18 ppt IPCC Table 4.14 sensitivity, -{aoi_budget['brackish_salinity_haircut_pct']}%; Tropical Dry saline = "
-            f"{aoi_budget['annual_dry_climate_saline_tco2e_yr']:,.0f} tCO2e/yr). Strictly screening_proxy pending soil cores, cover mapping, "
+            f"{aoi_budget['annual_dry_climate_saline_tco2e_yr']:,.0f} tCO2e/yr). These are screening_proxy values pending soil cores, cover mapping, "
             "salinity logs, land tenure and KFS CFA agreements, Reg. 29 benefit sharing where the land is public or community land, and verified SD VISta / CCB Gold surveys."
         ),
         claim_metrics=_sanitize_json(
@@ -682,8 +682,8 @@ def run_module_08(config_path: Path, export_web: bool = True) -> dict[str, Any]:
         ),
         assumptions=[
             aoi_budget["note"],
-            f"NOTE (Loss Mask & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) = mangrove lost by {loss_method} ({gmw_lost_ha:.1f} ha) plus WorldCover 2021 class 90 herbaceous wetland. GMW v3 maps both epochs with one method (Bunting et al. 2022); the older USGS 2000 vs WorldCover 2021 difference ({mangrove_lost_ha:.1f} ha) mixes sensors and class definitions and is kept as a cross-check only. GMW v4.1 (annual 1985-2025) was not used: it is not in the GEE catalog read here. All areas are pixel counts, NOT an Olofsson et al. (2014) sample-based estimate. Field restoration feasibility & tide-level verification are mandatory.",
-            "NOTE (Cross-Continent GlobalFallback): No local Kenyan shapefiles were required to run the screening pipeline; ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA flags the national tenure (KFS CFA), benefit-sharing (Climate Change (Amendment) Act 2023 and Carbon Markets Regulations 2024 Reg. 29: at least 40% of previous-year aggregate earnings less cost of doing business, on public and community land only; private land exempt under Reg. 29(3)), CCB Gold biodiversity, and SD VISta household survey gaps.",
+            f"NOTE (Loss Mask & Non-Olofsson Area Caveat): Restorable intertidal area ({wetland_restorable_ha:.1f} ha) = mangrove lost by {loss_method} ({gmw_lost_ha:.1f} ha) plus WorldCover 2021 class 90 herbaceous wetland. GMW maps both epochs with one method; the older USGS 2000 vs WorldCover 2021 difference ({mangrove_lost_ha:.1f} ha) mixes sensors and class definitions and is kept as a cross-check only. All areas are pixel counts, not an Olofsson et al. (2014) sample-based estimate. Field restoration feasibility & tide-level verification are mandatory.",
+            "NOTE (GlobalFallback): No local Kenyan shapefiles were required to run the screening pipeline; ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA flags the national tenure (KFS CFA), benefit-sharing (Climate Change (Amendment) Act 2023 and Carbon Markets Regulations 2024 Reg. 29: at least 40% of previous-year aggregate earnings less cost of doing business, on public and community land only; private land exempt under Reg. 29(3)), CCB Gold biodiversity, and SD VISta household survey gaps.",
             "NOTE (Synthetic Analysis Units): The four KENYA-BC strata are hand-drawn rectangles. The Gazi Bay box is not the Mikoko Pamoja project boundary and no Mikoko Pamoja data are used.",
             "NOTE (Methodology Currency): VM0033 v2.1 (active since 2023-09-04) is the current version; a major revision (M0167) was in independent expert review as of December 2026 and may change defaults used here.",
         ],

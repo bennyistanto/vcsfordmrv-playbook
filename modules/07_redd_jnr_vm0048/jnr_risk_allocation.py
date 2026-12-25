@@ -585,7 +585,7 @@ def compute_jnr_nesting_reconciliation(
             "aoi_degradation_tco2e_yr_not_credited": round(aoi_degradation_diag_ad_ha_yr * degradation_ef_tco2e_ha, 1),
         },
         "note": (
-            "NOTE (screening_proxy): Headline is avoided unplanned DEFORESTATION only (VM0048 v1.0 + VMD0055); degradation is "
+            "NOTE (screening_proxy): Headline is avoided unplanned deforestation only (VM0048 v1.0 + VMD0055); degradation is "
             "reported separately and is not creditable under VM0048 v1.0. AD comes from pixel-counted JRC TMF, not Verra's "
             f"sample-based jurisdictional AD. {ef_sentence}; VMD0055 requires stratum-specific stocks. The headline is a "
             "per-year rate; a v1.2 Eq. (18)-shaped annual schedule is reported alongside it, and neither is checked against the "
@@ -611,7 +611,7 @@ def evaluate_jnr_vm0048_stress_tests(
     podes_summary: dict[str, Any],
     cfg: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Build the 6 Adversarial Twin-Track Red-Team Stress-Tests (`ST-07-*`) for VM0048 + VMD0055."""
+    """Build the 6 stress tests (`ST-07-*`) for VM0048 + VMD0055."""
     st_cfg = cfg.get("stress_test", {})
     max_inf_pct = float(st_cfg.get("max_baseline_inflation_pct", 25.0))
 
@@ -718,7 +718,7 @@ def evaluate_jnr_vm0048_stress_tests(
             "interpretation": (
                 f"{len(planned_risk_parcels)} of {len(parcel_records)} synthetic strata ({', '.join(planned_risk_parcels) or 'none'}) "
                 "sit predominantly inside Production Forest (HPT/HP) or conversion zones (HPK/APL) where licensed clearing may be "
-                "PLANNED deforestation, which VMD0055 does not cover. VVB must inspect active PBPH/HGU/IUP registries."
+                "planned deforestation, which VMD0055 does not cover. VVB must inspect active PBPH/HGU/IUP registries."
             ),
         }
     )

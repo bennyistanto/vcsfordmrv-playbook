@@ -285,7 +285,7 @@ def run_climate_stress_tests(
     *,
     heuristic_burn_fail_pct: float = 12.0,
 ) -> list[dict[str, Any]]:
-    """Run Module 03 Adversarial Red-Team Stress-Tests with explicit thresholds & fail-closed checks."""
+    """Run Module 03 stress tests with explicit thresholds & fail-closed checks."""
     checks: list[dict[str, Any]] = []
     en = hist_summary.el_nino_replay
     mon = hist_summary.monitoring_period_summary
@@ -309,7 +309,7 @@ def run_climate_stress_tests(
     checks.append(
         {
             "check_id": "ST-03-EL-NINO-REPLAY",
-            "attack_vector": "Historical extreme-burn & severe-drought replay (heuristic landscape scale check against 12% reference)",
+            "attack_vector": "Worst burned year and severe droughts since 2000 (heuristic landscape scale check against 12% reference)",
             "status": en_status,
             "observed_value": {
                 "worst_burn_year": en["worst_historical_burn_year"],
@@ -328,7 +328,7 @@ def run_climate_stress_tests(
                 if en_status == "PASS"
                 else f"Historical extreme AOI fire ({worst_pct:.2f}% in {en['worst_historical_burn_year']}, "
                 f"{sev_drought_yrs} severe-drought years with SPI-3 <= -1.5; spans full upland+peat AOI) "
-                "threatens landscape permanence; justify active fire mitigation in NPRT v5."
+                "is a permanence risk for the landscape; describe fire mitigation in the NPRT v5 assessment."
             ),
         }
     )
@@ -406,10 +406,10 @@ def run_climate_stress_tests(
             "interpretation": (
                 "Historical fires occurred predominantly during meteorological drought away from drainage canals."
                 if arson_status == "PASS"
-                else f"{non_drought_pct:.1f}% of MODIS burned area occurred in MECE NON-DROUGHT months "
+                else f"{non_drought_pct:.1f}% of MODIS burned area occurred in non-drought months "
                 f"(lag-1 sensitivity={fire['lag1_non_drought_burn_share_pct']:.1f}%; AOI burn-scar area within "
                 f"500 m of canals={near_canal_pct}%, on peat={on_peat_pct}%, mineral burn rate={mineral_burn_pct}%); "
-                "do NOT auto-classify landscape fires as unavoidable natural reversals."
+                "do not classify landscape fires as unavoidable natural reversals without checking the ignition and later land use."
             ),
         }
     )
@@ -442,10 +442,10 @@ def run_climate_stress_tests(
         tail_interp = (
             "40-year upper-tail heat, drought, and extreme-rainfall shifts remain moderate across SSP2-4.5 and SSP5-8.5."
             if tail_status == "PASS"
-            else f"SSP5-8.5 upper-tail climate stress is severe (2060-2079 p90 hd35={hd35_585_p90} d/yr "
+            else f"SSP5-8.5 upper-tail values are high (2060-2079 p90 hd35={hd35_585_p90} d/yr "
             f"[2040-2059 p90={hd35_585_mid_p90}] vs SSP2-4.5 median={hd35_245_med}; p90 Txx={txx_585_p90} C; "
             f"p90 rx5day delta=+{rx5_delta_pct}%; p10 SPEI-12={spei_585_p10}); "
-            "relying on SSP2-4.5 median alone understates 40-year NPRT v5 permanence risk."
+            "the SSP2-4.5 median alone understates the 40-year NPRT v5 permanence risk."
         )
 
     checks.append(
@@ -606,8 +606,8 @@ def run_climate_stress_tests(
             "interpretation": (
                 f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s); fire-season "
                 f"months are unmapped in {unmapped_years or 'no'} year(s), so those annual totals are lower bounds. {'VIIRS 375 m active fires are included; ' if firms else 'It lacks VIIRS 375 m ignitions, and '}AOI-clipped "
-                f"PRIMS 2015-2019 burn scars are {prims_ratio}x larger than MODIS MCD64A1 (indicating severe "
-                "500 m smoke/resolution under-detection); never rely on MCD64A1 alone for fire-loss verification." + viirs_note + firms_note
+                f"PRIMS 2015-2019 burn scars are {prims_ratio}x larger than MODIS MCD64A1 (smoke "
+                "and the 500 m pixel are likely reasons); do not use MCD64A1 alone to verify fire losses." + viirs_note + firms_note
                 if prims_ratio is not None
                 else f"MCD64A1 has {missing_m} unavailable and {unmapped_m} unmapped (low valid-data) month(s) and omits sub-25 ha agricultural ignitions; "
                 + ("VIIRS 375 m FIRMS active fires are included below." if firms else "supplement with VIIRS 375 m FIRMS active fires during formal reversal investigations.") + viirs_note + firms_note

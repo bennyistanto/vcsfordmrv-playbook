@@ -1,6 +1,6 @@
-# Same-AOI Modularity Proof: Module 06 (VM0007 v1.8 WRC-RWE + CCB) on Jambi Flagship AOI
-# Flips Jambi's 56.2% excluded KHG Sungai Batanghari - Sungai Kampeh / Sungai Mendahara - Sungai Batanghari peat into a
-# Peatland Rewetting & Conservation (WRC) screening run; the only extra dataset is the PRIMS rewetting
+# Chapter 06: Module 06 (VM0007 v1.8 WRC-RWE + CCB) on the Jambi AOI
+# Uses the 56.2% of the AOI that Module 01 excludes as peat (KHG Sungai Batanghari - Sungai Kampeh / Sungai Mendahara - Sungai Batanghari)
+# for a peatland rewetting (WRC) screening run; the only extra dataset is the PRIMS rewetting
 # infrastructure layer (data/peatland/peat_rewetting_infra.parquet, staged 2026-12-19).
 
 project:

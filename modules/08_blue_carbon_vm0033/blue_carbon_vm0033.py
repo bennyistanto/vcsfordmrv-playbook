@@ -192,7 +192,7 @@ def evaluate_blue_carbon_stress_tests(
     climate_summary: dict[str, Any],
     cfg: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    """Build all 6 Adversarial Twin-Track Red-Team Stress-Tests (`ST-08-*`) for VM0033 + CCB + SD VISta."""
+    """Build the 6 stress tests (`ST-08-*`) for VM0033 + CCB + SD VISta."""
     st_cfg = cfg.get("stress_test", {})
     max_squeeze_pct = float(st_cfg.get("max_coastal_squeeze_risk_pct", 40.0))
 
@@ -212,9 +212,9 @@ def evaluate_blue_carbon_stress_tests(
             },
             "threshold": {"soil_cores_and_salinity_required_for_vm0033": True},
             "interpretation": (
-                "70-85% of tropical mangrove carbon sits belowground in anaerobic intertidal sediments. "
+                "Satellite data cannot measure the carbon in mangrove soil. "
                 "Without 1 m field soil cores (bulk density, %OC, allochthonous mineral fraction) and seasonal "
-                "salinity monitoring, all VM0033 sequestration totals remain strictly screening_proxy."
+                "salinity monitoring, all VM0033 sequestration totals remain screening_proxy."
             ),
         }
     )
@@ -257,7 +257,7 @@ def evaluate_blue_carbon_stress_tests(
     checks.append(
         {
             "check_id": "ST-08-SLR-COASTAL-SQUEEZE-2065",
-            "attack_vector": "Sea-level rise (+0.34 m SSP2-4.5 to +0.48 m SSP5-8.5 by 2065) drowning intertidal mangroves where steep GEM-15 terrain or built-up settlements block landward migration",
+            "attack_vector": "Sea-level rise (+0.34 m SSP2-4.5 to +0.48 m SSP5-8.5 by 2065) where steep terrain or settlements keep mangroves from moving inland",
             "status": st3_status,
             "observed_value": {
                 "coastal_squeeze_risk_pct": squeeze_pct,
@@ -266,8 +266,8 @@ def evaluate_blue_carbon_stress_tests(
             },
             "threshold": {"max_coastal_squeeze_risk_pct": max_squeeze_pct},
             "interpretation": (
-                f"{squeeze_pct:.1f}% of the coastal mangrove buffer encounters steep inland terrain (>=5 deg) or built-up "
-                "infrastructure blocking landward migration under +0.48 m 2065 sea-level rise. VM0033 permanence requires "
+                f"{squeeze_pct:.1f}% of the area next to mangroves is built-up, steep (slope >=5 deg) or high (elevation >=5 m), "
+                "which blocks landward migration under +0.48 m 2065 sea-level rise. VM0033 permanence requires "
                 "surface elevation table (SET) accretion monitoring vs. local relative sea-level rise."
             ),
         }
@@ -295,7 +295,7 @@ def evaluate_blue_carbon_stress_tests(
         }
     )
 
-    # 5. GlobalFallback Blind Spot: Kenya Forest Service CFA Tenure, Climate Change (Carbon Markets) Regulations 2024 Reg. 29, CCB Gold & SD VISta
+    # 5. Limits of GlobalFallback: Kenya Forest Service CFA Tenure, Climate Change (Carbon Markets) Regulations 2024 Reg. 29, CCB Gold & SD VISta
     checks.append(
         {
             "check_id": "ST-08-GLOBAL-FALLBACK-CFA-AND-SDVISTA",
@@ -310,8 +310,8 @@ def evaluate_blue_carbon_stress_tests(
             },
             "threshold": {"require_kfs_cfa_fpic_and_sdvista_surveys": True},
             "interpretation": (
-                "Running cleanly on 100% open global data proves cross-continent portability outside Indonesia, "
-                "but exposes the GlobalFallback ceiling: GIS population counts NEVER verify Community Forest Association "
+                "The module runs in Kenya on open global data, but that data cannot show legal and social facts. "
+                "Population counts do not verify Community Forest Association "
                 "(CFA) legal co-management under Kenya's Forest Conservation & Management Act, Kenya's Climate Change "
                 "(Amendment) Act 2023 and Climate Change (Carbon Markets) Regulations 2024 (Reg. 29(1): land-based projects on public "
                 "and community land share at least 40% of the previous year's aggregate earnings, less the cost of doing business, "

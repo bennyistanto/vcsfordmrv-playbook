@@ -1,6 +1,6 @@
 ---
-title: "Notebook 03: VPD, Gamma SPI, MECE Fire & CMIP6 NPRT"
-subtitle: "Live executable Python walkthrough of Magnus-Tetens VPD, pre-monitoring Gamma-MLE SPI, MECE 4-way fire conservation, burn-scar/canal forensics, and 40-year CCKP CMIP6 longevity"
+title: "Notebook 03: Drought, Fire and Climate Projections"
+subtitle: "Vapour pressure deficit (VPD), the SPI drought index, fire classes, burn scars near canals, and World Bank CCKP CMIP6 projections"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,14 +9,14 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Inspect all **312 months** (`2000–2025`) of Jambi climate & fire records, compute **Magnus-Tetens Vapor Pressure Deficit (`VPD`)** and **Gamma-MLE `SPI-3`** live in Python, verify **MECE 4-way fire conservation (`= 100.0%`)**, replay the **El Niño fire-season years from NOAA CPC RONI** (`2002`, `2004`, `2006`, `2009`, `2015`, `2018`, `2023`), and plot **World Bank CCKP CMIP6 (`SSP2-4.5` vs. `SSP5-8.5`)** trajectories to 2065 for **Verra AFOLU NPRT v5** [@verra_nprt; @cckp_cmip6]! For the narrative story, see [Case Study Ch 03](../03-climate-context.qmd).
+This notebook goes through Module 03. It reads **312 months** (`2000–2025`) of Jambi climate and fire records, computes **`VPD`** (Magnus-Tetens) and **`SPI-3`** (Gamma fit), checks that the four fire classes sum to the total burned area, marks the **El Niño fire-season years from NOAA CPC RONI** (`2002`, `2004`, `2006`, `2009`, `2015`, `2018`, `2023`), and plots **CMIP6** projections [@verra_nprt; @cckp_cmip6]. The results are explained in [Chapter 03](../03-climate-context.qmd).
 :::
 
 ::: {.callout-warning}
-**NOTE (`forensic_signal`):** Climate & fire attribution in Sumatra is forensic context only: drought + fire anomalies must **never** auto-classify as unavoidable natural reversals without ignition and post-fire land-conversion verification, and CMIP6 metrics do not replace Verra Project Hub NPRT Calculator scoring [@verra_nprt].
+**NOTE (`forensic_signal`):** A fire during a drought is not automatically an unavoidable reversal: the ignition and the land use after the fire must be checked. CMIP6 metrics do not replace the NPRT Calculator in the Verra Project Hub [@verra_nprt].
 :::
 
-## Step 1 - Load Bundled Historical Climate/Fire & CMIP6 Archives
+## Step 1 - Load the Climate, Fire and CMIP6 Data
 
 ```{python}
 from pathlib import Path
@@ -56,19 +56,19 @@ hist[["year_month", "chirps_precip_mm", "era5_temp_2m_c", "era5_dewpoint_2m_c", 
 
 ---
 
-## Step 2 - Magnus-Tetens `VPD` (Celsius Guard) & Pre-Monitoring Gamma-MLE `SPI-3`
+## Step 2 - Compute `VPD` and `SPI-3`
 
-Two classic climate-pipeline bugs ruin drought indices:
-1. Feeding **Kelvin** (`~300 K`) into Magnus-Tetens instead of **Celsius** (`~27 °C`) explodes saturation vapor pressure by orders of magnitude!
-2. Fitting Gamma-MLE SPI parameters over the full series leaks future monitoring-period droughts into historical baselines: we strictly fit the Gamma distribution on the **pre-monitoring reference baseline (`1981–2023`)** from a separate CHIRPS reference series, with the zero-rain handling of the SCI package [@sci_package; @stagge2015].
+Two common errors to avoid:
+1. Feeding **Kelvin** (`~300 K`) into Magnus-Tetens instead of **Celsius** (`~27 °C`) gives saturation vapour pressures that are far too high.
+2. Fitting Gamma-MLE SPI parameters over the full series lets the monitoring period influence its own baseline. The Gamma distribution is therefore fitted on the **pre-monitoring reference baseline (`1981–2023`)** from a separate CHIRPS reference series, with the zero-rain handling of the SCI package [@sci_package; @stagge2015].
 
-Let's compute both live and plot the **26-year Jambi Drought (`SPI-3` & `VPD`) vs. MODIS `MCD64A1` Burned Area Timeline**, highlighting the **NOAA CPC RONI El Niño fire seasons** [@noaa_cpc_roni]:
+The cell computes both indices and plots them with MODIS `MCD64A1` burned area, with the **NOAA CPC RONI El Niño fire seasons** [@noaa_cpc_roni] shaded:
 
 ```{python}
 def compute_vpd_kpa(temp_c: np.ndarray, dew_c: np.ndarray) -> np.ndarray:
     t = np.asarray(temp_c, dtype=float)
     td = np.asarray(dew_c, dtype=float)
-    assert np.nanmax(t) < 80.0 and np.nanmin(t) > -80.0, "Temperature must be Celsius, not Kelvin!"
+    assert np.nanmax(t) < 80.0 and np.nanmin(t) > -80.0, "Temperature must be in Celsius, not Kelvin."
     es = 0.6108 * np.exp((17.27 * t) / (t + 237.3))
     ea = 0.6108 * np.exp((17.27 * td) / (td + 237.3))
     return np.maximum(0.0, es - ea)
@@ -111,7 +111,7 @@ for yr in EL_NINO:
     ax1.axvspan(pd.Timestamp(f"{yr}-06-01"), pd.Timestamp(f"{yr}-11-30"), color="#fef08a", alpha=0.35)
     ax1.text(pd.Timestamp(f"{yr}-09-01"), 2.35, f"El Niño\n{yr}", ha="center", va="top", fontsize=7.5, fontweight="bold", color="#92400e")
 ax1.set_ylabel("Gamma SPI-3 (z-score)")
-ax1.set_title("26-Year Jambi Drought Index (Gamma SPI-3, 1981-2023 baseline) & CPC RONI El Niño Years", fontweight="bold")
+ax1.set_title("Jambi SPI-3 (Gamma fit, 1981-2023 baseline) and CPC RONI El Niño Years", fontweight="bold")
 ax1.legend(loc="lower left", fontsize=8)
 ax1.grid(axis="y", linestyle="--", alpha=0.3)
 
@@ -132,9 +132,9 @@ plt.show()
 
 ---
 
-## Step 3 - MECE 4-Way Fire Conservation & Burn-Scar Forensics
+## Step 3 - Fire Classes and Burn Scars
 
-Module 03 partitions every single burned hectare into **four Mutually Exclusive, Collectively Exhaustive (MECE)** climate-fire buckets so no hectares disappear or double-count across drought vs. non-drought ignition attribution. Let's inspect `climate_anomalies_monthly.parquet` live and verify exact `100.00%` conservation:
+Module 03 assigns each month's burned area to one of **four classes that do not overlap and cover all cases**, so the classes sum to the total. The cell checks this with `climate_anomalies_monthly.parquet`:
 
 ```{python}
 anom_path = REPO_ROOT / "outputs" / "03_climate_risk" / "climate_anomalies_monthly.parquet"
@@ -143,7 +143,7 @@ if anom_path.exists():
     bucket_ha = anom.groupby("fire_climate_bucket")["mcd64a1_burned_ha"].sum().sort_values(ascending=False)
     total_ha = float(anom["mcd64a1_burned_ha"].sum())
     conservation_err = abs(float(bucket_ha.sum()) - total_ha)
-    print(f"Total 2000-2025 MODIS burned ha : {total_ha:,.1f} ha | MECE conservation error: {conservation_err:.6f} ha")
+    print(f"Total 2000-2025 MODIS burned ha : {total_ha:,.1f} ha | difference between classes and total: {conservation_err:.6f} ha")
 
     # Compare annual El Nino peaks vs normal years
     ann = anom.groupby("year")["mcd64a1_burned_ha"].sum().reset_index()
@@ -161,14 +161,14 @@ if anom_path.exists():
         ax2.text(val + 1.0, i, f"{val:.1f}% ({bucket_ha[lbl]:,.0f} ha)", va="center", fontsize=8)
     ax2.set_xlim(0, max(b_pct.values) * 1.38)
     ax2.set_xlabel("Share of Total Burned Hectares (%)")
-    ax2.set_title("MECE 4-Way Fire Attribution Check (Sum = 100%)", fontweight="bold")
+    ax2.set_title("Burned Area by Climate Class (Sum = 100%)", fontweight="bold")
     ax2.grid(axis="x", linestyle="--", alpha=0.35)
 
     plt.tight_layout()
     plt.show()
 ```
 
-Next, let's inspect **two critical forensic intermediates** before jumping to 40-year CMIP6 projections: **(1) the Monthly `SPI-3` vs. `VPD` Ignition Regime Scatter** (proving visually that fires ignite during both El Niño droughts and normal wet months) and **(2) the `2015–2019` Optical Smoke-Blindness Audit** comparing official **PRIMS Burn Scars** against coarse `500 m` **MODIS `MCD64A1`**:
+The next two charts show **(1)** `SPI-3` and `VPD` for each month, with burned area as point size (fires occur in both drought and non-drought months), and **(2)** the `2015–2019` **PRIMS burn-scar** area compared with `500 m` **MODIS `MCD64A1`**. PRIMS maps more area; smoke and the coarse MODIS pixel are likely reasons:
 
 ```{python}
 m03_path = REPO_ROOT / "outputs" / "03_climate_risk" / "twin_track_report.json"
@@ -189,11 +189,12 @@ if anom_path.exists() and m03_path.exists():
     ax1.axvline(-1.0, color="#64748b", linestyle="--", linewidth=1.2)
     ax1.set_xlabel("Gamma SPI-3 (3-Month Drought Index)")
     ax1.set_ylabel("ERA5-Land VPD (kPa)")
-    ax1.set_title("Monthly VPD vs. SPI-3 Ignition Regime (Size = Burned ha)", fontweight="bold", fontsize=9.5)
+    ax1.set_title("Monthly VPD and SPI-3 (Point Size = Burned ha)", fontweight="bold", fontsize=9.5)
     ax1.legend(fontsize=7.8, loc="upper right")
     ax1.grid(linestyle="--", alpha=0.35)
 
-    bars_lbl = ["PRIMS Scars\n(Total)", "PRIMS on\nPeat (81%)", "PRIMS on\nMineral (19%)", "MODIS 500 m\n(2015-19)"]
+    peat_pct = 100.0 * sbf["burnscar_on_peat_ha"] / sbf["burnscar_union_area_ha"]
+    bars_lbl = ["PRIMS Scars\n(Total)", f"PRIMS on\nPeat ({peat_pct:.0f}%)", f"PRIMS on\nMineral ({100 - peat_pct:.0f}%)", "MODIS 500 m\n(2015-19)"]
     bars_val = [
         sbf["burnscar_union_area_ha"],
         sbf["burnscar_on_peat_ha"],
@@ -205,8 +206,8 @@ if anom_path.exists() and m03_path.exists():
     for i, v in enumerate(bars_val[::-1]):
         ax2.text(v + 120, i, f"{v:,.0f} ha", va="center", fontsize=8.5, fontweight="bold")
     ax2.set_xlim(0, max(bars_val) * 1.28)
-    ax2.set_xlabel("2015-2019 Burned Footprint (ha)")
-    ax2.set_title(f"Optical Smoke Blindness: PRIMS = {sbf['prims_to_mcd64a1_2015_2019_ratio']:.2f}x MODIS", fontweight="bold", fontsize=9.5)
+    ax2.set_xlabel("Burned Area 2015-2019 (ha)")
+    ax2.set_title(f"Burn Scars 2015-2019: PRIMS = {sbf['prims_to_mcd64a1_2015_2019_ratio']:.2f}x MODIS", fontweight="bold", fontsize=9.5)
     ax2.grid(axis="x", linestyle="--", alpha=0.35)
 
     plt.tight_layout()
@@ -215,9 +216,9 @@ if anom_path.exists() and m03_path.exists():
 
 ---
 
-## Step 4 - 40-Year CMIP6 Longevity Fan Charts (`SSP2-4.5` vs. `SSP5-8.5` to 2065)
+## Step 4 - CMIP6 Projections (`SSP2-4.5` and `SSP5-8.5`)
 
-Under **Verra AFOLU NPRT v5**, projects must assess 40-year natural permanence risk [@verra_nprt]. Let's plot four key **World Bank CCKP CMIP6** indicators (`CDD`, `HD35`, `SPEI-12`, `RX5DAY`) with full **p10–p90 ensemble uncertainty envelopes** comparing moderate (`SSP2-4.5`) against high-emissions (`SSP5-8.5`) trajectories:
+The NPRT covers natural risks over the project's longevity period [@verra_nprt]. The charts show four **World Bank CCKP CMIP6** indicators (`CDD`, `HD35`, `SPEI-12`, `RX5DAY`), with the median and the **p10–p90 range** for a moderate (`SSP2-4.5`) and a high-emission (`SSP5-8.5`) scenario:
 
 ```{python}
 period_order = ["1995-2014", "2020-2039", "2040-2059", "2060-2079", "2080-2099"]
@@ -250,14 +251,14 @@ for ax, (var, title) in zip(axes.ravel(), var_specs):
     if var == "cdd":
         ax.legend(fontsize=7.5, loc="upper left")
 
-plt.suptitle("World Bank CCKP CMIP6 Multi-Model Ensemble Over Jambi (0.25°)", fontsize=12.5, fontweight="bold", y=0.995)
+plt.suptitle("World Bank CCKP CMIP6 Ensemble, Jambi (0.25°)", fontsize=12.5, fontweight="bold", y=0.995)
 plt.tight_layout()
 plt.show()
 ```
 
 ---
 
-## Step 5 - Validate Module 03 Twin-Track Stress-Tests
+## Step 5 - Check the Module 03 Report
 
 ```{python}
 m03_path = REPO_ROOT / "outputs" / "03_climate_risk" / "twin_track_report.json"
@@ -265,11 +266,11 @@ if m03_path.exists():
     m03_rep = json.loads(m03_path.read_text(encoding="utf-8"))
     validate_against_schema(m03_rep, "stress_test_schema.json")
     print(f"Schema validation: PASSED | Compliance: {m03_rep['claim']['compliance_level']} | Overall: {m03_rep['stress_test']['overall_status']}")
-    pd.DataFrame([
+    display(pd.DataFrame([
         {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
         for c in m03_rep["stress_test"]["checks"]
-    ])
+    ]))
 ```
 
-**Run full Module 03 CLI:** `python -m modules.03_climate_risk.run --config config/project_template.yaml`  
-**Next up:** [Notebook 04 - Socio Adapters, WorldPop, MAUP & BPS PODES 2024](04-socio-code.qmd).
+**Run Module 03:** `python -m modules.03_climate_risk.run --config config/project_template.yaml`  
+**Next:** [Notebook 04 - Land Tenure, Population and Villages](04-socio-code.qmd).

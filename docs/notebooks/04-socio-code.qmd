@@ -1,6 +1,6 @@
 ---
-title: "Notebook 04: Socio Adapters, WorldPop, MAUP & PODES 2024"
-subtitle: "Live executable Python walkthrough of Global vs. Indonesia socio adapters, Kemenhut Kawasan Hutan 2025 legal conflicts, multi-ring leakage sensitivity, paired MAUP distortion, and BPS PODES 2024 village safeguards"
+title: "Notebook 04: Land Tenure, Population and Villages"
+subtitle: "Global and Indonesian data compared, Kawasan Hutan 2025 land status, leakage rings, the effect of averaging over larger areas (MAUP), and BPS PODES 2024 villages"
 sidebar: notebooks
 jupyter: python3
 execute:
@@ -9,14 +9,14 @@ execute:
 ---
 
 ::: {.story-hook}
-**Hands-on goal:** Pit a **Global-Only Socio Adapter** (`OSM + WorldPop`) head-to-head against our **Authoritative Indonesia Adapter** (`Kemenhut Kawasan Hutan 2025 + PRIMS Concessions + KLHK LC 2024 + BPS PODES 2024`) live in Python: watch global data miss **3 out of 4** legal/concession conflicts, visualize **Modifiable Areal Unit Problem (`MAUP`)** peak attenuation, and map **29 core Jambi villages** from **BPS PODES 2024** [@bps_podes2024; @klhk_kh2025; @openshaw1984_maup]! For the story, see [Case Study Ch 04](../04-socioeconomic-safeguards.qmd).
+This notebook goes through Module 04. It compares a **global-only adapter** (`OSM + WorldPop`) with the **Indonesian adapter** (`Kawasan Hutan 2025`, PRIMS concessions, KLHK land cover 2024 and BPS PODES 2024). Global data misses the legal or concession overlaps on **3 of 4** parcels. The notebook also shows how averaging over larger units hides local peaks (`MAUP`) and maps **29 Jambi villages** [@bps_podes2024; @klhk_kh2025; @openshaw1984_maup]. The results are explained in [Chapter 04](../04-socioeconomic-safeguards.qmd).
 :::
 
 ::: {.callout-warning}
-**NOTE (`forensic_signal` / `screening_proxy`):** GIS governance overlays and disseminated village-level PODES statistics NEVER substitute for household-level **VMD0054** foregone-production surveys [@verra_vmd0054], BPN cadastral land-title due diligence, BRWA customary consultations, or Free, Prior, and Informed Consent (**FPIC**).
+**NOTE (`forensic_signal` / `screening_proxy`):** GIS governance overlays and disseminated village-level PODES statistics do not replace household-level **VMD0054** foregone-production surveys [@verra_vmd0054], BPN cadastral land-title due diligence, BRWA customary consultations, or Free, Prior, and Informed Consent (**FPIC**).
 :::
 
-## Step 1 - Load Indonesia Governance & BPS PODES 2024 Layers
+## Step 1 - Load Kawasan Hutan and PODES 2024
 
 ```{python}
 from pathlib import Path
@@ -46,11 +46,11 @@ podes = gpd.read_parquet(catalog.resolve("bps_podes_2024_desa").uri)
 parcels = gpd.read_file(REPO_ROOT / "docs" / "data" / "parcels.geojson")
 
 print(f"Kemenhut Kawasan Hutan 2025 polygons : {len(kh)} | classes = {kh['kh_code'].value_counts().to_dict()}")
-print(f"BPS PODES 2024 matched villages  : {len(podes)} (100% 10-digit iddesa/a4bps join, zero PII)")
+print(f"BPS PODES 2024 matched villages  : {len(podes)} (100% 10-digit iddesa/a4bps join, no personal data)")
 podes[["iddesa", "kec_name", "desa_name", "karhutla_occurred_2023_2024", "flood_occurred_2023_2024", "agri_burning_practice", "sktm_poverty_letters_2023"]].head(6)
 ```
 
-Before pitting the adapters head to head, let's quantify the **exact `EPSG:6933` `Kemenhut Kawasan Hutan 2025` estate composition** across the Jambi AOI so we can see how much land sits in non-forest `APL` versus statutory state forest (`HP`, `HL`, `HPT`, `HPK`):
+Area by legal forest-estate class (`EPSG:6933`), from `APL` (outside the forest estate) to the state forest classes (`HP`, `HL`, `HPT`, `HPK`). The staged layer covers the AOI and its 10 km surroundings:
 
 ```{python}
 kh_ea = kh.to_crs("EPSG:6933").copy()
@@ -63,8 +63,8 @@ ax.barh(kh_sum.index[::-1], kh_sum.values[::-1], color=kh_colors[::-1])
 for i, v in enumerate(kh_sum.values[::-1]):
     ax.text(v + 300, i, f"{v:,.0f} ha ({100*v/kh_sum.sum():.1f}%)", va="center", fontsize=8.5, fontweight="bold")
 ax.set_xlim(0, kh_sum.values.max() * 1.28)
-ax.set_xlabel("Equal-Area Footprint in Jambi AOI (ha, EPSG:6933)")
-ax.set_title("Kemenhut Kawasan Hutan 2025 Legal Forest-Estate Breakdown", fontweight="bold", fontsize=9.8)
+ax.set_xlabel("Area (ha, EPSG:6933)")
+ax.set_title("Kawasan Hutan 2025 Classes, AOI and Surroundings", fontweight="bold", fontsize=9.8)
 ax.grid(axis="x", linestyle="--", alpha=0.35)
 plt.tight_layout()
 plt.show()
@@ -72,9 +72,9 @@ plt.show()
 
 ---
 
-## Step 2 - Adapter Blind-Spot Duel: Global Fallback vs. Indonesia National Adapter
+## Step 2 - Global and Indonesian Adapters Compared
 
-Module 04 validates BOTH `GlobalFallbackSocioAdapter` and `IndonesiaSocioAdapter` against `config/schemas/socio_adapter_schema.json` so VVBs can measure *exactly* how many legal, concession, and SK-overlap conflicts disappear if a project relies solely on global open data (`ST-04-ADAPTER-COVERAGE-GAP`):
+Module 04 runs both adapters and validates them against `config/schemas/socio_adapter_schema.json`. The comparison shows which legal, concession and SK overlaps are missed when only global data is used (`ST-04-ADAPTER-COVERAGE-GAP`):
 
 ```{python}
 glb_path = REPO_ROOT / "outputs" / "04_socioeconomic_safeguards" / "socio_adapter_global_fallback.json"
@@ -90,7 +90,7 @@ if glb_path.exists() and idn_path.exists():
     df_glb = pd.DataFrame(glb["records"]).set_index("unit_id")
     df_idn = pd.DataFrame(idn["records"]).set_index("unit_id")
 
-    duel = pd.DataFrame({
+    compare = pd.DataFrame({
         "global_flag": df_glb["tenure_conflict_flag"],
         "indonesia_kh_class": df_idn["forest_estate_class"],
         "indonesia_concession_pct": df_idn["concession_overlap_pct"],
@@ -105,28 +105,28 @@ if glb_path.exists() and idn_path.exists():
     fig, ax = plt.subplots(figsize=(9.6, 4.3))
     ax.bar(x - w, p_sum["concession_overlap_pct"], width=w, color="#d97706", label="PRIMS Concession Overlap (%)")
     ax.bar(x, p_sum["peatland_overlap_pct"], width=w, color="#78350f", label="Peatland Overlap (%)")
-    ax.bar(x + w, p_sum["klhk_livelihood_displacement_pct"], width=w, color="#0284c7", label="KLHK Ag/Livelihood Footprint (%)")
+    ax.bar(x + w, p_sum["klhk_livelihood_displacement_pct"], width=w, color="#0284c7", label="KLHK Agriculture/Livelihood Land (%)")
     ax.set_xticks(x)
     ax.set_xticklabels([f"{u.replace('JAMBI-', '')}\n({k})" for u, k in zip(p_sum["unit_id"], p_sum["forest_estate_class"])])
     ax.set_ylim(0, 114)
     ax.set_ylabel("Parcel Area Share (%)")
-    ax.set_title("Indonesia National Adapter Findings Missed by Global-Only GIS", fontweight="bold")
+    ax.set_title("Overlaps Found with Indonesian Data", fontweight="bold")
     ax.legend(fontsize=8.5, loc="upper right")
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     plt.tight_layout()
     plt.show()
-    duel
+    display(compare)
 ```
 
 ---
 
-## Step 3 - Surrounding-Frontier Sensitivity (`2 km / 5 km / 10 km`) & Paired MAUP Audit
+## Step 3 - Surrounding Rings (`2 / 5 / 10 km`) and MAUP
 
-Two critical spatial-statistics traps affect VMD0054 leakage and safeguards screening:
-1. **Arbitrary Buffer Radius (`ST-04-LEAKAGE-BUFFER-SENSITIVITY`):** Changing the surrounding-frontier radius from `2 km` to `5 km` or `10 km` shifts receiving forest shares, peatland adjacency, and population density.
-2. **Modifiable Areal Unit Problem (`MAUP` - `ST-04-MAUP-DISTORTION`) [@openshaw1984_maup]:** Aggregating local parcel-level conflicts up to coarse *Kecamatan* (subdistrict) or *Kabupaten* (district) polygons **washes out peak hotspot intensity**!
+Two choices of spatial unit affect the leakage and safeguards screening:
+1. **Ring radius (`ST-04-LEAKAGE-BUFFER-SENSITIVITY`):** Changing the radius from `2 km` to `5 km` or `10 km` shifts receiving forest shares, peatland adjacency, and population density.
+2. **Modifiable Areal Unit Problem (`MAUP` - `ST-04-MAUP-DISTORTION`) [@openshaw1984_maup]:** Averaging over a *Kecamatan* (subdistrict) or *Kabupaten* (district) hides the high values of single parcels.
 
-Let's visualize BOTH live from `leakage_and_maup_summary.json`:
+Both are read from `leakage_and_maup_summary.json`:
 
 ```{python}
 lm_path = REPO_ROOT / "outputs" / "04_socioeconomic_safeguards" / "leakage_and_maup_summary.json"
@@ -155,7 +155,7 @@ if lm_path.exists():
     ax1.bar(x1 + w, rad_df["peatland_pct"], width=w, color="#92400e", label="Receiving Peatland (%)")
     ax1.set_xticks(x1); ax1.set_xticklabels([f"{r:.0f} km ring" for r in rad_df["radius_km"]])
     ax1.set_ylabel("Density (ppl/km²) or Share (%)")
-    ax1.set_title("Surrounding-Frontier Buffer Sensitivity (2 / 5 / 10 km)", fontweight="bold")
+    ax1.set_title("Surroundings Within 2, 5 and 10 km", fontweight="bold")
     ax1.legend(fontsize=8)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
 
@@ -170,20 +170,20 @@ if lm_path.exists():
     for b, v in zip(bars, att_vals[1:]):
         ax2.text(b.get_x() + b.get_width()/2, v + 1.5, f"-{v:.1f}%", ha="center", fontweight="bold", fontsize=9.5)
     ax2.set_ylim(0, max(att_vals[1:] + [20]) * 1.25)
-    ax2.set_ylabel("Peak Signal Attenuation (%)")
-    ax2.set_title("MAUP Distortion: How Coarse Admin Units Mask Hotspots", fontweight="bold")
+    ax2.set_ylabel("Reduction of the Parcel Peak (%)")
+    ax2.set_title("MAUP: Averaging Hides Parcel Peaks", fontweight="bold")
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
     plt.tight_layout()
     plt.show()
-    rad_df
+    display(rad_df)
 ```
 
 ---
 
-## Step 4 - BPS PODES 2024 Core Village Safeguards Map & Indicator Matrix
+## Step 4 - PODES 2024 Villages
 
-Finally, let's clip **BPS PODES 2024** [@bps_podes2024] to the exact Jambi core AOI (`29` villages) and map two critical village-level safeguards signals directly beneath our 4 parcels: **2023–2024 Wildfire (`Karhutla`) + Agricultural Burning (`r517`)** and **Poverty / Vulnerability (`SKTM` Poverty Certificates)**!
+The cell selects the `29` **BPS PODES 2024** villages [@bps_podes2024] that intersect the AOI, maps those that reported **wildfire (*karhutla*) in 2023–2024** and the number of **poverty certificates (`SKTM`)**, and lists other indicators:
 
 ```{python}
 minx, miny, maxx, maxy = cfg["aoi"]["bbox_wgs84"]
@@ -230,7 +230,7 @@ podes_stats
 
 ---
 
-## Step 5 - Validate Module 04 Twin-Track Stress-Tests
+## Step 5 - Check the Module 04 Report
 
 ```{python}
 m04_path = REPO_ROOT / "outputs" / "04_socioeconomic_safeguards" / "twin_track_report.json"
@@ -238,11 +238,11 @@ if m04_path.exists():
     m04_rep = json.loads(m04_path.read_text(encoding="utf-8"))
     validate_against_schema(m04_rep, "stress_test_schema.json")
     print(f"Schema validation: PASSED | Compliance: {m04_rep['claim']['compliance_level']} | Overall: {m04_rep['stress_test']['overall_status']}")
-    pd.DataFrame([
+    display(pd.DataFrame([
         {"check_id": c["check_id"], "status": c["status"], "interpretation": c["interpretation"]}
         for c in m04_rep["stress_test"]["checks"]
-    ])
+    ]))
 ```
 
-**Run full Module 04 CLI:** `python -m modules.04_socioeconomic_safeguards.run --config config/project_template.yaml`  
-**Next up:** [Notebook 05 - 250 m Sub-Grid Triangulation, 30-Plot VVB Plan & SHA-256 Lineage](05-triangulation-code.qmd).
+**Run Module 04:** `python -m modules.04_socioeconomic_safeguards.run --config config/project_template.yaml`  
+**Next:** [Notebook 05 - The 250 m Grid, Field Plan and Checksums](05-triangulation-code.qmd).

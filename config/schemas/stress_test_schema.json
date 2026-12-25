@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://vcsfordmrv-playbook.org/schemas/stress_test_schema.json",
-  "title": "Adversarial Twin-Track Module Output Envelope (Claim + VVB Stress-Test)",
+  "title": "Module Report (Claim and Stress Test)",
   "type": "object",
   "required": [
     "module_id",
